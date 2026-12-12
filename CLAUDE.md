@@ -13,7 +13,7 @@ Key rules:
   - Check them with `tools/wavcheck.py` / `tools/wavpeaks.py`.
 - Write for old vanilla Pd (the owner's unit runs 0.52.2; see HANDOFF.md §4).
 - Custom firmware ([`docs/FIRMWARE.md`](docs/FIRMWARE.md)): edit `firmware/src` only, never `Code/scripts/`,
-  `Code/localfiles/` or the boot-path Python files (the USB revert depends on them). Build with `tools/fwbuild.py`;
+  `Code/localfiles/` or the boot-path Python files (the USB revert depends on them). Build with `tools/fwbuild.py`; check Python 2.7 with `tools/py2check.sh` (WSL);
   run `firmware/tests/` first. Never hand the owner a build made from a provisional base.
 - SuperCollider UGen (SpecSnap, [`docs/SC_SNAP.md`](docs/SC_SNAP.md)): source in `sc/ugens/specsnap`; build and
   test with `tools/specsnap_build.sh` (WSL) and `python tools/sc_snap_tests.py`; ship it inside `sc_runtime.tgz`

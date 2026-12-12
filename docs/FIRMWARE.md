@@ -10,6 +10,42 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-12: uf2_9, crash and freeze reports** (the owner asked for it after somnus crashed the app once and
+morph froze the whole module; neither reproduces offline). Not installed yet.
+- **What changes for the player:** nothing while things work. When something goes wrong, the stick gets a report
+  in `neb_crash.txt` and a one-line `uf2:` entry in `neb_log.txt`:
+  - **Crash** (the app dies; systemd restarts it into the same instrument): the next start writes the instrument
+    and what it was doing (starting up / loading / running, for how long), the service journal (a Python traceback,
+    Csound's last messages, how the process ended), the kernel's last lines (a segfault names the library), uptime
+    and memory. The journal is in RAM, so it is read straight away, before a power cycle loses it.
+  - **Freeze** (the control loop stops for 10 s, or Csound's clock stops for 60 s while the loop runs): the
+    watchdog thread writes where every Python thread is, each thread's state and CPU use (a spinning thread shows
+    as BUSY), the load and the journal, then **restarts the app** (exit 70), so the module comes back into the same
+    instrument instead of needing a power cycle.
+  - **Last resort:** if even that thread is stuck (the main thread hung in C code holding Python's lock), a small
+    shell process sees the heartbeat in `/run` go stale for 30 s, writes each thread's kernel stack, and kills the app.
+  - **No report after a freeze that needed a power cycle** means the whole system stopped (kernel / power), not the app.
+- **How it tells a crash from a power-off:** `/run/neb_session.txt` (RAM) says which instrument is loading or
+  running; it survives an app restart but not a power cycle. A clean exit or the watchdog's own restart mark it,
+  so they are not reported twice.
+- **Thresholds:** 10 s for the control loop (a pass is ~5 ms; in `--realtime` mode it never waits on Csound: no API
+  lock per k-cycle, lock-free channels, 6.11 source). 60 s for Csound's clock, which only counts once it has moved:
+  the score loads every stick file at time 0, and the factory looper reads every file's right channel in instr 1
+  at 1 s (seconds with the stick's FLACs).
+- **Files changed** (compared file by file with uf2_8): the new `crashwatch.py`; `nebulae.py` (a guarded import,
+  `crash_check()` at start, the session at each load / run / exit, the watchdog armed in the Csound, Pd and SC run
+  loops with a beat each pass); the `crash_watch` option in `nebopts.py`; the VERSION line. Every call is guarded:
+  none of it can stop the firmware. `crash_watch = 0` in `neb_options.txt` turns it all off.
+- **Install:** `firmware/dist/v2_1_2_uf2_9/neb_update.zip` to the stick root, **unplug every CV/gate cable**, power
+  on, wait for the update LEDs and the reboot. `neb_log.txt`: "Firmware updated to: v2_1_2_uf2_9". Revert: uf2_8's zip.
+- **Test (optional):** play anything for a minute; nothing should change and no `neb_crash.txt` should appear. Then
+  just play somnus / morph as usual and bring back `neb_crash.txt` if one of them goes wrong.
+- **Tests:** 117 logic (21 new: `TestCrashWatch`, the run-loop wiring in `TestFlatLoop`), 15 build, and **for the
+  first time the module's own Python 2.7.18** (`tools/py2check.sh`: the SD image's python2.7 under qemu-arm): all
+  43 firmware files compile, and `firmware/tests/py2_crashwatch.py` 20/20 (the real watchdog thread, the backstop,
+  the last resort killing a dummy app).
+- `neb_update.zip` sha256 `852fecb7782094c46d550d049ea51d1ee41eac1d2e3b8e66886ec802b2311dfd`.
+
 **Installed and working 2026-12-09: uf2_8** (the owner: "it's good"). Only `displaysender.py` and the VERSION line differ from uf2_7.
 An alt knob waiting for pickup now sends the value it holds (the knob plus the pickup gap, the same reckoning as the
 LED guide) instead of the channel's stale reading. The display then shows the ring at that value with the ball at the
@@ -419,8 +455,10 @@ python tools/fwbuild.py --import-device firmware/device_image/neb_update.zip --s
 - Edit `firmware/src` only. `firmware/base` is the reference tree.
 - `firmware/` is stored without line-ending conversion (`.gitattributes`).
 - The tests run with bytecode writing off, so `firmware/src` gets no new `__pycache__`.
-- Desktop tests can't prove Python 2.7 compatibility. Use the on-module precheck in `fw_backup.instr`: a
-  micromamba-based local Python 2.7 install was blocked by the session's permission rules.
+- Desktop tests can't prove Python 2.7 compatibility. **Since 2026-12-12 `tools/py2check.sh` does** (WSL): it takes
+  the module's own python2.7 and stdlib out of the SD image (debugfs, read-only) into `~/py2root` once, runs it
+  under `qemu-arm-static`, compiles every firmware file and runs `firmware/tests/py2_crashwatch.py`. Run it before
+  every build. (The on-module precheck in `fw_backup.instr` still works; a local micromamba Python 2.7 was blocked.)
 
 ### Hardware test (owner, after the installable build)
 1. Unplug all CV/gate cables. Put `neb_update.zip` in the stick root and boot. Expect the update animation and

@@ -133,7 +133,28 @@ VERSION block without the mandatory/reversion lines.
 - `buff/cache` ~88-90 MiB means a fresh kernel (cold boot). ~180+ MiB means the same kernel kept running.
 - A boot loop shows as blocks every ~10-15 s, each with mandatory/reversion lines, and buff/cache staying ~185 MiB:
   that is the **service** restarting (app crash -> systemd restart), not the Pi rebooting.
+- **The mandatory/reversion lines come BEFORE the VERSION block of the start they belong to** (checkfirmware.sh runs
+  first). So: a block preceded by those lines with buff/cache ~90 MiB = a cold boot; preceded by them with
+  buff/cache > 150 MiB = **an app crash** (systemd restarted the service on the same kernel); a block without them
+  = an instrument change from the selector. The instrument isn't named; the next cold boot's display report (or
+  `bootinstr.txt`) names the last one selected. Found 2026-12-12 reading the somnus crash (the only one on uf2_8).
 - Csound's own error messages are **not** written here; they go to the systemd journal (`journalctl -u nebulae`).
+  **Firmware uf2_9** copies the journal to the stick's `neb_crash.txt` after a crash, and reports freezes
+  (`docs/FIRMWARE.md`).
+
+## Csound 6.11 source notes (read 2026-12-12, hunting a crash and a freeze)
+- `deltapi` has **no bounds check** on the delay time. The k-rate form wraps with a `while` loop (safe); the a-rate
+  form (e.g. `deltapi interp(k)`) wraps **once**, so a delay beyond the buffer by more than its length reads
+  outside it. Keep every tap inside its `delayr`.
+- `mincer` takes its table with `FTnp2Find` and **doesn't check for NULL** (a missing table = a segfault), and wraps
+  its read position one table length per loop pass (a huge time pointer = a very long k-cycle).
+- `pvscale` loops only with `keepform` 1/2 (cepstrum iteration); `pvsvoc`, `pvsmorph`, `pvsmooth`, `pvsanal`,
+  `pvsynth` (fmod phase) have no data-dependent loops. `tablewa` wraps its own position every sample.
+- With `--realtime` (the module's setting) `csoundPerformKsmps` takes **no API lock**, control-channel writes are
+  lock-free and `csoundGetCurrentTimeSamples` is a plain read: a stuck Csound engine does not by itself freeze
+  the Python control loop.
+- Stick files load as score `f` statements at time 0, inside the first k-cycles; the stick's 24 kHz FLACs load fine
+  (mono tables, `gisr` gives the rate).
 
 ## Known issues
 - **GENDYN (`Instruments/GENDYN/gendyn.instr`) boot-loops on the owner's unit**, and so does our first rewrite

@@ -19,6 +19,10 @@ try:
     import displaysender        # uf2_6: the companion display
 except Exception:               # whatever happens to it, the module carries on without it
     displaysender = None
+try:
+    import crashwatch           # uf2_9: crash and freeze reports on the stick (neb_crash.txt)
+except Exception:
+    crashwatch = None
 
 cfg_path = "/home/alarm/QB_Nebulae_V2/Code/config/"
 
@@ -71,6 +75,8 @@ class Nebulae(object):
         self.started_at = time.time()
         self.healthy = False
         self.log = logger.NebLogger()
+        self.watch = None
+        self.crash_check()
         # Check the config file for last instr
         if os.path.isfile(self.instr_cfg) and os.path.getsize(self.instr_cfg) > 0:
             # Get bank/instr from factory
@@ -141,6 +147,61 @@ class Nebulae(object):
     def instr_started(self):
         self.started_at = time.time()
         self.healthy = False
+        self.session("running", self.new_bank, self.currentInstr)
+
+    # uf2_9: crash and freeze reports (crashwatch.py). Every call is guarded: none of this can stop the firmware.
+    def crash_check(self):
+        """At app start: report a crash of the previous app run (this boot) to the stick; start the watchdog."""
+        try:
+            if crashwatch is None or not nebopts.get("crash_watch"):
+                return
+            prev = crashwatch.app_start()
+            if prev is not None:
+                ok = crashwatch.write_report(crashwatch.crash_report(prev), self.log.mount_usb, self.log.unmount_usb)
+                what, ran = crashwatch.describe_session(prev)
+                self.note("crash: the app died while %s %s (after %s)%s" % (
+                    crashwatch.doing(prev), what, ran,
+                    "; details in neb_crash.txt" if ok else ""))
+            self.watch = crashwatch.Watchdog(report=self.watch_report, heartbeat=crashwatch.HEARTBEAT)
+            self.watch.start()
+            crashwatch.start_last_resort()
+        except Exception:
+            self.watch = None
+
+    def watch_report(self, text):
+        # (called from the watchdog's thread while the main loop is stuck; it then exits the app)
+        try:
+            crashwatch.write_report(text, self.log.mount_usb, self.log.unmount_usb)
+            head = [l for l in text.splitlines() if "FREEZE: " in l]
+            self.note("freeze: %s (details in neb_crash.txt)" % (head[0].split("FREEZE: ", 1)[1] if head else "?"))
+        except Exception:
+            pass
+
+    def session(self, state, bank="", instr=""):
+        try:
+            if crashwatch is not None and self.watch is not None:
+                crashwatch.set_state(state, "csound" if bank in ("factory", "user") else bank, bank, instr)
+        except Exception:
+            pass
+
+    def watch_arm(self, progress=None):
+        try:
+            if self.watch is not None:
+                engine = "csound" if self.new_bank in ("factory", "user") else self.new_bank
+                self.watch.arm(engine, self.new_bank, self.currentInstr, progress)
+        except Exception:
+            pass
+
+    def watch_beat(self):
+        if self.watch is not None:
+            self.watch.beat()
+
+    def watch_disarm(self):
+        try:
+            if self.watch is not None:
+                self.watch.disarm()
+        except Exception:
+            pass
 
     def check_healthy(self):
         # an instrument that has run HEALTHY_S seconds clears the boot guard
@@ -176,6 +237,7 @@ class Nebulae(object):
             self.c = ctcsound.Csound()
         self.log.spill_basic_info()
         display_event(instr_bank, instr, "loading")
+        self.session("loading", instr_bank, instr)
         floader = fileloader.FileLoader()
         floader.reload()
         if csplugins.generation != self.cs_generation:
@@ -228,7 +290,9 @@ class Nebulae(object):
             return self.fall_back(self.start_failed)
         if self.first_run == False:
             self.c_handle.restoreAltToDefault()
+        self.watch_arm(getattr(self.c, "currentTimeSamples", None))     # uf2_9: the loop's beat and Csound's clock
         while (self.pt.status() == 0): # Run a loop to poll for messages, and handle the UI.
+            self.watch_beat()
             self.ui.update()
             self.c_handle.updateAll()
             self.check_healthy()
@@ -238,7 +302,9 @@ class Nebulae(object):
                     self.c_handle.printAllControls()
             request = self.ui.getReloadRequest()
             if request == True:
+                self.watch_disarm()
                 self.cleanup()
+        self.watch_disarm()
         if request == True:
             self.first_run = False
             print "Received Reload Request from UI"
@@ -299,6 +365,7 @@ class Nebulae(object):
         self.currentInstr = patch
         self.newInstr = patch
         display_event("puredata", patch, "loading")
+        self.session("loading", "puredata", patch)
         floader = fileloader.FileLoader()
         floader.reload()
         self.orc_handle.refreshFileHandler()
@@ -329,7 +396,9 @@ class Nebulae(object):
         request = False
         died = False
         self.c_handle.enterPureDataMode()
+        self.watch_arm()                                  # uf2_9: the loop's beat
         while(request != True):
+            self.watch_beat()
             self.c_handle.updateAll()
             if debug_controls == True:
                 self.c_handle.printAllControls()
@@ -340,6 +409,7 @@ class Nebulae(object):
                 died = True
                 break
             self.check_healthy()
+        self.watch_disarm()
         if request == True:
             print "Received Reload Request from UI"
             print "index of new instr is: " + str(self.c_handle.instr_sel_idx)
@@ -377,6 +447,7 @@ class Nebulae(object):
         self.currentInstr = patch
         self.newInstr = patch
         display_event("supercollider", patch, "loading")
+        self.session("loading", "supercollider", patch)
         floader = fileloader.FileLoader()
         floader.reload()
         self.orc_handle.refreshFileHandler()
@@ -396,7 +467,9 @@ class Nebulae(object):
         request = False
         state = self.sc.poll()
         self.c_handle.enterPureDataMode()
+        self.watch_arm()                                  # uf2_9: the loop's beat
         while request != True and state != "failed":
+            self.watch_beat()
             self.c_handle.updateAll()
             if debug_controls == True:
                 self.c_handle.printAllControls()
@@ -405,6 +478,7 @@ class Nebulae(object):
             state = self.sc.poll()
             if state == "ready":
                 self.check_healthy()
+        self.watch_disarm()
         if request == True:
             print "Received Reload Request from UI"
             self.new_instr = self.ui.getNewInstr()
@@ -458,4 +532,5 @@ while True:
     if not switching:
         break
 print "Goodbye!"
+app.session("exit")
 sys.exit()

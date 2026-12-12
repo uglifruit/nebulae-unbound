@@ -20,6 +20,8 @@
 #                          turn); all four flash when it picks up. 0 = off.
 #   display = 1            (uf2_6) the companion display: status messages to it, and starting it at a load when the
 #                          stick has display/start.sh (displaysender.py). 0 = neither.
+#   crash_watch = 1        (uf2_9) crash and freeze reports in neb_crash.txt on the stick, and a watchdog that
+#                          restarts the app when it freezes for 10 s (crashwatch.py). 0 = neither.
 import os
 
 OPTIONS_PATH = "/home/alarm/QB_Nebulae_V2/Code/config/neb_options.txt"
@@ -35,6 +37,7 @@ OPTIONS = {
     "knob_pickup": (1.0, 0.0, 1.0),
     "pickup_leds": (1.0, 0.0, 1.0),
     "display": (1.0, 0.0, 1.0),
+    "crash_watch": (1.0, 0.0, 1.0),
 }
 
 

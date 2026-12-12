@@ -30,12 +30,13 @@ import csplugins  # noqa: E402
 import pickupguide  # noqa: E402
 import stickfolders  # noqa: E402
 import displaysender  # noqa: E402
+import crashwatch  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "display"))
 import nd_status  # noqa: E402  (the display's own parser: both sides must agree)
 
 CHANGED = ["check_calibration", "control", "controlhandler", "filehandler", "fileloader", "nebulae", "pdsender", "ui",
            "instrpager", "nebopts", "ufmigrate", "scsender", "scengine", "bootguard", "csplugins", "csplugins_check",
-           "settings", "pickupguide", "stickfolders", "displaysender"]
+           "settings", "pickupguide", "stickfolders", "displaysender", "crashwatch"]
 
 
 class TestSyntax(unittest.TestCase):
@@ -939,6 +940,17 @@ class TestFlatLoop(unittest.TestCase):
         py2shim.stub("neb_globals", remount_fs=False)
         py2shim.stub("ufmigrate", migrate=lambda: ["ok"])
         py2shim.stub("bootguard", on_app_start=lambda: False, mark_healthy=lambda: True, LIMIT=2, HEALTHY_S=20.0)
+        cw = {"arms": [], "beats": 0, "disarms": 0, "states": []}
+
+        class Dog(object):
+            def __init__(self, report=None, **k): pass
+            def start(self): return True
+            def arm(self, engine, bank, instr, progress=None): cw["arms"].append((engine, bank, instr))
+            def beat(self): cw["beats"] += 1
+            def disarm(self): cw["disarms"] += 1
+        py2shim.stub("crashwatch", app_start=lambda: None, Watchdog=Dog, HEARTBEAT="/x",
+                     start_last_resort=lambda: cw.setdefault("lr", 0),
+                     set_state=lambda st, e="", b="", i="": cw["states"].append(st))
         real_popen, real_system, real_sleep = subprocess.Popen, os.system, time.sleep
         subprocess.Popen, os.system, time.sleep = Popen, (lambda c: 0), (lambda s: None)
         try:
@@ -955,6 +967,14 @@ class TestFlatLoop(unittest.TestCase):
         pd = [h for h in state["handlers"] if h.pd]
         self.assertEqual(len(pd), state["max_switches"] // 2)
         self.assertTrue(all(h.restores == 1 for h in pd))           # every Pd load starts with alts at defaults
+        # uf2_9: every run loop arms the watchdog, beats each pass and disarms on the way out; the session ends "exit"
+        self.assertEqual(len(cw["arms"]), len(d))
+        self.assertGreaterEqual(cw["disarms"], len(d))
+        self.assertGreaterEqual(cw["beats"], len(d))
+        self.assertEqual(sorted(set(e for e, b, i in cw["arms"])), ["csound", "puredata"])
+        self.assertEqual(cw["states"].count("loading"), len(d))
+        self.assertEqual(cw["states"].count("running"), len(d))
+        self.assertEqual(cw["states"][-1], "exit")
 
 
 class TestScSender(unittest.TestCase):
@@ -1886,6 +1906,322 @@ class TestDisplayLaunch(unittest.TestCase):
 
     def test_option(self):
         self.assertEqual(nebopts.get("display", "/nonexistent"), 1.0)
+
+
+class FakeClock(object):
+    def __init__(self, t=1000.0):
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+
+class TestCrashWatch(unittest.TestCase):
+    """uf2_9: crash and freeze reports (crashwatch.py)."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.s = os.path.join(self.d, "neb_session.txt")
+        self.stick = os.path.join(self.d, "stick")
+        os.mkdir(self.stick)
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def test_session_tells_a_crash_from_a_clean_switch(self):
+        self.assertIsNone(crashwatch.app_start(self.s))                 # first start of a boot: nothing before
+        crashwatch.set_state("loading", "csound", "user", "020_somnus", path=self.s)
+        crashwatch.set_state("running", "csound", "user", "020_somnus", path=self.s)
+        prev = crashwatch.app_start(self.s)                              # the app died while running
+        self.assertEqual((prev["state"], prev["bank"], prev["instr"]), ("running", "user", "020_somnus"))
+        crashwatch.set_state("loading", "puredata", "puredata", "03_gloop", path=self.s)
+        self.assertEqual(crashwatch.app_start(self.s)["state"], "loading")   # died while loading
+        crashwatch.set_state("exit", path=self.s)
+        self.assertIsNone(crashwatch.app_start(self.s))                  # a clean exit
+        crashwatch.set_state("watchdog", path=self.s)
+        self.assertIsNone(crashwatch.app_start(self.s))                  # the watchdog reported it already
+        self.assertEqual(crashwatch.read_session(self.s)["starts"], "5")
+        self.assertEqual(crashwatch.read_session(self.s)["state"], "starting")
+        died = crashwatch.app_start(self.s)                              # died during its own start
+        self.assertEqual(crashwatch.doing(died), "starting up")
+        self.assertIn("CRASH: the app died while starting up ?/? (?)", crashwatch.crash_report(died, runner=lambda c: ""))
+
+    def test_set_state_keeps_the_instrument(self):
+        crashwatch.app_start(self.s)
+        crashwatch.set_state("running", "csound", "user", "007_morph", path=self.s)
+        crashwatch.set_state("watchdog", path=self.s)
+        d = crashwatch.read_session(self.s)
+        self.assertEqual((d["state"], d["instr"], d["engine"]), ("watchdog", "007_morph", "csound"))
+
+    def test_unwritable_never_raises(self):
+        bad = os.path.join(self.d, "no", "such", "dir", "s.txt")
+        self.assertIsNone(crashwatch.app_start(bad))
+        self.assertFalse(crashwatch.set_state("running", "csound", "user", "x", path=bad))
+        self.assertEqual(crashwatch.read_session(bad), {})
+
+    def test_crash_report(self):
+        clock = FakeClock(5000.0)
+        prev = {"state": "running", "engine": "csound", "bank": "user", "instr": "020_somnus", "since": "4880"}
+        cmds = []
+        text = crashwatch.crash_report(prev, clock, lambda c: cmds.append(c) or "OUT(%s)\n" % c)
+        self.assertIn("CRASH: the app died while running user/020_somnus (csound) (120 s since then)", text)
+        self.assertIn("OUT(%s)" % crashwatch.JOURNAL_CMD, text)
+        self.assertIn("OUT(%s)" % crashwatch.KERNEL_CMD, text)
+        self.assertIn("journalctl -u nebulae", cmds[0])
+        self.assertTrue(all(ord(ch) < 128 for ch in text))
+
+    def test_write_report_appends_and_trims(self):
+        calls = []
+        for i in range(3):
+            ok = crashwatch.write_report("\n" + "=" * 78 + "\nreport %d\n" % i + "x" * 100,
+                                         lambda: calls.append("m"), lambda: calls.append("u"), self.stick, keep=10000)
+            self.assertTrue(ok)
+        with open(os.path.join(self.stick, crashwatch.REPORT_NAME)) as f:
+            data = f.read()
+        self.assertEqual([("report %d" % i) in data for i in range(3)], [True] * 3)
+        self.assertEqual(calls, ["m", "u"] * 3)
+        for i in range(3, 40):                                           # old reports go, whole ones are kept
+            crashwatch.write_report("\n" + "=" * 78 + "\nreport %d\n" % i + "x" * 100, None, None, self.stick, keep=1000)
+        with open(os.path.join(self.stick, crashwatch.REPORT_NAME)) as f:
+            data = f.read()
+        self.assertLessEqual(len(data), 1000)
+        self.assertIn("report 39", data)
+        self.assertNotIn("report 3\n", data)
+        self.assertTrue(data.startswith("\n" + "=" * 78))
+
+    def test_write_report_without_stick(self):
+        self.assertFalse(crashwatch.write_report("x", None, None, os.path.join(self.d, "nostick")))
+
+    def test_write_report_needs_the_stick_mounted(self):
+        # /mnt/memory is an empty folder on the card without a stick: never write there
+        old = crashwatch.STICK_DIR
+        crashwatch.STICK_DIR = self.stick
+        try:
+            self.assertFalse(crashwatch.write_report("x", None, None, self.stick))
+            self.assertFalse(os.path.exists(os.path.join(self.stick, crashwatch.REPORT_NAME)))
+        finally:
+            crashwatch.STICK_DIR = old
+
+    def test_run_never_raises(self):
+        out = crashwatch.run("this-command-does-not-exist-xyz")
+        self.assertTrue(isinstance(out, str))
+
+    def dog(self, clock, reports, exits, **k):
+        return crashwatch.Watchdog(report=reports.append, exit=exits.append, clock=clock, stall_s=10.0,
+                                   runner=lambda c: "", cpu=lambda: "  (cpu)", session=self.s,
+                                   engine_stall_s=k.pop("engine_stall_s", 10.0), **k)
+
+    def test_watchdog_control_loop_stall(self):
+        clock, reports, exits = FakeClock(), [], []
+        w = self.dog(clock, reports, exits)
+        self.assertIsNone(w.check())                                     # not armed: never
+        clock.t += 100
+        self.assertIsNone(w.check())
+        w.arm("puredata", "puredata", "03_gloop")
+        for _ in range(50):                                              # a loop beating every 5 ms... or 2 s
+            clock.t += 2.0
+            w.beat()
+            self.assertIsNone(w.check())
+        clock.t += 9.9
+        self.assertIsNone(w.check())
+        clock.t += 0.2
+        self.assertIn("control loop stopped", w.check())
+        w.disarm()
+        self.assertIsNone(w.check())                                     # disarmed (a switch): never
+
+    def test_watchdog_engine_clock(self):
+        clock, reports, exits = FakeClock(), [], []
+        pos = [0]
+        w = self.dog(clock, reports, exits)
+        w.arm("csound", "user", "007_morph", progress=lambda: pos[0])
+        for _ in range(30):                                              # 60 s at time 0: the stick's files loading
+            clock.t += 2.0
+            w.beat()
+            self.assertIsNone(w.check())
+        for _ in range(30):                                              # running
+            clock.t += 2.0
+            pos[0] += 96000
+            w.beat()
+            self.assertIsNone(w.check())
+        for _ in range(5):                                               # the clock stops; the loop runs on
+            clock.t += 2.0
+            w.beat()
+            self.assertIsNone(w.check())
+        clock.t += 2.0
+        w.beat()
+        self.assertIn("audio engine's clock stopped at sample %d" % pos[0], w.check())
+
+    def test_engine_default_allows_a_long_init(self):
+        # the factory looper reads every file's right channel in instr 1 at 1 s: the clock has moved, then stops
+        clock, pos = FakeClock(), [0]
+        w = crashwatch.Watchdog(report=None, exit=lambda c: None, clock=clock, runner=lambda c: "",
+                                cpu=lambda: "", session=self.s)
+        self.assertEqual(w.engine_stall_s, 60.0)
+        w.arm("csound", "factory", "a_granularlooper", progress=lambda: pos[0])
+        for _ in range(3):
+            clock.t += 0.5
+            pos[0] += 24000
+            w.beat()
+            w.check()
+        for _ in range(29):                                              # 58 s of loading files at i-time
+            clock.t += 2.0
+            w.beat()
+            self.assertIsNone(w.check())
+        clock.t += 3.0
+        w.beat()
+        self.assertIn("audio engine's clock stopped", w.check())
+
+    def test_heartbeat_is_touched_while_healthy(self):
+        hb = os.path.join(self.d, "hb")
+        w = crashwatch.Watchdog(report=None, exit=lambda c: None, period=0.02, runner=lambda c: "", cpu=lambda: "",
+                                session=self.s, heartbeat=hb)
+        w.arm("csound", "user", "x")
+        w.start()
+        t0 = time.time()
+        while time.time() - t0 < 0.5:
+            w.beat()
+            time.sleep(0.01)
+        self.assertTrue(os.path.isfile(hb))
+        self.assertLess(time.time() - os.path.getmtime(hb), 2.0)
+        w.disarm()
+
+    def test_start_last_resort(self):
+        calls = []
+        script = os.path.join(self.d, "lr.sh")
+        p = crashwatch.start_last_resort(1234, script, os.path.join(self.d, "hb"), self.s, 30, "/mnt/memory", True,
+                                         lambda args, **k: calls.append((args, k)) or "proc")
+        self.assertEqual(p, "proc")
+        self.assertEqual(calls[0][0], ["sh", script, "1234", os.path.join(self.d, "hb"), self.s, "30", "/mnt/memory",
+                                       "1"])
+        self.assertTrue(calls[0][1].get("close_fds"))
+        with open(script) as f:
+            sh = f.read()
+        self.assertTrue(sh.startswith("#!/bin/sh"))
+        self.assertTrue(all(ord(ch) < 128 for ch in sh))
+        self.assertNotIn("[[", sh)                                       # no bash-only syntax
+        self.assertIsNone(crashwatch.start_last_resort(1, os.path.join(self.d, "no", "dir", "x.sh")))
+
+    @unittest.skipUnless(shutil.which("wsl"), "needs WSL")
+    def test_last_resort_script_for_real(self):
+        # the real script in WSL's sh against a dummy app (sleep): heartbeat stale -> report on the 'stick', killed
+        script = os.path.join(self.d, "lr.sh")
+        with open(script, "w", newline="\n") as f:
+            f.write(crashwatch.LAST_RESORT_SH)
+        wsl = "/mnt/" + script[0].lower() + script[2:].replace("\\", "/")
+        # (a file, not sh -c: wsl.exe hands a command line to the default shell, which expands $P, $D)
+        harness = os.path.join(self.d, "harness.sh")
+        with open(harness, "w", newline="\n") as f:
+            f.write('D=$(mktemp -d); sleep 300 & P=$!; printf "state=running\\ninstr=007_morph\\n" > $D/ses; '
+                    'mkdir $D/stick; sh %s $P $D/hb $D/ses 1 $D/stick 0; wait $P; echo "EXIT=$?"; '
+                    'cat $D/stick/neb_crash.txt; cat $D/stick/neb_log.txt; cat $D/ses; rm -rf $D\n' % wsl)
+        hwsl = "/mnt/" + harness[0].lower() + harness[2:].replace("\\", "/")
+        out = subprocess.run(["wsl", "-u", "andy", "--", "sh", hwsl], capture_output=True, text=True,
+                             timeout=60).stdout
+        self.assertIn("EXIT=137", out)                                   # killed with -9
+        self.assertIn("FREEZE (last resort)", out)
+        self.assertIn("instr=007_morph", out)
+        self.assertIn("--- threads", out)
+        self.assertIn("sleep", out)                                      # the dummy app's thread
+        self.assertIn("uf2: freeze: the whole app stopped", out)
+        self.assertIn("state=watchdog", out)
+
+    def test_watchdog_progress_error_is_not_a_freeze(self):
+        clock = FakeClock()
+        w = self.dog(clock, [], [])
+
+        def boom():
+            raise RuntimeError("csound gone")
+        w.arm("csound", "user", "x", progress=boom)
+        for _ in range(20):
+            clock.t += 2.0
+            w.beat()
+            self.assertIsNone(w.check())
+
+    def test_fire_reports_marks_and_exits(self):
+        clock, reports, exits = FakeClock(), [], []
+        crashwatch.app_start(self.s)
+        crashwatch.set_state("running", "csound", "user", "007_morph", path=self.s)
+        w = self.dog(clock, reports, exits)
+        w.arm("csound", "user", "007_morph")
+        clock.t += 30
+        w.fire(w.check())
+        self.assertEqual(exits[0], crashwatch.EXIT_CODE)
+        self.assertIn("FREEZE: user/007_morph (csound), armed 30 s: the control loop stopped", reports[0])
+        self.assertIn("(cpu)", reports[0])
+        self.assertIn("MainThread", reports[0])                          # where each Python thread is
+        self.assertIsNone(w.check())                                     # fires once
+        self.assertEqual(crashwatch.read_session(self.s)["state"], "watchdog")
+        self.assertIsNone(crashwatch.app_start(self.s))                  # the restart is not a second report
+
+    def test_watchdog_thread_end_to_end(self):
+        reports, done = [], threading.Event()
+
+        def exit_(code):
+            done.set()
+        w = crashwatch.Watchdog(report=reports.append, exit=exit_, stall_s=0.3, period=0.05,
+                                runner=lambda c: "", cpu=lambda: "", session=self.s)
+        w.arm("csound", "user", "x")
+        self.assertTrue(w.start())
+        self.assertTrue(done.wait(5.0))
+        self.assertIn("FREEZE", reports[0])
+        self.assertIn("crashwatch", reports[0])                          # its own thread's stack is in the report
+
+    def test_backstop_exits_when_the_report_hangs(self):
+        exits, gate = [], threading.Event()
+        old = crashwatch.REPORT_TIMEOUT_S
+        crashwatch.REPORT_TIMEOUT_S = 0.2
+        try:
+            w = crashwatch.Watchdog(report=lambda t: gate.wait(3.0), exit=exits.append, runner=lambda c: "",
+                                    cpu=lambda: "", session=self.s)
+            th = threading.Thread(target=w.fire, args=("test",))
+            th.daemon = True
+            th.start()
+            time.sleep(0.6)
+            self.assertEqual(exits, [crashwatch.EXIT_CODE])              # the backstop, while the report hangs
+            gate.set()
+            th.join(3.0)
+        finally:
+            crashwatch.REPORT_TIMEOUT_S = old
+
+    def test_thread_cpu_reads_proc(self):
+        task = os.path.join(self.d, "task")
+        ticks = {"100": [10, 10], "101": [500, 550]}
+        for tid in ticks:
+            os.makedirs(os.path.join(task, tid))
+            with open(os.path.join(task, tid, "wchan"), "w") as f:
+                f.write("futex_wait" if tid == "100" else "0")
+
+        def write(i):
+            for tid, (a, b) in ticks.items():
+                ut = (a, b)[i]
+                rest = ["S" if tid == "100" else "R"] + ["0"] * 10 + [str(ut), "0"] + ["0"] * 30
+                name = "python2" if tid == "100" else "csound perf"
+                with open(os.path.join(task, tid, "stat"), "w") as f:
+                    f.write("%s (%s) %s\n" % (tid, name, " ".join(rest)))
+        write(0)
+        txt = crashwatch.thread_cpu(task, 0.5, lambda s: write(1))
+        lines = txt.splitlines()
+        self.assertIn("tid 100 python2", lines[0])
+        self.assertIn("state S cpu   0", lines[0])
+        self.assertIn("futex_wait", lines[0])
+        self.assertIn("tid 101 csound perf", lines[1])
+        self.assertIn("cpu  50", lines[1])
+        self.assertIn("BUSY", lines[1])
+        self.assertNotIn("BUSY", lines[0])
+
+    def test_option(self):
+        self.assertEqual(nebopts.get("crash_watch", "/nonexistent"), 1.0)
+
+    def test_nebulae_guards_every_call(self):
+        # nebulae.py imports crashwatch inside try/except and calls it only through guarded helpers
+        with open(os.path.join(py2shim.SRC, "nebulae.py")) as f:
+            src = f.read()
+        self.assertIn("try:\n    import crashwatch", src)
+        body = src.split("def crash_check(self):")[1].split("\n    def watch_beat")[0]
+        self.assertIn("except Exception:", body)
+        for line in src.splitlines():
+            if "crashwatch." in line and "import" not in line and not line.strip().startswith("#"):
+                self.assertTrue(line.startswith("            ") or line.startswith("                "), line)
 
 
 if __name__ == "__main__":
