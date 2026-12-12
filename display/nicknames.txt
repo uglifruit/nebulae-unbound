@@ -19,6 +19,7 @@ expanse = ERBE-VERB             # Make Noise Erbe-Verb
 drip = BIOMIMICRY               # your Workshop Computer card, whose ecosystems it adapts
 contour = STRANGE-R             # Stochastic Instruments Strange-R
 flutter = WING PINGER           # Meng Qi Wing Pinger
+ricochet = FOURSES              # Peter Blasser Fourses (Ciat-Lonbarde / IFM)
 horizon = DARK MATTER           # Bastl / Casper Electronics Dark Matter
 prism = SMR                     # 4ms Spectral Multiband Resonator
 radiate = QPAS                  # Make Noise QPAS

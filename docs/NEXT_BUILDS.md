@@ -186,6 +186,17 @@ file brings the status up to date and gives you the build queue.
     or rings decay twice as fast as set; pings need a width tied to the period; a comparator after a low-pass must
     be AC-coupled; a ping restarting the count on every arrival locks a filter out; strong pings make every routing
     sound alike (lighter pings interfere with the ring they meet); `ksmps` inside a `setksmps 1` UDO is 1.
+- **2026-12-12: ricochet** (Csound, `instr/ricochet.instr`, docs/RICOCHET.md): the owner pasted a full brief
+  (RICOCHET, after Peter Blasser's Fourses); the IFM manual and paper circuit were read, VBFourses (no licence) for
+  ideas only. Two walk-through rounds (Speed past 70 % = paradox, as alt Speed never reaches an instrument; alt Blend
+  = six routings; Pulse automatic; Record = Intersexon, Source = Ears; curved rate knobs; rotating kicks). Tests
+  `tools/ricochet_sim.py` 52/52 + `m609`; CPU 1.1-1.3x. Stick `030_ricochet` (purple, Reset; Pearls moves to
+  Freeze, which fills the purple page). Awaiting hardware.
+  - Found on the way: an even inward push of the bounds can never make paradox (neighbours keep the gap); a lean
+    towards each neighbour's heading does. A horse pinned at the supply by a bound below it is a lockup: turn at
+    the supply. Anything measured in samples (an "ultrasonic room") made 48 and 96 kHz differ; measure it in Hz.
+    In a `setksmps 1` UDO the frame cost more than the DSP: once-a-block work behind a sample counter halved it.
+    WSL CPU timings drift: each render between two looper renders, median of rounds.
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
   table for now.**

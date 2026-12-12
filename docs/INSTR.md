@@ -105,6 +105,14 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
     ~2.5 f0. **`kr` is a reserved word** (as a variable: a parse error).
   - **Inside a `setksmps 1` UDO, `ksmps` is 1**: a "first sample of the block" counter written with it resets every
     sample. Detect the edge of the global flag instead (flutter's manual pings).
+  - **In a `setksmps 1` UDO the bookkeeping can cost more than the DSP.** Every operator in an expression line is an
+    opcode call, every sample. ricochet's frame round its four horses (bounds, rate bends, edges, event counting)
+    cost about the factory looper by itself; found by rendering copies with one part removed at a time. Move what
+    only changes with the controls behind a sample counter (`kcn = (kcn >= giKs - 1 ? 0 : kcn + 1)`, `giKs =
+    ksmps` at global scope = the caller's block) and branch around unused paths (`downsamp` inside an `if` is
+    fine). 1.7-2.0x became 1.0-1.3x. A macro with 14 arguments (`$HORSE(...)`) works in 6.09 and 6.18.
+  - **CPU timings in WSL drift** by up to 1.7x between runs (the looper took 8 s once, 14 s later). Measure each
+    render between two looper renders and take the median ratio of several rounds (`ricochet_sim.py cpu`).
   - **A 4-pole ladder near self-oscillation** (loop gain within ~1 % of unity) is dominated by any saturation in
     the loop: tanh(u) halved the ring time. Saturate with headroom, 8·tanh(u/8) (flutter).
   - **`interp` ramps from the previous k-cycle's value**, so a gain clamp computed from this block's peak (`max_k`)

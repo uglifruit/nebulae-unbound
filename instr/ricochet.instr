@@ -1,0 +1,813 @@
+nebconfigbegin
+ksmps,32
+-B,2048
+-b,512
+sr,48000
+freeze,latching,rising
+reset,triggered,rising
+source,latching,falling
+file,incremental,falling
+record,latching,rising
+speed,0.5
+pitch,0.6
+start,0.5
+size,0.56
+density,0.5
+window,0.5
+overlap,0.6
+blend,0.15
+start_alt,0.5
+size_alt,0.5
+density_alt,0.5
+window_alt,0.5
+overlap_alt,0.5
+blend_alt,0.0833
+pitch_alt,0
+nebconfigend
+
+; ricochet.instr - four bounds/bounce oscillators ("horses") that set each other's limits, in the spirit of Peter
+; Blasser's Fourses. Each horse is a slope that rises at one rate and falls at another, and turns round when it meets
+; a bound; the bounds of the inner horses are their neighbours' positions, so the four lean on each other, collide,
+; trap and release one another. Narrow room = higher and quieter; wide room = lower and louder. When a horse's lower
+; bound passes above its upper one it has nowhere to be: the paradox wave, a bounded hyperoscillation.
+; NebulaePD, 2026-12-12, after the owner's brief (RICOCHET). Our own implementation (MIT): Volker Boehm's VBFourses
+; carries no licence and was read for ideas only. Decisions and alternatives: docs/RICOCHET.md.
+;
+; Pitch    all four rates together, 1 V/oct (fine tune on alt Pitch)
+; Start    H1 rate      Density  H2 rate      Size  H3 rate      Overlap  H4 rate
+;          (noon = the root of the horse's range; flat near noon for close ratios, +-3 octaves, +-5 when slow)
+; Speed    COUPLING: 0 .. 70 % = own rails -> neighbours as bounds; the last 30 % pushes the bounds past each other
+;          (PARADOX)
+; Window   global SYMMETRY: noon = even slopes; right = fast rise, slow fall; left = slow rise, fast fall
+; Blend    OBSERVATION: positions -> direction (comparator) signals -> neighbour products
+; File     range set: CLUSTER, GRAIN, ORGANIC (at load), SWARM, RHYTHM, EXTREME; held 1 s = the start state
+; Reset    a kick (rotating: displace, reverse two, part the closest pair, a rate impulse); the target rotates too
+; Freeze   (LED) the bounds hold still while the horses run; released: back over ~80 ms
+; Record   (LED) INTERSEXON: each horse's top turn samples another horse; the held steps bend the rates
+; Source   (LED) EARS: left input moves every upper bound, right input every lower bound (alt Window = depth)
+; Pulse    the slowest horse's top turns (all busy: H1 and H4 meeting); 10 ms gates, >= 10 ms apart
+; alt: Start / Density / Size / Overlap = each horse's own symmetry (added to Window), Window = ears depth,
+;      Blend = routing (PAIRS, ALTERNATE, EXTREMES, INTERIOR, DIFFERENCE, LOGIC), Pitch = fine tune (+1 semitone),
+;      Speed = the Nebulae's own input gain
+;
+; Instruments: 1 launcher, 10 controls, 20 the engine (one per-sample opcode), 30 Pulse + out.
+; Csound 6.09/6.11 rules kept: no arrays (scalars only); no loop inside if/then; tables read into scalars.
+
+; range sets (File): the class of H1..H4 (0 slow, 1 low audio, 2 audio, 3 high)
+giCls ftgen 0, 0, -24, -2, 2,2,2,2,  2,1,2,1,  2,0,2,0,  0,2,1,2,  0,0,0,0,  2,3,0,2
+; per class: the root (Hz at noon, Pitch at the click) and the knob's span in octaves either side
+giRoot ftgen 0, 0, -4, -2, 1, 27.5, 130.8128, 523.2511
+giSpan ftgen 0, 0, -4, -2, 5, 3, 3, 3
+; routings (alt Blend): weights of horses 1..4 into left and right; LOGIC adds the comparators' parity on the left
+giRL ftgen 0, 0, -24, -2, 0.7,0.7,0,0,  0.7,0,0.7,0,  1,0,0,0,  0,1,0,0,  0.7,-0.7,0,0,  0,0,0,0
+giRR ftgen 0, 0, -24, -2, 0,0,0.7,0.7,  0,0.7,0,0.7,  0,0,0,1,  0,0,1,0,  0,0,0.7,-0.7,  0.35,0.35,0.35,0.35
+giK = 4.6051702                                  ; symmetry: the slow side goes up to 100x slower (ln 100)
+giPin = 0.004                                    ; paradox: entered when the room is under this (or inverted),
+giPout = 0.03                                    ; left when it opens past this (hysteresis)
+giRh = 1200 / sr                                 ; a paradox horse slews at the comparator's pace (units per sample)
+giTau1 = 0.000090                                ; comparator delays (s) in paradox: four slightly different
+giTau2 = 0.000110                                ; hyperoscillations (~5.6, 4.5, 3.8, 3.3 kHz) that beat
+giTau3 = 0.000130
+giTau4 = 0.000150
+giDt = 1 / sr
+giKs = ksmps                                     ; (the caller's block, for once-a-block writes)
+giUs = sr / 20000                                ; a room whose zigzag would pass 20 kHz sends the horse to its centre
+giDel = 0.9                                      ; the paradox push at the top of Speed (bound units)
+giTrav = 0.1                                     ; a top turn counts (Pulse, Intersexon) this far above the lowest turn since
+giCo = round(0.0002 * sr)                        ; H1 and H4 "together": within 0.2 ms
+giBusy = 25                                      ; Pulse: every horse turning more than this a second -> meetings
+giRa = exp(-ksmps / (2 * sr))                    ; the measured turn rates' smoothing (2 s)
+giMinR = 0.1                                     ; a horse swinging less than this (per s) is ignored as a source
+giFzR = exp(-ksmps / (0.08 * sr))                ; Freeze release, per block
+giImD = exp(-ksmps / (0.05 * sr))                ; rate impulse decay, per block
+giIs = 0.5545177                                 ; Intersexon: rates x 2^(0.8 S S')
+giDir = 0.5                                      ; level of a direction signal
+giZs = 1 - exp(-ksmps / (0.02 * sr))             ; routing glide
+giHi = round(0.010 * sr / ksmps)                 ; Pulse: 10 ms high,
+giGap = round(0.010 * sr / ksmps)                ; at least 10 ms low,
+giPend = round(0.020 * sr / ksmps)               ; a request in the gap waits up to 20 ms
+
+gkT init 0
+gkCfg init 2
+gkR1 init 0
+gkR2 init 0
+gkR3 init 0
+gkR4 init 0
+gkF1 init 0
+gkF2 init 0
+gkF3 init 0
+gkF4 init 0
+gkW1 init 0
+gkW2 init 0
+gkW3 init 0
+gkW4 init 0
+gkCpl init 0
+gkPdx init 0
+gkEar init 0
+gkFrz init 0
+gkIsx init 0
+gkKick init 0
+gkInit init 0
+gkObs init 0
+gkZone init 0
+gkPsrc init 0
+gkN1 init 0
+gkN2 init 0
+gkN3 init 0
+gkN4 init 0
+gkNco init 0
+gkNpx init 0
+gkNkick init 0
+gkX1 init 0
+gkX2 init 0
+gkX3 init 0
+gkX4 init 0
+gkS1 init 0
+gkS2 init 0
+gkS3 init 0
+gkS4 init 0
+gkU2 init 0
+gkL2 init 0
+gkPx init 0
+gaP1 init 0
+gaP2 init 0
+gaP3 init 0
+gaP4 init 0
+gaD1 init 0
+gaD2 init 0
+gaD3 init 0
+gaD4 init 0
+
+; ---- the bounds from neighbour values A..D: own rails (+-1) crossfading to the neighbours (coupling); LEANS adds the
+; paradox lean (each bound leans by kpd towards where that neighbour is heading: two neighbours then disagree about
+; the line between them, rooms invert and recover)
+#define BOUNDS(A'B'C'D) #
+kL1 = kLa + kcp * $B.
+kU2 = kUa + kcp * $A.
+kL2 = kLa + kcp * $C.
+kU3 = kUa + kcp * $B.
+kL3 = kLa + kcp * $D.
+kU4 = kUa + kcp * $C.
+#
+#define LEANS(A'B'C'D) #
+kL1 = max(kLa + kcp * $B. + kpd * kd2, -1.2)
+kU2 = min(kUa + kcp * $A. - kpd * kd1, 1.2)
+kL2 = max(kLa + kcp * $C. + kpd * kd3, -1.2)
+kU3 = min(kUa + kcp * $B. - kpd * kd2, 1.2)
+kL3 = max(kLa + kcp * $D. + kpd * kd4, -1.2)
+kU4 = min(kUa + kcp * $C. - kpd * kd3, 1.2)
+#
+
+; ---- one horse, one sample. X position, D direction (+1 up, -1 down), R / F rise / fall per sample, U / L its
+; bounds, Q paradox flag, C the comparator's delay clock, N its delay (s), B its lowest turn since its last counted
+; top (a top counts once it has risen giTrav above that: real excursions, not jitter).
+; M: the narrowest room it can zigzag in below 20 kHz. Out: T a counted top turn, P the position averaged over the
+; sample, G the direction averaged over it.
+; A turn is placed exactly inside the sample (the overshoot runs back down at the other slope). A bound that jumps
+; past the horse turns it where it is (no teleport). A room so narrow that the horse would zigzag in it above 20 kHz
+; draws the horse to the room's centre at its own pace (what that zigzag averages to). Inverted room: paradox.
+; A horse that reaches the supply (+-1.2) turns there, as the circuit's integrators saturate.
+#define HORSE(X'D'R'F'U'L'Q'C'N'B'T'M'P'G) #
+kx0 = $X.
+$T. = 0
+kW = $U. - $L.
+if kW < giPin then
+    if $Q. == 0 then
+        $Q. = 1
+        $C. = 0
+        gkNpx = gkNpx + 1
+    endif
+elseif $Q. == 1 then
+    $Q. = (kW > giPout ? 0 : 1)
+endif
+if $Q. == 1 then
+    if $D. > 0 then
+        kxn = kx0 + giRh
+        kwt = (kxn >= $U. ? 1 : 0)
+    else
+        kxn = kx0 - giRh
+        kwt = (kxn <= $L. ? 1 : 0)
+    endif
+    $C. = (kwt == 1 ? $C. + giDt : 0)
+    if $C. >= $N. then
+        $D. = -$D.
+        $C. = $C. - $N.
+    endif
+    $P. = 0.5 * (kx0 + kxn)
+    $G. = $D.
+elseif kW < $M. then
+    kxn = kx0 + min(max(0.5 * ($U. + $L.) - kx0, -$F.), $R.)
+    $P. = 0.5 * (kx0 + kxn)
+    $G. = ($F. - $R.) / ($R. + $F.)
+elseif $D. > 0 then
+    kxn = kx0 + $R.
+    $G. = 1
+    if kxn >= $U. then
+        if kx0 <= $U. then
+            kph = (kxn - $U.) / $R.
+            kxn = $U. - kph * $F.
+            $P. = (1 - kph) * 0.5 * (kx0 + $U.) + kph * 0.5 * ($U. + kxn)
+            $G. = 1 - 2 * kph
+        else
+            kxn = kx0
+            $P. = kx0
+            $G. = -1
+        endif
+        $D. = -1
+        if kx0 - $B. > giTrav then
+            $T. = 1
+            $B. = 10
+        endif
+    else
+        $P. = 0.5 * (kx0 + kxn)
+    endif
+else
+    kxn = kx0 - $F.
+    $G. = -1
+    if kxn <= $L. then
+        if kx0 >= $L. then
+            kph = ($L. - kxn) / $F.
+            kxn = $L. + kph * $R.
+            $P. = (1 - kph) * 0.5 * (kx0 + $L.) + kph * 0.5 * ($L. + kxn)
+            $G. = 2 * kph - 1
+        else
+            kxn = kx0
+            $P. = kx0
+            $G. = 1
+        endif
+        $D. = 1
+        $B. = min($B., kxn)
+    else
+        $P. = 0.5 * (kx0 + kxn)
+    endif
+endif
+if abs(kxn) >= 1.2 then
+    $P. = min(max($P., -1.2), 1.2)
+    $D. = (kxn > 0 ? -1 : 1)
+    kxn = (kxn > 0 ? 1.2 : -1.2)
+endif
+$X. = kxn
+#
+
+; ---- the network, sample by sample. Every horse's bounds come from the previous sample's positions (one snapshot:
+; no horse is updated ahead of the others). Out: the four averaged positions, then the four direction signals.
+opcode Ricochet, aaaaaaaa, aa
+ainL, ainR xin
+setksmps 1
+kx1 init 0.62
+kx2 init 0.21
+kx3 init -0.18
+kx4 init -0.59
+kd1 init 1
+kd2 init -1
+kd3 init 1
+kd4 init -1
+kq1 init 0
+kq2 init 0
+kq3 init 0
+kq4 init 0
+kz1 init 0
+kz2 init 0
+kz3 init 0
+kz4 init 0
+kb1 init -1
+kb2 init -1
+kb3 init -1
+kb4 init -1
+kt1 init 0
+kt2 init 0
+kt3 init 0
+kt4 init 0
+kp1 init 0
+kp2 init 0
+kp3 init 0
+kp4 init 0
+kg1 init 0
+kg2 init 0
+kg3 init 0
+kg4 init 0
+ks1 init 0
+ks2 init 0
+ks3 init 0
+ks4 init 0
+km1 init 1
+km2 init 1
+km3 init 1
+km4 init 1
+kh1 init 0
+kh2 init 0
+kh3 init 0
+kh4 init 0
+kfz init 0
+kfzp init 0
+kim init 0
+kimt init -1
+kkp init 0
+kkn init 0
+kip init 0
+kT1 init -1000000
+kT4 init -2000000
+kclk init 0
+kear init 0
+kaU init 0
+kaL init 0
+kU1 init 1
+kL1 init 0
+kU2 init 1
+kL2 init 0
+kU3 init 1
+kL3 init 0
+kU4 init 1
+kL4 init -1
+kcp init 0
+kco init 1
+kUa init 1
+kLa init -1
+kpd init 0
+krc init 1
+kcc1 init 0
+kcp1 init 0
+kisp init 0
+kcn init 0
+; ======== once a block (the caller's 32 samples): buttons, kicks, Freeze, rates, the bounds' constant parts ========
+if kcn == 0 then
+    ; ---- the start state (File held 1 s)
+    if gkInit == 1 && kip == 0 then
+        kx1 = 0.62
+        kx2 = 0.21
+        kx3 = -0.18
+        kx4 = -0.59
+        kd1 = 1
+        kd2 = -1
+        kd3 = 1
+        kd4 = -1
+        kq1 = 0
+        kq2 = 0
+        kq3 = 0
+        kq4 = 0
+        ks1 = 0
+        ks2 = 0
+        ks3 = 0
+        ks4 = 0
+        km1 = 1
+        km2 = 1
+        km3 = 1
+        km4 = 1
+        kim = 0
+        kkn = 0
+    endif
+    kip = gkInit
+    ; ---- Reset: a kick. Kind and target rotate: kind = n mod 4, target = (n + n / 4) mod 4
+    if gkKick == 1 && kkp == 0 then
+        kkind = kkn % 4
+        ktg = (kkn + int(kkn / 4)) % 4
+        if kkind == 0 then
+            if ktg == 0 then
+                kx1 = kx1 - 0.6 * kd1
+            elseif ktg == 1 then
+                kx2 = kx2 - 0.6 * kd2
+            elseif ktg == 2 then
+                kx3 = kx3 - 0.6 * kd3
+            else
+                kx4 = kx4 - 0.6 * kd4
+            endif
+        elseif kkind == 1 then
+            kd1 = (ktg == 0 || ktg == 3 ? -kd1 : kd1)
+            kd2 = (ktg == 0 || ktg == 1 ? -kd2 : kd2)
+            kd3 = (ktg == 1 || ktg == 2 ? -kd3 : kd3)
+            kd4 = (ktg == 2 || ktg == 3 ? -kd4 : kd4)
+        elseif kkind == 2 then
+            kda = abs(kx1 - kx2)
+            kdb = abs(kx2 - kx3)
+            kdc = abs(kx3 - kx4)
+            if kda <= kdb && kda <= kdc then
+                kx1 = kx1 + 0.25
+                kx2 = kx2 - 0.25
+                kd1 = 1
+                kd2 = -1
+            elseif kdb <= kdc then
+                kx2 = kx2 + 0.25
+                kx3 = kx3 - 0.25
+                kd2 = 1
+                kd3 = -1
+            else
+                kx3 = kx3 + 0.25
+                kx4 = kx4 - 0.25
+                kd3 = 1
+                kd4 = -1
+            endif
+        else
+            kim = 3
+            kimt = ktg
+        endif
+        kx1 = min(max(kx1, -1.2), 1.2)
+        kx2 = min(max(kx2, -1.2), 1.2)
+        kx3 = min(max(kx3, -1.2), 1.2)
+        kx4 = min(max(kx4, -1.2), 1.2)
+        kkn = kkn + 1
+        gkNkick = gkNkick + 1
+    endif
+    kkp = gkKick
+    kim = (kim > 0.001 ? kim * giImD : 0)
+    ; ---- Freeze: the neighbour values the bounds read are held (captured at the press), let go over ~80 ms
+    kfzt = gkFrz
+    if kfzt == 1 && kfzp == 0 then
+        kh1 = kx1
+        kh2 = kx2
+        kh3 = kx3
+        kh4 = kx4
+    endif
+    kfzp = kfzt
+    kfz = (kfzt == 1 ? 1 : (kfz > 0.0001 ? kfz * giFzR : 0))
+    ; ---- Intersexon switched on or off
+    if gkIsx != kisp then
+        if gkIsx == 1 then
+            km1 = exp(giIs * ks1 * ks2)
+            km2 = exp(giIs * ks2 * ks3)
+            km3 = exp(giIs * ks3 * ks4)
+            km4 = exp(giIs * ks4 * ks1)
+        else
+            km1 = 1
+            km2 = 1
+            km3 = 1
+            km4 = 1
+        endif
+        kisp = gkIsx
+    endif
+    ; ---- the bounds' constant parts: coupling, the paradox lean, the ears
+    kcp = gkCpl
+    kco = 1 - kcp
+    kpd = gkPdx
+    kear = (gkEar > 0 ? 1 : 0)
+    if kear == 0 then
+        kaU = 0
+        kaL = 0
+        kU1 = 1
+        kL4 = -1
+        kUa = kco
+        kLa = -kco
+    endif
+    krc = 1
+    ; ---- the logs (the block's first sample)
+    gkX1 = kx1
+    gkX2 = kx2
+    gkX3 = kx3
+    gkX4 = kx4
+    gkS1 = ks1
+    gkS2 = ks2
+    gkS3 = ks3
+    gkS4 = ks4
+    gkU2 = kU2
+    gkL2 = kL2
+    gkPx = kq1 + kq2 + kq3 + kq4
+endif
+kcn = (kcn >= giKs - 1 ? 0 : kcn + 1)
+kclk = kclk + 1
+; ---- this block's slopes (again when the Intersexon steps): the controls' rates x its steps x a kick's impulse
+if krc == 1 then
+    ki1 = (kimt == 0 ? km1 * (1 + kim) : km1)
+    ki2 = (kimt == 1 ? km2 * (1 + kim) : km2)
+    ki3 = (kimt == 2 ? km3 * (1 + kim) : km3)
+    ki4 = (kimt == 3 ? km4 * (1 + kim) : km4)
+    kr1 = gkR1 * ki1
+    kf1 = gkF1 * ki1
+    kr2 = gkR2 * ki2
+    kf2 = gkF2 * ki2
+    kr3 = gkR3 * ki3
+    kf3 = gkF3 * ki3
+    kr4 = gkR4 * ki4
+    kf4 = gkF4 * ki4
+    kw1 = gkW1 * ki1
+    kw2 = gkW2 * ki2
+    kw3 = gkW3 * ki3
+    kw4 = gkW4 * ki4
+    krc = 0
+endif
+; ---- the ears: the inputs move every upper (left) and lower (right) bound
+if kear == 1 then
+    kinL downsamp ainL
+    kinR downsamp ainR
+    kaU = gkEar * kinL
+    kaL = gkEar * kinR
+    kU1 = min(1 + kaU, 1.2)
+    kL4 = max(-1 + kaL, -1.2)
+    kUa = kco + kaU
+    kLa = kaL - kco
+endif
+; ---- the bounds from this sample's snapshot (Freeze: the held values, gliding back)
+if kfz > 0 then
+    kn1 = kx1 + kfz * (kh1 - kx1)
+    kn2 = kx2 + kfz * (kh2 - kx2)
+    kn3 = kx3 + kfz * (kh3 - kx3)
+    kn4 = kx4 + kfz * (kh4 - kx4)
+    if kpd == 0 then
+        $BOUNDS(kn1'kn2'kn3'kn4)
+    else
+        $LEANS(kn1'kn2'kn3'kn4)
+    endif
+elseif kpd == 0 then
+    $BOUNDS(kx1'kx2'kx3'kx4)
+else
+    $LEANS(kx1'kx2'kx3'kx4)
+endif
+if kear == 1 then
+    kL1 = max(kL1, -1.2)
+    kU2 = min(kU2, 1.2)
+    kL2 = max(kL2, -1.2)
+    kU3 = min(kU3, 1.2)
+    kL3 = max(kL3, -1.2)
+    kU4 = min(kU4, 1.2)
+endif
+$HORSE(kx1'kd1'kr1'kf1'kU1'kL1'kq1'kz1'giTau1'kb1'kt1'kw1'kp1'kg1)
+$HORSE(kx2'kd2'kr2'kf2'kU2'kL2'kq2'kz2'giTau2'kb2'kt2'kw2'kp2'kg2)
+$HORSE(kx3'kd3'kr3'kf3'kU3'kL3'kq3'kz3'giTau3'kb3'kt3'kw3'kp3'kg3)
+$HORSE(kx4'kd4'kr4'kf4'kU4'kL4'kq4'kz4'giTau4'kb4'kt4'kw4'kp4'kg4)
+; ---- events: counted top turns per horse; H1 and H4 meeting (turning within 0.2 ms of each other, when H1's
+; previous turn wasn't such a meeting: a locked pair stays quiet, a beating pair ticks once per beat)
+kta = kt1 + kt2 + kt3 + kt4
+if kta > 0 then
+    gkN1 = gkN1 + kt1
+    gkN2 = gkN2 + kt2
+    gkN3 = gkN3 + kt3
+    gkN4 = gkN4 + kt4
+    if kt1 == 1 then
+        kcp1 = kcc1
+        kcc1 = 0
+        kT1 = kclk
+    endif
+    if kt4 == 1 then
+        kT4 = kclk
+    endif
+    if abs(kT1 - kT4) < giCo then
+        gkNco = (kcp1 == 0 ? gkNco + 1 : gkNco)
+        kcc1 = 1
+        kT1 = -1000000
+        kT4 = -2000000
+    endif
+    ; ---- Intersexon: a top turn samples the horse two below (1 <- 3, 2 <- 4, 3 <- 1, 4 <- 2); while Record is
+    ; on, each rate is bent by the product of its own sample and its lower neighbour's
+    ks1 = (kt1 == 1 ? kx3 : ks1)
+    ks2 = (kt2 == 1 ? kx4 : ks2)
+    ks3 = (kt3 == 1 ? kx1 : ks3)
+    ks4 = (kt4 == 1 ? kx2 : ks4)
+    if kisp == 1 then
+        km1 = exp(giIs * ks1 * ks2)
+        km2 = exp(giIs * ks2 * ks3)
+        km3 = exp(giIs * ks3 * ks4)
+        km4 = exp(giIs * ks4 * ks1)
+        krc = 1
+    endif
+endif
+xout a(kp1), a(kp2), a(kp3), a(kp4), a(kg1), a(kg2), a(kg3), a(kg4)
+endop
+
+; a knob (-1..1 from noon) -> the horse's rate (Hz): the class root x Pitch x a curve flat near noon
+opcode RcRate, k, kkk
+kcl, kv, kpo xin
+krt table kcl, giRoot
+ksn table kcl, giSpan
+kf = krt * exp(0.6931472 * (kpo + ksn * kv * (0.35 + 0.65 * kv * kv)))
+xout min(max(kf, 0.005), 6000)
+endop
+
+; a knob 0..1 -> a symmetry -1..1 with a small rest at noon
+opcode RcSym, k, k
+kx xin
+ks = (min(max(kx, 0), 1) - 0.5) * 2
+ks = (abs(ks) < 0.04 ? 0 : (ks > 0 ? ks - 0.04 : ks + 0.04) / 0.96)
+xout ks
+endop
+
+; a rate (Hz, the even-slope frequency between rails 2 apart) and a symmetry -> rise and fall per sample, and the
+; frequency the slopes give between those rails
+opcode RcSlope, kkk, kk
+kf, ksym xin
+kra = exp(-giK * max(0, -ksym))
+kfa = exp(-giK * max(0, ksym))
+xout 4 * kf * kra / sr, 4 * kf * kfa / sr, 2 * kf / (1 / kra + 1 / kfa)
+endop
+
+instr 1
+event_i "i", 10, 0, -1
+event_i "i", 20, 0, -1
+event_i "i", 30, 0, -1
+endin
+
+; ============================== 10: the controls ===============================================================
+instr 10
+kt timeinsts
+gkT = kt
+; ---- the range set (File): press = next (on release), held 1 s = the start state (ORGANIC, the horses placed again)
+kfs = (gkfilestate > 0.5 ? 1 : 0)
+kfp init 0
+kdown init 0
+kfired init 0
+kcfg init 2
+gkInit = 0
+if kfs == 1 && kfp == 0 then
+    kdown = kt
+    kfired = 0
+endif
+if kfs == 1 && kfired == 0 && kt - kdown >= 1 then
+    gkInit = 1
+    kcfg = 2
+    kfired = 1
+endif
+if kfs == 0 && kfp == 1 && kfired == 0 then
+    kcfg = (kcfg + 1) % 6
+endif
+kfp = kfs
+gkCfg = kcfg
+kc1 table kcfg * 4, giCls
+kc2 table kcfg * 4 + 1, giCls
+kc3 table kcfg * 4 + 2, giCls
+kc4 table kcfg * 4 + 3, giCls
+; ---- rates: Pitch (1 V/oct, fine tune on alt) and each horse's knob
+kpo = (min(max(gkpitch, -0.3), 1.3) - 0.6) * 5 + min(max(gkpitch_alt, 0), 1) / 12
+kf1 RcRate kc1, min(max(gkloopstart, 0), 1) * 2 - 1, kpo
+kf2 RcRate kc2, min(max(gkdensity, 0), 1) * 2 - 1, kpo
+kf3 RcRate kc3, min(max(gkloopsize, 0), 1) * 2 - 1, kpo
+kf4 RcRate kc4, min(max(gkoverlap, 0), 1) * 2 - 1, kpo
+; ---- symmetry: Window for all, plus each horse's own (alt), clamped
+kgs RcSym gkwindow
+ka1 RcSym gkloopstart_alt
+ka2 RcSym gkdensity_alt
+ka3 RcSym gkloopsize_alt
+ka4 RcSym gkoverlap_alt
+gkR1, gkF1, ke1 RcSlope kf1, min(max(kgs + ka1, -1), 1)
+gkR2, gkF2, ke2 RcSlope kf2, min(max(kgs + ka2, -1), 1)
+gkR3, gkF3, ke3 RcSlope kf3, min(max(kgs + ka3, -1), 1)
+gkR4, gkF4, ke4 RcSlope kf4, min(max(kgs + ka4, -1), 1)
+; the narrowest room each horse can zigzag in below 20 kHz (the engine scales it with its per-sample rate bends)
+gkW1 = giUs * gkR1 * gkF1 / (gkR1 + gkF1)
+gkW2 = giUs * gkR2 * gkF2 / (gkR2 + gkF2)
+gkW3 = giUs * gkR3 * gkF3 / (gkR3 + gkF3)
+gkW4 = giUs * gkR4 * gkF4 / (gkR4 + gkF4)
+; ---- Speed: coupling over 70 %, then the paradox push
+ksp = min(max(gkspeed, 0), 1)
+gkCpl = min(ksp / 0.7, 1)
+kpp = max(0, ksp - 0.7) / 0.3
+gkPdx = giDel * kpp * kpp
+; ---- buttons
+gkFrz = (gkfreeze > 0.5 ? 1 : 0)
+gkIsx = (gkrecord > 0.5 ? 1 : 0)
+gkEar = (gksource > 0.5 ? 1.5 * min(max(gkwindow_alt, 0), 1) : 0)
+gkKick trigger gkreset, 0.5, 0
+; ---- Blend: observation; alt Blend: the routing (6 zones, with hysteresis)
+gkObs = min(max(gkblend, 0), 1)
+kx = min(max(gkblend_alt, 0), 1) * 6
+kzn init -10
+if kx < kzn - 0.15 || kx > kzn + 1.15 then
+    kzn = min(int(kx), 5)
+endif
+gkZone = kzn
+endin
+
+; ============================== 20: the engine =================================================================
+instr 20
+ainL, ainR inch 1, 2
+gkN1 = 0
+gkN2 = 0
+gkN3 = 0
+gkN4 = 0
+gkNco = 0
+gkNpx = 0
+gkNkick = 0
+a1, a2, a3, a4, ag1, ag2, ag3, ag4 Ricochet ainL, ainR
+gaP1 = a1
+gaP2 = a2
+gaP3 = a3
+gaP4 = a4
+gaD1 = ag1
+gaD2 = ag2
+gaD3 = ag3
+gaD4 = ag4
+endin
+
+; ============================== 30: Pulse and out ==============================================================
+instr 30
+kdtk = ksmps / sr
+; ---- the Pulse jack: the source's events as 10 ms gates, at least 10 ms apart (requests in the gap wait up to
+; 20 ms, then merge)
+; the source: of the horses that are swinging (one real swing in 10 s or more), the one with the fewest counted top
+; turns (measured over ~2 s; another must be 40 % slower to take over); none swinging: the busiest; every horse
+; busier than 25 a second: H1 and H4 meeting
+kbr = sr / ksmps
+kra1 init 0
+kra2 init 0
+kra3 init 0
+kra4 init 0
+kra1 = kra1 * giRa + gkN1 * kbr * (1 - giRa)
+kra2 = kra2 * giRa + gkN2 * kbr * (1 - giRa)
+kra3 = kra3 * giRa + gkN3 * kbr * (1 - giRa)
+kra4 = kra4 * giRa + gkN4 * kbr * (1 - giRa)
+kq1 = (kra1 < giMinR ? 100000 : kra1)
+kq2 = (kra2 < giMinR ? 100000 : kra2)
+kq3 = (kra3 < giMinR ? 100000 : kra3)
+kq4 = (kra4 < giMinR ? 100000 : kra4)
+kmn = min(min(kq1, kq2), min(kq3, kq4))
+knw = (kq1 == kmn ? 0 : (kq2 == kmn ? 1 : (kq3 == kmn ? 2 : 3)))
+if kmn > 99999 then
+    kmn = max(max(kra1, kra2), max(kra3, kra4))
+    knw = (kra1 == kmn ? 0 : (kra2 == kmn ? 1 : (kra3 == kmn ? 2 : 3)))
+endif
+kps init 0
+kcur = (kps == 0 ? kq1 : (kps == 1 ? kq2 : (kps == 2 ? kq3 : kq4)))
+if kmn > giBusy then
+    kps = 4
+elseif kps == 4 then
+    kps = (kmn < 0.8 * giBusy ? knw : 4)
+elseif kmn < 0.6 * kcur then
+    kps = knw
+endif
+gkPsrc = kps
+kreq = (kps == 0 && gkN1 > 0 ? 1 : 0)
+kreq = (kps == 1 && gkN2 > 0 ? 1 : kreq)
+kreq = (kps == 2 && gkN3 > 0 ? 1 : kreq)
+kreq = (kps == 3 && gkN4 > 0 ? 1 : kreq)
+kreq = (kps == 4 && gkNco > 0 ? 1 : kreq)
+kph init 0
+kgp init 0
+kpnd init 0
+if kreq == 1 then
+    if kph > 0 then
+        kpnd = kpnd
+    elseif kgp > 0 then
+        kpnd = giPend
+    else
+        kph = giHi
+    endif
+endif
+gkeol = (kph > 0 ? 1 : 0)
+if kph > 0 then
+    kph = kph - 1
+    if kph == 0 then
+        kgp = giGap
+    endif
+elseif kgp > 0 then
+    kgp = kgp - 1
+    kpnd = max(0, kpnd - 1)
+    if kgp == 0 && kpnd > 0 then
+        kph = giHi
+        kpnd = 0
+    endif
+endif
+; ---- observation (Blend): positions -> direction signals -> neighbour products
+kb = gkObs
+kw0 = max(0, 1 - 2 * kb)
+kw1 = 1 - abs(2 * kb - 1)
+kw2 = max(0, 2 * kb - 1)
+aS1 = kw0 * gaP1 + kw1 * giDir * gaD1 + kw2 * gaP1 * gaP2
+aS2 = kw0 * gaP2 + kw1 * giDir * gaD2 + kw2 * gaP2 * gaP3
+aS3 = kw0 * gaP3 + kw1 * giDir * gaD3 + kw2 * gaP3 * gaP4
+aS4 = kw0 * gaP4 + kw1 * giDir * gaD4 + kw2 * gaP4 * gaP1
+; ---- routing (alt Blend), gliding between zones
+kz = gkZone
+kl1t table kz * 4, giRL
+kl2t table kz * 4 + 1, giRL
+kl3t table kz * 4 + 2, giRL
+kl4t table kz * 4 + 3, giRL
+kr1t table kz * 4, giRR
+kr2t table kz * 4 + 1, giRR
+kr3t table kz * 4 + 2, giRR
+kr4t table kz * 4 + 3, giRR
+klgt = (kz == 5 ? 1 : 0)
+kl1 init 0.7
+kl2 init 0.7
+kl3 init 0
+kl4 init 0
+kr1 init 0
+kr2 init 0
+kr3 init 0.7
+kr4 init 0.7
+klg init 0
+kl1 = kl1 + (kl1t - kl1) * giZs
+kl2 = kl2 + (kl2t - kl2) * giZs
+kl3 = kl3 + (kl3t - kl3) * giZs
+kl4 = kl4 + (kl4t - kl4) * giZs
+kr1 = kr1 + (kr1t - kr1) * giZs
+kr2 = kr2 + (kr2t - kr2) * giZs
+kr3 = kr3 + (kr3t - kr3) * giZs
+kr4 = kr4 + (kr4t - kr4) * giZs
+klg = klg + (klgt - klg) * giZs
+aL = kl1 * aS1 + kl2 * aS2 + kl3 * aS3 + kl4 * aS4 + klg * 0.5 * giDir * gaD1 * gaD2 * gaD3 * gaD4
+aR = kr1 * aS1 + kr2 * aS2 + kr3 * aS3 + kr4 * aS4
+; ---- out: DC blocked here only (the network keeps its offsets), a gentle level control, a soft limit
+aL dcblock aL, 0.9995
+aR dcblock aR, 0.9995
+krm rms (aL + aR) * 0.5, 10
+kpL max_k aL, 1, 1
+kpR max_k aR, 1, 1
+kpk init 0
+kpk = max(max(kpL, kpR), kpk * exp(-kdtk / 0.05))
+kgt = min(1, min(0.3 / max(krm, 0.000001), 1.6 / max(kpk, 0.000001)))
+kgl init 1
+kglp = kgl
+kgl = kgl + (kgt - kgl) * (1 - exp(-kdtk / (kgt < kgl ? 0.02 : 0.6)))
+kgl = min(kgl, 1.6 / max(kpk, 0.000001))
+agl interp kgl
+if kgl < kglp - 0.05 then
+    agl = kgl
+endif
+outs tanh(aL * agl), tanh(aR * agl)
+endin
