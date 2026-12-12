@@ -99,6 +99,16 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
   - In a lossless feedback loop: `tanh` costs ~1 % energy per pass even at moderate levels (use `clip` method 0,
     which is linear below its knee). `deltapx` (windowed sinc) has slightly more than unity gain in places, so
     one band takes over; `deltap3` only loses (at the top).
+  - **`wguide1` adds one sample to its loop** beyond its one-pole's phase delay (measured flat by exactly 1.00
+    sample at 130-880 Hz and every cutoff): shorten the delay by (phase delay + 1) / sr. **A low-pass gate whose
+    cutoff sweeps down through the note drags its pitch flat** while it closes (5-10 cents): keep the cutoff above
+    ~2.5 f0. **`kr` is a reserved word** (as a variable: a parse error).
+  - **`interp` ramps from the previous k-cycle's value**, so a gain clamp computed from this block's peak (`max_k`)
+    still lets the block start at the old gain: a one-block spike of 4.5 into the limiter (contour's oscillator,
+    when its cycle grew at once). When clamping, assign the a-rate gain directly instead of interpolating.
+  - Pitch tests of restruck notes: a long spectrum of notes struck with unrelated phases is a comb of lines at the
+    restrike rate, and its peak can sit 10 cents off: measure each strike on its own (`contour_sim.py voices`). An
+    evolving cycle (contour's oscillator) needs an autocorrelation period, not a spectral peak.
   - `run_csound609.js`: `CS609_MEM=512` for big tables, `CS609_FILES=a.wav,…` to load audio files; there is no live
     input, and `printks` prints only once in that build.
 

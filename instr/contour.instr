@@ -1,0 +1,1734 @@
+nebconfigbegin
+ksmps,32
+-B,2048
+-b,512
+sr,48000
+freeze,latching,rising
+reset,triggered,rising
+source,latching,falling
+file,incremental,falling
+record,latching,rising
+speed,0.5
+pitch,0.6
+start,0.6
+size,0.35
+density,0.75
+window,0.08
+overlap,0.2
+blend,0
+start_alt,0
+size_alt,0.667
+density_alt,0.5
+window_alt,0.2
+overlap_alt,0.28
+blend_alt,0.3
+pitch_alt,0
+nebconfigend
+
+; contour.instr - a melodic contour engine. Three walkers draw melodic CONTOURS (unquantised movement, not notes);
+; the contour is remembered before it is quantised, so a captured phrase keeps its identity through any scale,
+; root, range or harmony. Freeze captures the last phrase of every track and loops it; Start and Size, touched,
+; then steer the playhead with the same kind of walk; Overlap varies the loop and Record writes the variations in;
+; File brings the originals back. Six voices, a small space, a Pulse out, and at Speed's top end the contour
+; becomes a waveform.
+; NebulaePD, 2026-12-12, after the owner's brief (CONTOUR), inspired by the Stochastic Instruments Strange-R
+; (an original design: Strange-R's algorithm is not published). The Neo-Riemannian moves and the interval
+; preferences follow the owner's Workshop-Tonnetz. MIT. Decisions and alternatives: docs/CONTOUR.md.
+;
+; Pitch    tonal centre: C4 at the click for track A (B an octave down, C an octave up), 1 V/oct
+; Speed    tempo (100 BPM eighths at noon; fully CCW = stopped, Reset steps); with a clock on Reset, 15 ratios
+;          (one step per pulse at noon); the top end = OSCILLATOR (the contour as a waveform at Pitch)
+; Start    RHO, correlation: zigzag <- 0 -> runs        (frozen + touched: the playhead's direction persistence)
+; Size     DELTA, deviation: still -> steps -> leaps -> S&H (frozen + touched: the playhead's jumps)
+; Density  note probability (each step's die is remembered); the top 15 % adds ratchets
+; Overlap  EVOLUTION: slow chaos on rho, delta, density and timbre; frozen: how much the loop varies
+; Window   VOICE: Pluck, Mallet, Bell, Reed, West, Wave (brightness / hardness inside each)
+; Blend    ENSEMBLE: A alone -> + B (lower, half speed) -> + C (higher, quarter speed, sparse)
+; Freeze   LOCK (latching): each track loops its last phrase
+; Record   WRITE (latching): Overlap's variations are written into the loops
+; File     press = RESTORE the captured originals; held 1 s = every playhead back to step 1
+; Source   INPUT (latching): the audio input, sampled each step, is the contour
+; Reset    CLOCK in / tap / a manual step when Speed is fully CCW
+; Pulse    10 ms on every note track A plays
+; alt: Start = scale (13), Size = range 6 .. 48 semitones, Density = note length (legato above 0.8),
+;      Overlap = phrase length (A 4/5/7/8/12/16/24/32/64, B and C partners), Window = HARMONY (weighting, then
+;      modal / fifths / Neo-Riemannian movement), Blend = space, Pitch = fine tune
+;
+; Instruments: 1 launcher, 10 controls + clock + chaos + input, 20 the sequencer (walkers, buffers, memories,
+; playheads, variations, harmony, quantiser), 30 dispatcher (voices, ratchets, Pulse), 40.01-40.12 voices,
+; 45 oscillator zone, 50 (the test harness), 60 space + out.
+; Csound 6.09/6.11 rules kept here: array elements are read into scalars before any arithmetic; indices are plain
+; variables; no loop sits inside an if/then block (kgoto guards and labels instead); no a-rate ?:; glides are
+; written out (portk ignores its start value in 6.09); tablew mode 2 where a guard point matters.
+
+giRamp ftgen 0, 0, -32, -2, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+giRat ftgen 0, 0, -16, -2, 1/8, 1/6, 1/4, 1/3, 1/2, 2/3, 3/4, 1, 4/3, 3/2, 2, 3, 4, 6, 8, 8    ; steps per clock pulse (Speed)
+; scales (alt Start): 13 x 12 pitch-class masks from the tonic
+giScl ftgen 0, 0, -156, -2, 1,0,1,0,1,1,0,1,0,1,0,1, 1,0,1,1,0,1,0,1,1,0,1,0, 1,0,1,1,0,1,0,1,0,1,1,0, 1,0,1,0,1,1,0,1,0,1,1,0, 1,0,1,0,1,0,1,1,0,1,0,1, 1,1,0,1,0,1,0,1,1,0,1,0, 1,0,1,1,0,1,0,1,1,0,0,1, 1,0,1,0,1,0,0,1,0,1,0,0, 1,0,0,1,0,1,0,1,0,0,1,0, 1,0,1,0,1,0,1,0,1,0,1,0, 1,0,1,1,0,1,1,0,1,1,0,1, 1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1
+; (major, minor, dorian, mixolydian, lydian, phrygian, harmonic minor, major pent, minor pent, whole tone,
+;  diminished, chromatic, unquantised)
+giBord ftgen 0, 0, -6, -2, 4, 0, 3, 2, 1, 5      ; the diatonic modes by brightness: lydian .. phrygian
+giBpos ftgen 0, 0, -6, -2, 1, 4, 3, 2, 0, 5      ; each diatonic scale's place in that order
+; phrase lengths (alt Overlap): A, then B's and C's partners
+giLen ftgen 0, 0, -27, -2, 4, 5, 7, 8, 12, 16, 24, 32, 64,  3, 4, 5, 5, 9, 12, 20, 24, 48,  16, 12, 16, 12, 16, 24, 32, 48, 64
+giDiv ftgen 0, 0, -3, -2, 1, 2, 4               ; ticks per step: A, B, C
+giCtr ftgen 0, 0, -3, -2, 0, -12, 12            ; register (semitones from the root)
+giTfac ftgen 0, 0, -3, -2, 1, 0.85, 0.5         ; note probability per track (C sparse)
+; interval preference from the previous note (after Workshop-Tonnetz melody.cpp): ln(w + 0.02) / 4 by |semitones|
+giIP ftgen 0, 0, -13, -2, -0.2912, -0.0000, -0.0000, -0.1683, -0.1683, -0.4033, -0.6740, -0.4836, -0.8047, -0.8047, -0.9797, -0.9797, -0.8047
+giF5 ftgen 0, 0, -12, -2, 0, 5, 2, 3, 4, 1, 6, 1, 4, 3, 2, 5   ; distance round the circle of fifths, by pc
+; Neo-Riemannian moves as op codes (1 P, 2 L, 3 R; op1 + 4 op2 + 16 op3): P L R LR RL | RLR PL LP PR RP N=RLP | S=LPR H=LPL
+giNR ftgen 0, 0, -13, -2, 1, 2, 3, 14, 11, 59, 9, 6, 13, 7, 27, 54, 38
+; the current harmony, by absolute pitch class (from the root): mask and importance
+giCM ftgen 0, 0, -12, -2, 1,0,1,0,1,1,0,1,0,1,0,1
+giCI ftgen 0, 0, -12, -2, 1,0,0.15,0,0.6,0.15,0,0.75,0,0.15,0,0.35
+; rolling buffers (3 tracks x 128 steps): contour, rhythm die, accent die, ratchet die, note
+giBX ftgen 0, 0, -384, -2, 0
+giBR ftgen 0, 0, -384, -2, 0
+giBA ftgen 0, 0, -384, -2, 0
+giBQ ftgen 0, 0, -384, -2, 0
+giBN ftgen 0, 0, -384, -2, 0
+; memories (3 x 64, the last 64 steps at capture) and their untouched originals
+giMX ftgen 0, 0, -192, -2, 0
+giMR ftgen 0, 0, -192, -2, 0
+giMA ftgen 0, 0, -192, -2, 0
+giMQ ftgen 0, 0, -192, -2, 0
+giOX ftgen 0, 0, -192, -2, 0
+giOR ftgen 0, 0, -192, -2, 0
+giOA ftgen 0, 0, -192, -2, 0
+giOQ ftgen 0, 0, -192, -2, 0
+; Wave voice cycles (12 voices x 64)
+giWv ftgen 0, 0, -768, -2, 0
+giScr ftgen 0, 0, -64, -2, 0                     ; scratch (a pass's transform written back)
+giMN ftgen 0, 0, -192, -2, 0                     ; the captured notes (the frozen oscillator's levels)
+; modal sets (mallet: marimba, wooden bar; bell: glass, metal) x 6 modes: log2 ratio, log2 relative decay, amplitude
+giMoR ftgen 0, 0, -24, -2, 0, 2.0, 3.3104, 3.9542, 0, 0,  0, 1.4626, 2.4340, 3.1591, 0, 0,  0, 1.2141, 2.0286, 2.6462, 3.1424, 3.5595,  0, 0.00935, 1.2810, 1.2911, 2.0566, 2.6713
+giMoT ftgen 0, 0, -24, -2, 0, -1.5146, -2.7370, -3.6439, 0, 0,  0, -1.1520, -2.1844, -3.0589, 0, 0,  0, -0.3219, -0.6215, -1.0000, -1.3219, -1.7370,  0, 0, -0.4150, -0.4150, -1.0000, -1.5146
+giMoA ftgen 0, 0, -24, -2, 1, 0.35, 0.12, 0.05, 0, 0,  1, 0.5, 0.25, 0.12, 0, 0,  1, 0.8, 0.6, 0.45, 0.35, 0.25,  1, 0.8, 0.7, 0.6, 0.5, 0.35
+giHi = round(0.010 * sr / ksmps)                 ; Pulse: 10 ms high,
+giGap = round(0.008 * sr / ksmps)                ; at least 8 ms low,
+giPend = round(0.020 * sr / ksmps)               ; a request in the gap waits up to 20 ms
+giOut = 0.9                                      ; output level into the soft limiter
+
+; ---- shared state
+gkT init 0
+gaRamp init 0
+gaL init 0
+gaR init 0
+gkRoot init 261.6256
+gkRootSt init 0
+gkStepT init 0.3
+gkFref init 3.3333
+gkClk init 0
+gkPhi init 0
+gkPhiU init 0
+gkTickN init 0
+gkOsc init 0
+gkCps init 8
+gkStop init 0
+gkRho init 0
+gkSig init 0
+gkSH init 0
+gkPj init 0
+gkSt init 0.6
+gkSz init 0.35
+gkDens init 0.75
+gkOv init 0.2
+gkEng init 0
+gkTw init 0
+gkEns init 0
+gkScl init 0
+gkUnq init 0
+gkRange init 24
+gkDurF init 0.45
+gkLz init 2
+gkHw init 0.2
+gkSpace init 0.3
+gkFz init 0
+gkWrite init 0
+gkIn init 0
+gkInX init 0
+gkRestore init 0
+gkStep1 init 0
+gkLx init 0
+gkLy init 0
+gkLz2 init 0
+gkW init 0.4
+gkHz init 0
+gkTon init 0
+gkMo init 0
+gkFo init 0
+gkCr init 0
+gkCq init 0
+gkGa init 1
+gkNact init 0
+; per track
+gkL[] init 3
+gkTg[] init 3
+gkTbw[] init 3
+gkTi[] init 3
+gkTlx[] init 3
+gkTcap[] init 3
+gkTnote[] init 3
+; the note queue (instr 20 -> instr 30, same k-cycle)
+gkQn init 0
+gkQtr[] init 16
+gkQf[] init 16
+gkQv[] init 16
+gkQd[] init 16
+gkQe[] init 16
+gkQw[] init 16
+gkQm[] init 16
+gkQp[] init 16
+gkQx[] init 16
+gkQs[] init 16
+; voices (12)
+gkVtr[] init 12
+gkVck[] init 12
+gkVcb[] init 12
+gkVlg[] init 12
+gkVact[] init 12
+gkVt0[] init 12
+gkVtau[] init 12
+gkVend[] init 12
+gkVam[] init 12
+gkVf[] init 12
+gkVe[] init 12
+gkVw[] init 12
+gkVpn[] init 12
+gkVvel[] init 12
+gkVdf[] init 12
+gkVtk[] init 12
+gkVL[] init 12
+; logs for the test harness: steps (instr 20) and strikes (instr 30)
+gkSn init 0
+gkStr[] init 16
+gkSx[] init 16
+gkSnt[] init 16
+gkSsd[] init 16
+gkSid[] init 16
+gkSlk[] init 16
+gkDn init 0
+gkDtr[] init 16
+gkDf[] init 16
+gkDv[] init 16
+gkDvo[] init 16
+gkDe[] init 16
+gkDst[] init 16
+gkDnt[] init 16
+; test hooks (only the test harness writes these)
+gkSeed init 0
+
+; a uniform 0..1 from its own rnd31 (seeded per call site from iS)
+#define U(V'K) #
+k$V. rnd31 1, 0, iS + $K. * 7919
+k$V. = 0.5 + 0.5 * k$V.
+#
+; a normal-ish draw (four uniforms: mean 0, variance 1)
+#define N(V'K) #
+k$V.a rnd31 1, 0, iS + $K. * 7919
+k$V.b rnd31 1, 0, iS + $K. * 7919 + 3
+k$V.c rnd31 1, 0, iS + $K. * 7919 + 5
+k$V.d rnd31 1, 0, iS + $K. * 7919 + 9
+k$V. = (k$V.a + k$V.b + k$V.c + k$V.d) * 0.8660254
+#
+
+; ---- the weighted quantiser: the best-scoring note of the current harmony within -7 .. +8 semitones of kp
+; (semitones from the root). Score: nearness, + W x importance, + W x the interval from the previous note,
+; - W x recent repeats; a fixed tie-break. kpv / kr1..3 = -999 when absent. Returns kp itself when unquantised.
+opcode QN, k, kkkkkk
+kp, kW, kpv, kr1, kr2, kr3 xin
+kbest = kp
+if gkUnq == 1 kgoto qdone
+kc = floor(kp)
+kn = kc - 7
+kbs = -1000000000
+kq1 = kr1 - 12 * floor(kr1 / 12)
+kq2 = kr2 - 12 * floor(kr2 / 12)
+kq3 = kr3 - 12 * floor(kr3 / 12)
+ql:
+    kpc = kn - 12 * floor(kn / 12)
+    km table kpc, giCM
+    if km < 0.5 kgoto qnx
+    kd = kn - kp
+    ks = -kd * kd
+    kim table kpc, giCI
+    ks = ks + kW * 2.2 * kim
+    if kpv > -900 then
+        kiv = min(abs(kn - kpv), 12)
+        kip table kiv, giIP
+        ks = ks + kW * 0.6 * kip
+    endif
+    krp = (kr1 > -900 && abs(kq1 - kpc) < 0.5 ? 1 : 0)
+    krp = krp + (kr2 > -900 && abs(kq2 - kpc) < 0.5 ? 1 : 0)
+    krp = krp + (kr3 > -900 && abs(kq3 - kpc) < 0.5 ? 1 : 0)
+    ks = ks - kW * 0.5 * krp
+    ktb = kn * 7919
+    ks = ks + 0.000001 * (ktb - 13 * floor(ktb / 13))
+    if ks > kbs then
+        kbs = ks
+        kbest = kn
+    endif
+qnx:
+    kn = kn + 1
+if kn <= kc + 8 kgoto ql
+qdone:
+xout kbest
+endop
+
+instr 1
+event_i "i", 10, 0, -1
+event_i "i", 20, 0, -1
+event_i "i", 30, 0, -1
+event_i "i", 40.01, 0, -1, 0
+event_i "i", 40.02, 0, -1, 1
+event_i "i", 40.03, 0, -1, 2
+event_i "i", 40.04, 0, -1, 3
+event_i "i", 40.05, 0, -1, 4
+event_i "i", 40.06, 0, -1, 5
+event_i "i", 40.07, 0, -1, 6
+event_i "i", 40.08, 0, -1, 7
+event_i "i", 40.09, 0, -1, 8
+event_i "i", 40.10, 0, -1, 9
+event_i "i", 40.11, 0, -1, 10
+event_i "i", 40.12, 0, -1, 11
+event_i "i", 45, 0, -1
+event_i "i", 60, 0, -1
+endin
+
+; ============================== 10: controls, clock, chaos, input ===============================================
+instr 10
+kt timeinsts
+gkT = kt
+gaRamp tablera giRamp, 0, 0                      ; 0 .. 31: the sample within the block (exact in 6.09 too)
+kdtk = ksmps / sr
+; ---- Pitch
+kpit = min(max(gkpitch, -0.3), 1.3)
+kpa = min(max(gkpitch_alt, 0), 1)
+gkRootSt = (kpit - 0.6) * 60 + kpa               ; semitones from C4 (alt Pitch: up to +1 semitone)
+gkRoot = 261.6256 * exp(0.05776227 * gkRootSt)
+; ---- Speed: stopped | tempo | (gap) | oscillator
+ksp = min(max(gkspeed, 0), 1)
+kosc init 0
+kosc = (ksp >= 0.92 ? 1 : (ksp < 0.89 ? 0 : kosc))
+gkOsc = kosc
+gkCps = exp(0.6931472 * 6 * (1 - min(max((ksp - 0.92) / 0.08, 0), 1)))   ; cycles per contour step: 64 .. 1
+kstop = (ksp < 0.03 ? 1 : 0)
+gkStop = kstop
+kfint = 3.333333 * exp(4.158883 * (min(ksp, 0.88) - 0.5))   ; steps/s: 100 BPM eighths at noon
+; ---- the chaos (Lorenz, one time unit per ~25 s), shallow, scaled by Evolution
+klx init 1
+kly init 1
+klz init 22
+kh = kdtk * 0.04
+kdx = 10 * (kly - klx)
+kdy = klx * (28 - klz) - kly
+kdz = klx * kly - 2.6666667 * klz
+klx = klx + kh * kdx
+kly = kly + kh * kdy
+klz = klz + kh * kdz
+gkLx = min(max(klx / 18, -1), 1)
+gkLy = min(max(kly / 24, -1), 1)
+gkLz2 = min(max((klz - 25) / 15, -1), 1)
+kov = min(max(gkoverlap, 0), 1)
+gkOv = kov
+kchd = kov * (gkFz > 0.5 ? 0.5 : 1)
+; ---- Start = rho, Size = delta (+ the chaos)
+kst = min(max(gkloopstart, 0), 1)
+ksz = min(max(gkloopsize, 0), 1)
+gkSt = kst
+gkSz = ksz
+ku = 2 * kst - 1
+krh = (ku >= 0 ? 1 : -1) * pow(abs(ku), 0.85)
+krh = (krh > 0 ? 0.97 * krh : 0.95 * krh)
+gkRho = min(max(krh + 0.35 * kchd * gkLx, -0.95), 0.97)
+ksz2 = min(max(ksz * (1 + 0.35 * kchd * gkLy), 0), 1)   ; (scaled, so Size 0 stays still)
+gkSig = (ksz2 < 0.03 ? 0 : 0.45 * exp(0.6931472 * 6.3 * (ksz2 - 0.03) / 0.9))   ; semitones
+gkSH = (ksz2 >= 0.95 ? 1 : 0)
+gkPj = 0.08 * ksz2 * ksz2
+gkDens = min(max(gkdensity * (1 + 0.3 * kchd * gkLz2), 0), 1)   ; (scaled: 0 stays silent)
+; ---- Window: six voices (with hysteresis), brightness inside each
+kx = min(max(gkwindow, 0), 1) * 6
+kez init -10
+if kx < kez - 0.12 || kx > kez + 1.12 then
+    kez = min(int(kx), 5)
+endif
+gkEng = kez
+gkTw = min(max(kx - kez + 0.2 * kchd * gkLx, 0), 1)
+gkEns = min(max(gkblend, 0), 1)
+; ---- alt layer
+kx = min(max(gkloopstart_alt, 0), 1) * 13        ; scale (13)
+kscl init -10
+if kx < kscl - 0.15 || kx > kscl + 1.15 then
+    kscl = min(int(kx), 12)
+endif
+gkScl = kscl
+gkUnq = (kscl == 12 ? 1 : 0)
+gkRange = 6 * exp(0.6931472 * 3 * min(max(gkloopsize_alt, 0), 1))   ; 6 .. 48 semitones
+gkDurF = 0.1 * exp(2.995732 * min(max(gkdensity_alt, 0), 1))        ; 0.1 .. 2 steps
+kx = min(max(gkoverlap_alt, 0), 1) * 9           ; phrase length (9)
+klz2 init -10
+if kx < klz2 - 0.15 || kx > klz2 + 1.15 then
+    klz2 = min(int(kx), 8)
+endif
+gkLz = klz2
+gkHw = min(max(gkwindow_alt, 0), 1)
+gkSpace = min(max(gkblend_alt, 0), 1)
+; ---- buttons
+gkFz = (gkfreeze > 0.5 ? 1 : 0)
+gkWrite = (gkrecord > 0.5 ? 1 : 0)
+gkIn = (gksource > 0.5 ? 1 : 0)
+; File: a press restores on release; held 1 s = every playhead to step 1
+kfs = (gkfilestate > 0.5 ? 1 : 0)
+kfp init 0
+kdown init 0
+kfired init 0
+gkRestore = 0
+gkStep1 = 0
+if kfs == 1 && kfp == 0 then
+    kdown = kt
+    kfired = 0
+endif
+if kfs == 1 && kfired == 0 && kt - kdown >= 1 then
+    gkStep1 = 1
+    kfired = 1
+endif
+if kfs == 0 && kfp == 1 && kfired == 0 then
+    gkRestore = 1
+endif
+kfp = kfs
+; ---- Reset: a clock (two pulses 40 ms .. 4 s apart), averaged when steady (drip / expanse)
+krs trigger gkreset, 0.5, 0
+klast init -100
+kper init 0.5
+knp init 0
+kpulse = 0
+if krs == 1 then
+    kd = kt - klast
+    if kd > 0.04 && kd < 4 then
+        kper = (abs(kd / kper - 1) < 0.04 ? kper * 0.7 + kd * 0.3 : kd)
+        knp = 2
+    else
+        knp = 1
+    endif
+    klast = kt
+    kpulse = 1
+endif
+kclk = (knp == 2 && kt - klast < min(2.5 * kper, 4) && kstop == 0 && kosc == 0 ? 1 : 0)
+gkClk = kclk
+kx = (ksp >= 0.5 ? 7.5 + (min(ksp, 0.88) - 0.5) * 19.736842 : 7.5 + (ksp - 0.5) * 15)   ; with a clock: 15 ratios, 1 at noon
+krz init -10
+if kx < krz - 0.25 || kx > krz + 1.25 then
+    krz = min(int(kx), 14)
+endif
+krat table krz, giRat
+; the step rate follows the clock, or Speed (a clock that stops glides back over ~2 s)
+kfr init 0
+kfirst init 1
+if kfirst == 1 then
+    kfr = kfint
+endif
+kfirst = 0
+kwas init 0
+ktl init -100
+if kwas == 1 && kclk == 0 then
+    ktl = kt
+endif
+kwas = kclk
+if kclk == 1 then
+    kfr = krat / kper
+else
+    ktg = (kt - ktl < 8 ? 2 : 0.03)
+    kfr = kfr + (kfint - kfr) * (1 - exp(-kdtk / ktg))
+endif
+gkFref = kfr
+; phase lock: each pulse pulls the step phase onto its grid; one press alone re-aligns
+kcrem init 0
+kcrate init 0
+if kpulse == 1 && kstop == 0 then
+    kgrid = (knp == 2 ? krat : 1)
+    ke = gkPhiU - kgrid * round(gkPhiU / kgrid)
+    if knp == 2 && abs(ke) <= 0.1 * max(kgrid, 1) then
+        kcrem = -0.5 * ke
+        kcrate = abs(kcrem) / 0.02
+    else
+        kcrem = -ke
+        kcrate = abs(kcrem) / (knp == 2 ? 0.3 : 0.2)
+    endif
+endif
+kstp = min(abs(kcrem), kcrate * kdtk)
+kstp = (kcrem < 0 ? -kstp : kstp)
+kcrem = kcrem - kstp
+kdph = (kstop == 1 ? 0 : kfr * kdtk + kstp)
+gkPhiU = gkPhiU + kdph
+gkPhi = gkPhiU
+; ticks: each new whole step (never twice: a phase pulled back doesn't re-tick)
+kmaxi init 0
+kti = floor(gkPhiU)
+ktn = 0
+if kti > kmaxi then
+    ktn = min(kti - kmaxi, 2)
+    kmaxi = kti
+endif
+ktn = (kstop == 1 && krs == 1 ? 1 : ktn)          ; stopped: each Reset press is a step
+gkTickN = (kosc == 1 ? 0 : ktn)
+gkStepT = (kstop == 1 ? 0.5 : 1 / max(kfr, 0.2))
+; ---- input: the audio input as a contour (20 Hz low-pass, slow auto-gain)
+ai1, ai2 inch 1, 2
+aim = (ai1 + ai2) * 0.5
+alp butlp aim, 20
+klp downsamp alp
+kpk init 0.01
+kpk = max(abs(klp), kpk * exp(-kdtk / 3))
+gkInX = min(max(klp / max(kpk, 0.02), -1), 1)
+endin
+
+; ============================== 20: the sequencer ===============================================================
+instr 20
+iS = i(gkSeed)
+iB rnd31 1, 0, 0
+iS = (iS > 0 ? int(iS) : int(abs(iB) * 1000000) + 1000)
+kt = gkT
+kdtk = ksmps / sr
+gkQn = 0
+gkSn = 0
+kRm[] init 12
+kPc[] init 12
+kNw[] init 16
+kNc[] init 16
+; ---- per-track state
+kxA[] init 3
+kvA[] init 3
+kcA[] init 3
+kiA[] init 3
+kdA[] init 3
+kpcA[] init 3
+kfsA[] init 3
+kptA[] init 3
+krotA[] init 3
+kmnA[] init 3
+kqoA[] init 3
+kqtA[] init 3
+kq0A[] init 3
+kqnA[] init 3
+kbwA[] init 3
+; ---- lengths, ensemble
+kLa table gkLz, giLen
+kLb table gkLz + 9, giLen
+kLc table gkLz + 18, giLen
+gkL[0] = kLa
+gkL[1] = kLb
+gkL[2] = kLc
+kgb = min(max((gkEns - 0.08) / 0.35, 0), 1)
+kgc = min(max((gkEns - 0.55) / 0.35, 0), 1)
+gkTg[0] = 1
+gkTg[1] = kgb
+gkTg[2] = kgc
+kR = gkRange
+; ---- harmony: zone and weight
+khw = gkHw
+khz = (khw < 0.5 ? 0 : (khw < 0.6667 ? 1 : (khw < 0.8333 ? 2 : 3)))
+kpz = (khz == 0 ? 0 : (khw - 0.5 - (khz - 1) * 0.16667) / 0.16667)
+gkW = (khz == 0 ? 2 * khw : 1)
+khzp init 0
+if khz != khzp then
+    gkMo = 0
+    gkFo = 0
+    gkCr = 0
+    kmq table gkScl * 12 + 4, giScl
+    gkCq = (kmq > 0.5 ? 0 : 1)                   ; (the home chord: major if the scale has a major third)
+endif
+khzp = khz
+gkHz = khz
+; ---- the current mask / importance, rebuilt when anything it depends on changes
+kkey = gkScl + 13 * khz + 200 * (gkMo + 20) + 10000 * (gkFo + 5) + 200000 * (gkCr + 24 * gkCq)
+kkeyp init -1
+if kkey == kkeyp kgoto hdone
+kkeyp = kkey
+ks = gkScl
+kton = 0
+kk = 0
+hcl:
+    kRm[kk] = 0
+    kk = kk + 1
+if kk < 12 kgoto hcl
+if khz == 3 kgoto hnr
+; (scale, modal or fifths) relative mask of the scale or its mode
+ksx = ks
+kdia = (ks <= 5 ? 1 : 0)
+if khz == 1 && kdia == 1 then
+    kbp table ks, giBpos
+    kbi = min(max(kbp + gkMo, 0), 5)
+    ksx table kbi, giBord
+endif
+knp = 0
+kk = 0
+hpl:
+    kmv table ksx * 12 + kk, giScl
+    if kmv < 0.5 kgoto hpn
+    kPc[knp] = kk
+    knp = knp + 1
+hpn:
+    kk = kk + 1
+if kk < 12 kgoto hpl
+krot = (khz == 1 && kdia == 0 ? gkMo - knp * floor(gkMo / max(knp, 1)) : 0)
+kr0 = kPc[krot]
+kk = 0
+hrl:
+    kj = kk + krot
+    kj = kj - knp * floor(kj / knp)
+    kpj = kPc[kj]
+    kpp = kpj - kr0
+    kpp = kpp - 12 * floor(kpp / 12)
+    kRm[kpp] = 1
+    kk = kk + 1
+if kk < knp kgoto hrl
+kton = (khz == 2 ? 7 * gkFo - 12 * floor(7 * gkFo / 12) : 0)
+kq3 = 0
+kgoto himp
+hnr:
+; (Neo-Riemannian) the chord's own scale round its root: pentatonic, chromatic or diatonic passing tones
+kton = gkCr
+ksx = (ks == 7 || ks == 8 ? (gkCq == 0 ? 7 : 8) : (ks == 11 ? 11 : (gkCq == 0 ? 0 : 1)))
+kk = 0
+hnl:
+    kmv table ksx * 12 + kk, giScl
+    kRm[kk] = kmv
+    kk = kk + 1
+if kk < 12 kgoto hnl
+kq3 = 1
+himp:
+; importance: root 1, fifth .75, third .6, seventh .35, others .15 (a chord: its three tones .8 / 1)
+kth4 = kRm[4]
+kth3 = kRm[3]
+ks11 = kRm[11]
+ks10 = kRm[10]
+kthird = (kq3 == 1 ? (gkCq == 0 ? 4 : 3) : (kth4 > 0.5 ? 4 : 3))
+ksev = (ks11 > 0.5 ? 11 : 10)
+kk = 0
+hwl:
+    km = kRm[kk]
+    kw = (km > 0.5 ? 0.15 : 0)
+    kw = (km > 0.5 && kk == 0 ? 1 : kw)
+    kw = (km > 0.5 && kk == 7 ? (kq3 == 1 ? 0.8 : 0.75) : kw)
+    kw = (km > 0.5 && kk == kthird ? (kq3 == 1 ? 0.8 : 0.6) : kw)
+    kw = (km > 0.5 && kk == ksev && kq3 == 0 ? 0.35 : kw)
+    kab = kk + kton
+    kab = kab - 12 * floor(kab / 12)
+    tablew km, kab, giCM
+    tablew kw, kab, giCI
+    kk = kk + 1
+if kk < 12 kgoto hwl
+gkTon = kton
+hdone:
+; ---- Freeze edges: capture every track's last 64 steps (the loop is the last L of them)
+kfz = gkFz
+kfzp init 0
+kfon = (kfz == 1 && kfzp == 0 ? 1 : 0)
+kfoff = (kfz == 0 && kfzp == 1 ? 1 : 0)
+kfzp = kfz
+kS0 init 0
+kZ0 init 0
+ktS init 0
+ktZ init 0
+kcap init 0
+if kfon == 0 kgoto nocap
+kS0 = gkSt
+kZ0 = gkSz
+ktS = 0
+ktZ = 0
+kcap = 1
+ktr = 0
+capt:
+    kbw = kbwA[ktr]
+    kj = 0
+    capl:
+        kbi = kbw - 64 + kj
+        kbi = kbi - 128 * floor(kbi / 128)
+        kbi = ktr * 128 + kbi
+        kmi = ktr * 64 + kj
+        kv1 table kbi, giBX
+        kv2 table kbi, giBR
+        kv3 table kbi, giBA
+        kv4 table kbi, giBQ
+        kv5 table kbi, giBN
+        tablew kv5, kmi, giMN
+        tablew kv1, kmi, giMX
+        tablew kv2, kmi, giMR
+        tablew kv3, kmi, giMA
+        tablew kv4, kmi, giMQ
+        tablew kv1, kmi, giOX
+        tablew kv2, kmi, giOR
+        tablew kv3, kmi, giOA
+        tablew kv4, kmi, giOQ
+        kj = kj + 1
+    if kj < 64 kgoto capl
+    kfsA[ktr] = 1
+    kptA[ktr] = 0
+    kqoA[ktr] = 0
+    kpcA[ktr] = 0
+    kdA[ktr] = 1
+    ktr = ktr + 1
+if ktr < 3 kgoto capt
+nocap:
+if kfz == 1 && abs(gkSt - kS0) > 0.03 then
+    ktS = 1
+endif
+if kfz == 1 && abs(gkSz - kZ0) > 0.03 then
+    ktZ = 1
+endif
+klock = (kfz == 1 && kcap == 1 ? 1 : 0)
+; releasing: each walker carries on from where its loop was (no jump), at rest
+if kfoff == 1 then
+    kvA[0] = 0
+    kvA[1] = 0
+    kvA[2] = 0
+endif
+; ---- File: restore the originals; held = every playhead to step 1
+if gkRestore == 0 kgoto norest
+kj = 0
+rstl:
+    kv1 table kj, giOX
+    kv2 table kj, giOR
+    kv3 table kj, giOA
+    kv4 table kj, giOQ
+    tablew kv1, kj, giMX
+    tablew kv2, kj, giMR
+    tablew kv3, kj, giMA
+    tablew kv4, kj, giMQ
+    kj = kj + 1
+if kj < 192 kgoto rstl
+kptA[0] = 0
+kptA[1] = 0
+kptA[2] = 0
+kqoA[0] = 0
+kqoA[1] = 0
+kqoA[2] = 0
+norest:
+kTick init -1
+kAn init 0
+if gkStep1 == 1 then
+    kfsA[0] = 1
+    kfsA[1] = 1
+    kfsA[2] = 1
+    kpcA[0] = 0
+    kpcA[1] = 0
+    kpcA[2] = 0
+    kTick = -1
+    kAn = 0
+endif
+; ---- how many ticks this k-cycle: the clock's, or in the oscillator zone the contour's own (one step per
+; gkCps cycles of the root)
+kops init 0
+knt = gkTickN
+if gkOsc == 1 then
+    kops = kops + gkRoot * kdtk / gkCps
+    knt = min(int(kops), 4)
+    kops = kops - int(kops)
+endif
+if knt <= 0 kgoto seqdone
+ktk = 0
+tickl:
+kTick = kTick + 1
+ktr = 0
+trl:
+    kdv table ktr, giDiv
+    if kTick - kdv * floor(kTick / kdv) != 0 kgoto trnx
+    kL = gkL[ktr]
+    kx = kxA[ktr]
+    kv = kvA[ktr]
+    kc = kcA[ktr]
+    kbw = kbwA[ktr]
+    kmb = ktr * 64 + 64 - kL                     ; the loop's window in memory
+    kidx = -1
+    kvalt = 0                                    ; (the value's transform, for its neighbours)
+    if klock == 1 kgoto lockstep
+    ; ---- live: the walker (or the input)
+    $U(u1'1)
+    $U(u2'2)
+    $N(n1'3)
+    $N(n2'4)
+    kRh = gkRho
+    ksg = gkSig / (kR / 2)
+    if gkIn == 1 then
+        kx = min(max(gkInX + (gkSt - 0.5) + ksg * kn1, -1), 1)
+    elseif gkSH == 1 then
+        kx = 2 * ku1 - 1
+    else
+        kv = kRh * kv + sqrt(1 - kRh * kRh) * ksg * kn1
+        kc = kc - kc * 0.01 + 0.03 * kn2
+        kms = min(ksg, 0.25)
+        kb = 0.02 * kms * (kc - kx)
+        if abs(kx) > 0.8 then
+            kb = kb - 0.3 * kms * (kx > 0 ? 1 : -1) * (abs(kx) - 0.8) / 0.2
+        endif
+        kx = kx + kv + kb
+        if ku2 < gkPj then
+            $U(u3'5)
+            kx = kx + 3 * ksg * (ku3 < 0.5 ? 1 : -1)
+        endif
+        ky = kx + 1
+        ky = ky - 4 * floor(ky / 4)
+        if ky > 2 then
+            kx = 3 - ky
+            kv = -kv
+        else
+            kx = ky - 1
+        endif
+    endif
+    $U(r1'6)
+    $U(r2'7)
+    $U(r3'8)
+    kdr = kr1
+    kda = kr2
+    kdq = kr3
+    kval = kx
+    kgoto stepout
+lockstep:
+    ; ---- locked: the playhead walks the loop (untouched: straight on)
+    kii = kiA[ktr]
+    kdi = kdA[ktr]
+    kfst = kfsA[ktr]
+    kpc = kpcA[ktr]
+    kpt = kptA[ktr]
+    krt = krotA[ktr]
+    kmn = kmnA[ktr]
+    kqo = kqoA[ktr]
+    kqt = kqtA[ktr]
+    kq0 = kq0A[ktr]
+    kqn = kqnA[ktr]
+    knew = 0
+    if kfst == 1 then
+        kii = 0
+        kdi = 1
+        kpc = 0
+        knew = 1
+        kfsA[ktr] = 0
+    else
+        $U(p1'9)
+        $U(p2'10)
+        $U(p3'11)
+        krp = (ktS == 1 ? 2 * gkSt - 1 : 1)
+        kjp = (ktZ == 1 ? gkSz : 0)
+        if kp1 > 0.5 + 0.5 * krp then
+            kdi = -kdi
+        endif
+        kjk = (kp2 < kjp ? 1 + int(kp3 * kjp * (kL - 1)) : 1)
+        kii = kii + kdi * kjk
+        kii = kii - kL * floor(kii / kL)
+        kpc = kpc + 1
+        if kpc >= kL then
+            kpc = 0
+            knew = 1
+        endif
+    endif
+    ; a new pass: perhaps a transform (reverse / rotate / invert) and a quote from another track
+    if knew == 0 kgoto nonew
+    $U(v1'12)
+    $U(v2'13)
+    $U(v3'14)
+    $U(v4'15)
+    $U(v5'16)
+    $U(v6'17)
+    $U(v7'18)
+    kpt = (kv1 < max(0, gkOv - 0.35) * 0.9 ? 1 + int(kv2 * 2.999) : 0)
+    krt = 1 + int(kv3 * (kL - 1) * 0.999)
+    kqo = (kv4 < max(0, gkOv - 0.75) * 0.8 ? 1 : 0)
+    kqt = ktr + 1 + int(kv5 * 1.999)
+    kqt = kqt - 3 * floor(kqt / 3)
+    kq0 = int(kv6 * kL * 0.999)
+    kqn = 2 + int(kv7 * 2.999)
+    kmn = 0
+    kj = 0
+    mnl:
+        kvm table kmb + kj, giMX
+        kmn = kmn + kvm
+        kj = kj + 1
+    if kj < kL kgoto mnl
+    kmn = kmn / kL
+    if gkWrite == 0 kgoto nonew
+    ; WRITE: the pass's transform and quote go into the memory, then play straight
+    if kpt == 0 kgoto wqo
+    kj = 0
+    wtl:
+        kj2 = (kpt == 1 ? kL - 1 - kj : (kpt == 2 ? kj + krt - kL * floor((kj + krt) / kL) : kj))
+        kvw table kmb + kj2, giMX
+        kvw = (kpt == 3 ? min(max(2 * kmn - kvw, -1), 1) : kvw)
+        tablew kvw, kj, giScr
+        kj = kj + 1
+    if kj < kL kgoto wtl
+    kj = 0
+    wtc:
+        kvw table kj, giScr
+        tablew kvw, kmb + kj, giMX
+        kj = kj + 1
+    if kj < kL kgoto wtc
+    kpt = 0
+    wqo:
+    if kqo == 0 kgoto nonew
+    kj = 0
+    wql:
+        kqi = kq0 + kj
+        kqi = kqi - kL * floor(kqi / kL)
+        kvq table kqt * 64 + 64 - kL + kqi, giMX
+        tablew kvq, kmb + kqi, giMX
+        kj = kj + 1
+    if kj < kqn kgoto wql
+    kqo = 0
+    nonew:
+    ; read the step: the transform (on read, when not writing), a quote, perhaps a replacement
+    ki2 = (kpt == 1 ? kL - 1 - kii : (kpt == 2 ? kii + krt - kL * floor((kii + krt) / kL) : kii))
+    kval table kmb + ki2, giMX
+    kvalt = (kpt == 3 ? 1 : 0)
+    kval = (kpt == 3 ? min(max(2 * kmn - kval, -1), 1) : kval)
+    kqd = kii - kq0
+    kqd = kqd - kL * floor(kqd / kL)
+    if kqo == 1 && kqd < kqn then
+        kval table kqt * 64 + 64 - kL + kii, giMX
+    endif
+    $U(v8'19)
+    if kv8 < 0.2 * gkOv * gkOv then
+        $N(n3'20)
+        kval = min(max(kval + kn3 * (0.1 + 0.25 * gkOv), -1), 1)
+        if gkWrite == 1 then
+            tablew kval, kmb + ki2, giMX
+        endif
+    endif
+    kdr table kmb + ki2, giMR
+    kda table kmb + ki2, giMA
+    kdq table kmb + ki2, giMQ
+    kidx = ki2
+    kx = kval
+    kiA[ktr] = kii
+    kdA[ktr] = kdi
+    kpcA[ktr] = kpc
+    kptA[ktr] = kpt
+    krotA[ktr] = krt
+    kmnA[ktr] = kmn
+    kqoA[ktr] = kqo
+    kqtA[ktr] = kqt
+    kq0A[ktr] = kq0
+    kqnA[ktr] = kqn
+stepout:
+    ; ---- remember the step (the rolling buffer: what was played, locked or live)
+    kbi = kbw - 128 * floor(kbw / 128)
+    kbo = ktr * 128 + kbi
+    tablew kval, kbo, giBX
+    tablew kdr, kbo, giBR
+    tablew kda, kbo, giBA
+    tablew kdq, kbo, giBQ
+    ; ---- the note: quantised from the contour, with the steps before it in the phrase (memory order when
+    ; locked) as the context, so a phrase's notes depend only on its contour and the harmony
+    kctr table ktr, giCtr
+    kh = kR / 2
+    if klock == 1 then
+        kn1i = kidx - 1 - kL * floor((kidx - 1) / kL)
+        kn2i = kidx - 2 - kL * floor((kidx - 2) / kL)
+        kn3i = kidx - 3 - kL * floor((kidx - 3) / kL)
+        kc1 table kmb + kn1i, giMX
+        kc2 table kmb + kn2i, giMX
+        kc3 table kmb + kn3i, giMX
+        kc1 = (kvalt == 1 ? 2 * kmn - kc1 : kc1)
+        kc2 = (kvalt == 1 ? 2 * kmn - kc2 : kc2)
+        kc3 = (kvalt == 1 ? 2 * kmn - kc3 : kc3)
+    else
+        kb1 = ktr * 128 + (kbw - 1 - 128 * floor((kbw - 1) / 128))
+        kb2 = ktr * 128 + (kbw - 2 - 128 * floor((kbw - 2) / 128))
+        kb3 = ktr * 128 + (kbw - 3 - 128 * floor((kbw - 3) / 128))
+        kc1 table kb1, giBX
+        kc2 table kb2, giBX
+        kc3 table kb3, giBX
+    endif
+    kpn = kctr + kval * kh
+    kpr1 = QN(kctr + kc1 * kh, 0, -999, -999, -999, -999)
+    kpr2 = QN(kctr + kc2 * kh, 0, -999, -999, -999, -999)
+    kpr3 = QN(kctr + kc3 * kh, 0, -999, -999, -999, -999)
+    knote = QN(kpn, gkW, kpr1, kpr1, kpr2, kpr3)
+    tablew knote, kbo, giBN
+    kbw = kbw + 1
+    ; ---- does it sound? (the step's own die against Density; a rest still moves the phrase on)
+    kdn = gkDens
+    kpn2 = min(kdn / 0.85, 1)
+    ktf table ktr, giTfac
+    kgg = gkTg[ktr]
+    ksnd = (kdr < kpn2 * ktf && kgg > 0.02 && gkOsc == 0 ? 1 : 0)
+    krch = (kdn > 0.85 && kdq < (kdn - 0.85) / 0.15 * 0.6 ? (kdq < (kdn - 0.85) / 0.15 * 0.25 ? 3 : 2) : 1)
+    kvel = (kda > 0.8 ? 1 : 0.5 + 0.3 * kda / 0.8)
+    if ksnd == 0 kgoto nosnd
+    kqi = gkQn
+    if kqi >= 16 kgoto nosnd
+    gkQtr[kqi] = ktr
+    gkQf[kqi] = gkRoot * exp(0.05776227 * knote)
+    gkQv[kqi] = kvel * kgg
+    gkQd[kqi] = gkDurF * gkStepT * kdv
+    kez = gkEng
+    gkQe[kqi] = (ktr == 2 ? (kez + 1) - 6 * floor((kez + 1) / 6) : kez)
+    gkQw[kqi] = gkTw
+    gkQm[kqi] = krch
+    gkQp[kqi] = gkStepT * kdv
+    gkQx[kqi] = kval
+    gkQs[kqi] = kidx
+    gkQn = kqi + 1
+nosnd:
+    ksi = gkSn
+    if ksi < 16 then
+        gkStr[ksi] = ktr
+        gkSx[ksi] = kval
+        gkSnt[ksi] = knote
+        gkSsd[ksi] = ksnd
+        gkSid[ksi] = kidx
+        gkSlk[ksi] = klock
+        gkSn = ksi + 1
+    endif
+    kxA[ktr] = kx
+    kvA[ktr] = kv
+    kcA[ktr] = kc
+    kbwA[ktr] = kbw
+    gkTbw[ktr] = kbw
+    gkTi[ktr] = kidx
+    gkTlx[ktr] = kval
+    gkTnote[ktr] = knote
+    ; ---- track A's phrase boundary: the harmony may move
+    if ktr != 0 kgoto trnx
+    kAn = kAn + 1
+    if kAn < kL kgoto trnx
+    kAn = 0
+    if khz == 0 kgoto trnx
+    $U(h1'21)
+    $U(h2'22)
+    if kh1 >= 0.1 + 0.9 * kpz kgoto trnx
+    if khz == 1 then
+        kdia2 = (gkScl <= 5 ? 1 : 0)
+        kbp2 table min(gkScl, 5), giBpos
+        kmo = gkMo
+        kup = (kh2 < 0.5 + (kmo > 0 ? -1 : (kmo < 0 ? 1 : 0)) * 0.15 * min(abs(kmo), 3) ? 1 : -1)
+        kmo = kmo + kup
+        kmo = (kdia2 == 1 ? min(max(kmo, -kbp2), 5 - kbp2) : kmo)
+        gkMo = kmo
+    elseif khz == 2 then
+        kfo = gkFo
+        kup = (kh2 < 0.5 + (kfo > 0 ? -1 : (kfo < 0 ? 1 : 0)) * 0.15 * abs(kfo) ? 1 : -1)
+        gkFo = min(max(kfo + kup, -3), 3)
+    else
+        ; Neo-Riemannian: a move from the allowed set (more with the zone's position), weighted home
+        knm = (kpz < 0.4 ? 5 : (kpz < 0.75 ? 11 : 13))
+        kwt = 0
+        kmv = 0
+        nrl1:
+            kcr = gkCr
+            kcq = gkCq
+            kcode table kmv, giNR
+            kop = 0
+            nrop:
+                ko = kcode - 4 * floor(kcode / 4)
+                kcode = floor(kcode / 4)
+                if ko == 0 kgoto nrsk
+                if ko == 1 then
+                    kcq = 1 - kcq
+                elseif ko == 2 then
+                    kcr = (kcq == 1 ? kcr + 8 : kcr + 4)
+                    kcq = 1 - kcq
+                else
+                    kcr = (kcq == 1 ? kcr + 3 : kcr + 9)
+                    kcq = 1 - kcq
+                endif
+                kcr = kcr - 12 * floor(kcr / 12)
+            nrsk:
+                kop = kop + 1
+            if kop < 3 kgoto nrop
+            kfd table kcr, giF5
+            kwm = 1 / (1 + 0.6 * max(0, kfd - 2))
+            kNw[kmv] = kwm
+            kNc[kmv] = kcr + 12 * kcq
+            kwt = kwt + kwm
+            kmv = kmv + 1
+        if kmv < knm kgoto nrl1
+        kpick = kh2 * kwt
+        kmv = 0
+        kacc = 0
+        nrl2:
+            kwm = kNw[kmv]
+            kacc = kacc + kwm
+            if kacc >= kpick kgoto nrgot
+            kmv = kmv + 1
+        if kmv < knm - 1 kgoto nrl2
+        nrgot:
+        kcc = kNc[kmv]
+        gkCq = (kcc >= 12 ? 1 : 0)
+        gkCr = kcc - 12 * gkCq
+        kkeyp = -1
+    endif
+trnx:
+    ktr = ktr + 1
+if ktr < 3 kgoto trl
+ktk = ktk + 1
+if ktk < knt kgoto tickl
+seqdone:
+endin
+
+; ============================== 30: dispatcher ==================================================================
+instr 30
+iS = i(gkSeed)
+iB rnd31 1, 0, 0
+iS = (iS > 0 ? int(iS) + 104729 : int(abs(iB) * 1000000) + 5000)
+kt = gkT
+kdtk = ksmps / sr
+kv = 0
+vclr:
+    gkVtr[kv] = 0
+    gkVlg[kv] = 0
+    kv = kv + 1
+if kv < 12 kgoto vclr
+gkDn = 0
+kreq = 0
+kdisp = 0
+ktok init 12
+ktok = min(12, ktok + 150 * kdtk)
+; ratchets waiting, per track: count, next time, interval, and the note
+kRn[] init 3
+kRt[] init 3
+kRi[] init 3
+kRf[] init 3
+kRv[] init 3
+kRd[] init 3
+kRe[] init 3
+kRw[] init 3
+kRx[] init 3
+kRs[] init 3
+kLv[] init 3
+kLe[] init 3
+; ---- the queue: this k-cycle's steps, then any ratchets that are due
+kq = 0
+kqn = gkQn
+kpass = 0
+procl:
+    if kq < kqn kgoto fromq
+    if kpass >= 3 kgoto proce
+    ; a ratchet due?
+    ktr = kpass
+    kpass = kpass + 1
+    krn = kRn[ktr]
+    krt = kRt[ktr]
+    if krn <= 0 || kt < krt kgoto procl
+    kRn[ktr] = krn - 1
+    kri = kRi[ktr]
+    kRt[ktr] = krt + kri
+    kf0 = kRf[ktr]
+    kvel = kRv[ktr]
+    kvel = kvel * 0.8
+    kdur = kRd[ktr]
+    keng = kRe[ktr]
+    ktw = kRw[ktr]
+    kxv = kRx[ktr]
+    kst = kRs[ktr]
+    kgoto strike
+fromq:
+    ktr = gkQtr[kq]
+    kf0 = gkQf[kq]
+    kvel = gkQv[kq]
+    kdur = gkQd[kq]
+    keng = gkQe[kq]
+    ktw = gkQw[kq]
+    km = gkQm[kq]
+    kper = gkQp[kq]
+    kxv = gkQx[kq]
+    kst = gkQs[kq]
+    kq = kq + 1
+    if km > 1 then
+        kRn[ktr] = km - 1
+        kRi[ktr] = kper / km
+        kRt[ktr] = kt + kper / km
+        kRf[ktr] = kf0
+        kRv[ktr] = kvel
+        kRd[ktr] = kdur / km
+        kRe[ktr] = keng
+        kRw[ktr] = ktw
+        kRx[ktr] = kxv
+        kRs[ktr] = kst
+        kdur = kdur / km
+    else
+        kRn[ktr] = 0
+    endif
+strike:
+    if ktok < 1 kgoto procl
+    ktok = ktok - 1
+    kf0 = min(max(kf0, 25), 9000)
+    kdf = kdur / max(gkStepT, 0.01)              ; (the length in steps of A's tempo)
+    klg = (gkDurF > 0.8 && keng >= 3 ? 1 : 0)   ; legato: sustained voices tie and glide
+    ; a voice: legato = the track's last voice if it still holds; else (under the track's cap) the quietest of
+    ; all, or (at the cap) the track's own quietest
+    kcap = (ktr == 0 ? 6 : 3)
+    kcnt = 0
+    kv = 0
+    vcn:
+        kva = gkVact[kv]
+        kvk = gkVtk[kv]
+        kcnt = kcnt + (kva == 1 && kvk == ktr ? 1 : 0)
+        kv = kv + 1
+    if kv < 12 kgoto vcn
+    kre = -1
+    klv = kLv[ktr]
+    if klg == 1 && klv >= 0 then
+        kva = gkVact[klv]
+        kvk = gkVtk[klv]
+        kve = gkVe[klv]
+        kvn = gkVend[klv]
+        kre = (kva == 1 && kvk == ktr && kve == keng && kvn > kt ? klv : -1)
+    endif
+    kbest = -1
+    kbl = 1000000
+    kv = 0
+    val:
+        kcb = gkVcb[kv]
+        kvtr = gkVtr[kv]
+        kvac = gkVact[kv]
+        kvt0 = gkVt0[kv]
+        kvta = gkVtau[kv]
+        kvam = gkVam[kv]
+        kvn = gkVend[kv]
+        kvk = gkVtk[kv]
+        kok = (kcb == 0 && kvtr == 0 && (kcnt < kcap || (kvac == 1 && kvk == ktr)) ? 1 : 0)
+        klev = (kvac == 1 ? kvam * exp(-max(0, kt - kvn) / max(kvta, 0.001)) : 0)
+        if kok == 1 && klev < kbl then
+            kbl = klev
+            kbest = kv
+        endif
+        kv = kv + 1
+    if kv < 12 kgoto val
+    kvs = (kre >= 0 ? kre : kbest)
+    if kvs < 0 kgoto procl
+    kck = (kre < 0 && kbl > 0.001 ? 1 : 0)
+    gkVtr[kvs] = 1
+    gkVlg[kvs] = (kre >= 0 ? 1 : 0)
+    gkVck[kvs] = kck
+    gkVtk[kvs] = ktr
+    gkVf[kvs] = kf0
+    gkVe[kvs] = keng
+    gkVw[kvs] = ktw
+    gkVvel[kvs] = kvel
+    gkVdf[kvs] = kdur
+    kpan = (ktr == 0 ? 0 : (ktr == 1 ? -0.45 : 0.45)) * (0.4 + 0.6 * gkSpace)
+    gkVpn[kvs] = kpan
+    gkVam[kvs] = kvel * gkGa
+    kLv[ktr] = kvs
+    ; the Wave voice's cycle: the track's phrase as it stands (its loop, or the last L steps)
+    if keng != 5 || kre >= 0 kgoto nowave
+    kL = gkL[ktr]
+    gkVL[kvs] = kL
+    kbw = gkTbw[ktr]
+    kj = 0
+    wvl:
+        if gkFz == 1 then
+            kvx table ktr * 64 + 64 - kL + kj, giMX
+        else
+            kbi = kbw - kL + kj
+            kbi = kbi - 128 * floor(kbi / 128)
+            kvx table ktr * 128 + kbi, giBX
+        endif
+        tablew kvx, kvs * 64 + kj, giWv
+        kj = kj + 1
+    if kj < kL kgoto wvl
+    ; centred and normalised (a still phrase would be a flat, silent cycle: then a triangle)
+    kmn2 = 0
+    kj = 0
+    wvm:
+        kvx table kvs * 64 + kj, giWv
+        kmn2 = kmn2 + kvx / kL
+        kj = kj + 1
+    if kj < kL kgoto wvm
+    kpk2 = 0
+    kj = 0
+    wvp:
+        kvx table kvs * 64 + kj, giWv
+        kpk2 = max(kpk2, abs(kvx - kmn2))
+        kj = kj + 1
+    if kj < kL kgoto wvp
+    kj = 0
+    wvn:
+        kvx table kvs * 64 + kj, giWv
+        ktri = 1 - 4 * abs((kj + 0.5) / kL - 0.5)
+        kvx = (kpk2 > 0.02 ? (kvx - kmn2) / kpk2 : ktri)
+        tablew kvx, kvs * 64 + kj, giWv
+        kj = kj + 1
+    if kj < kL kgoto wvn
+    nowave:
+    kdisp = kdisp + 1
+    kdn = gkDn
+    if kdn < 16 then
+        gkDtr[kdn] = ktr
+        gkDf[kdn] = kf0
+        gkDv[kdn] = kvel
+        gkDvo[kdn] = kvs
+        gkDe[kdn] = keng
+        gkDst[kdn] = kck + 2 * (kre >= 0 ? 1 : 0)
+        gkDnt[kdn] = kst
+        gkDn = kdn + 1
+    endif
+    kreq = (ktr == 0 ? 1 : kreq)
+    kgoto procl
+proce:
+; ---- the Pulse jack: 10 ms high, at least 8 ms low; a request in the gap waits up to 20 ms; never held high
+kph init 0
+kgp init 0
+kpnd init 0
+if kreq == 1 then
+    if kph > 0 then
+        kpnd = kpnd
+    elseif kgp > 0 then
+        kpnd = giPend
+    else
+        kph = giHi
+    endif
+endif
+gkeol = (kph > 0 ? 1 : 0)
+if kph > 0 then
+    kph = kph - 1
+    if kph == 0 then
+        kgp = giGap
+    endif
+elseif kgp > 0 then
+    kgp = kgp - 1
+    kpnd = max(0, kpnd - 1)
+    if kgp == 0 && kpnd > 0 then
+        kph = giHi
+        kpnd = 0
+    endif
+endif
+; ---- level: quieter strikes when many ring at once (applied at the strike, so tails never pump)
+kNd init 0
+kNd = kNd * (1 - kdtk / 0.5) + kdisp / 0.5
+kte = (gkEng == 2 ? 2.5 : (gkEng == 3 ? 1 : 0.7)) * (0.5 + gkDurF)
+kgt = 1 / sqrt(max(1, kNd * kte / 2.5))
+kgt = max(kgt, 0.2)
+kga init 1
+kga = kga + (kgt - kga) * (1 - exp(-kdtk / (kgt < kga ? 0.2 : 1.5)))
+gkGa = kga
+kna = 0
+kv = 0
+vac:
+    kva = gkVact[kv]
+    kna = kna + kva
+    kv = kv + 1
+if kv < 12 kgoto vac
+gkNact = kna
+endin
+
+; ============================== 40: a voice (six engines) =======================================================
+; a modal mode at strike time (mallet / bell): sets kss (first of the two anchor sets) and kmx (0..1 between them)
+#define MSTR(M) #
+ki0 = kss * 6 + $M.
+ki1 = ki0 + 6
+klr0 table ki0, giMoR
+klr1 table ki1, giMoR
+kfm$M. = kf0 * exp(0.6931472 * (klr0 + (klr1 - klr0) * kmx))
+klt0 table ki0, giMoT
+klt1 table ki1, giMoT
+ktau$M. = ktau0 * exp(0.6931472 * (klt0 + (klt1 - klt0) * kmx))
+ka0 table ki0, giMoA
+ka1 table ki1, giMoA
+kAm = (ka0 + (ka1 - ka0) * kmx) * ($M. == 0 ? 1 : pow(kvl, 0.5 * $M. / 5) * khd)
+kAm = (kfm$M. > 17000 ? 0 : kAm)
+kfm$M. = min(kfm$M., 17000)
+kg$M. = kAm * sin(6.2831853 * kfm$M. / sr)
+kb$M. = 1 / (3.1415927 * ktau$M.)
+kdn$M. = (kAm > 0 ? ktau$M. * log(max(kAm / 0.0003, 1)) * sr : 0)
+kdmx = max(kdmx, kdn$M.)
+#
+#define MRES(M) #
+ay$M. = 0
+if kn > kexl && kn > kdn$M. && kbwx == 0 kgoto ms$M.     ; (a mode that has rung out costs nothing)
+kbw$M. = (kbwx == 1 ? 1500 : kb$M.)
+ay$M. reson aX * kg$M., kfm$M., kbw$M., 0
+ms$M.:
+#
+
+instr 40
+iv = p4
+ird = 0.13 + iv * 0.0617
+kt = gkT
+kdtk = ksmps / sr
+ktr = gkVtr[iv]
+kck = gkVck[iv]
+klg = gkVlg[iv]
+kact init 0
+kchc init 0
+kgo = 0
+kglide = 0
+if ktr == 1 then
+    if klg == 1 && kact == 1 then
+        kglide = 1
+    elseif kck == 1 && kact == 1 then
+        kchc = 4
+        gkVcb[iv] = 1
+    else
+        kgo = 1
+    endif
+endif
+kbwx = 0
+kfd = 1
+if kchc > 0 then
+    kchc = kchc - 1
+    kbwx = 1
+    kfd = (kchc >= 3 ? 0.5 : 0)
+    if kchc == 0 then
+        kgo = 1
+        gkVcb[iv] = 0
+    endif
+endif
+; strike state
+keng init 0
+kf0 init 440
+kft init 440
+kvl init 0
+kam init 0
+kn init 0
+kt0 init 0
+kend init 0
+ktw init 0
+kpt init 0
+kpg init 0
+kL init 8
+kdf init 0.3
+kenv init 0
+kesus init 0
+ketau init 0.2
+kdmx init 0
+kexl init 0
+kpinv init 1
+kpam init 0
+kninv init 1
+knamp init 0
+kss init 0
+kmx init 0
+khd init 1
+ktau0 init 0.3
+kfm0 init 440
+kfm1 init 440
+kfm2 init 440
+kfm3 init 440
+kfm4 init 440
+kfm5 init 440
+kg0 init 0
+kg1 init 0
+kg2 init 0
+kg3 init 0
+kg4 init 0
+kg5 init 0
+kb0 init 100
+kb1 init 100
+kb2 init 100
+kb3 init 100
+kb4 init 100
+kb5 init 100
+kdn0 init 0
+kdn1 init 0
+kdn2 init 0
+kdn3 init 0
+kdn4 init 0
+kdn5 init 0
+kT60 init 1
+kfb init 0
+kcut init 4000
+kbt init 0.003
+kbe init 0
+ktaud init 1
+if kglide == 1 then
+    kft = gkVf[iv]
+    kdf = gkVdf[iv]
+    kend = kt + kdf
+    gkVend[iv] = kend
+endif
+if kgo == 0 kgoto nostr
+keng = gkVe[iv]
+kf0 = gkVf[iv]
+kft = kf0
+kvl = gkVvel[iv]
+kam = gkVam[iv]
+ktw = gkVw[iv]
+kpt = gkVpn[iv]
+kdf = gkVdf[iv]
+kL = gkVL[iv]
+kn = 0
+kt0 = kt
+kenv = 0
+kdmx = 0
+kexl = 0
+kdfs = kdf / max(gkStepT, 0.01)                  ; the note's length in steps
+kdsc = 0.4 + 0.8 * pow(min(kdfs, 2), 0.7)        ; decays follow the note length
+kpsc = pow(261.6256 / kf0, 0.3)                  ; (and shorten up the keyboard)
+if keng == 0 then
+    ; Pluck: a noise burst into a waveguide string (wguide1); Window = bright, long
+    kT60 = (0.5 + 1.5 * ktw) * kdsc * kpsc * 1.6
+    kcut = 1200 + 9000 * ktw * (0.6 + 0.4 * kvl)
+    kbt = 0.0015 + 0.003 * (1 - ktw)
+    kbe = 1
+    ktaud = kT60 / 6.9
+    kend = kt
+    kexl = 0.03 * sr
+elseif keng == 1 || keng == 2 then
+    ; Mallet (marimba -> wooden bar, soft -> hard) / Bell (glass -> metal): struck resonant modes
+    kss = (keng == 1 ? 0 : 2)
+    kmx = ktw
+    khd = (keng == 1 ? 0.3 + 0.9 * ktw : 1)
+    ktau0 = (keng == 1 ? 0.18 + 0.25 * ktw : 1.2 + 1.6 * ktw) * kdsc * kpsc
+    $MSTR(0)
+    $MSTR(1)
+    $MSTR(2)
+    $MSTR(3)
+    $MSTR(4)
+    $MSTR(5)
+    kNc = max((keng == 1 ? 0.004 - 0.0034 * ktw : 0.00012) * (1.4 - 0.6 * kvl) * sr, 3)
+    kpinv = 1 / kNc
+    kpam = 2 / kNc
+    kns = (keng == 1 ? 0.12 : 0.05) * sqrt(kvl)
+    kninv = 1 / (0.0015 * sr)
+    knamp = kns * sqrt(2 * kninv)
+    kexl = max(kNc, 0.01 * sr) + 64
+    ktaud = ktau0
+    kend = kt
+elseif keng == 3 then
+    ; Reed: a pulse (clarinet-like -> narrower, oboe-like) through a tracking low-pass and a formant; sustained
+    ktaud = 0.09
+    kend = kt + kdf
+else
+    ; West (FM, fold, low-pass gate) / Wave (the phrase as a cycle, stepped -> smooth): struck, or held when legato
+    ketau = (0.08 + 0.45 * min(kdfs, 2)) * kpsc
+    kesus = (gkDurF > 0.8 ? 0.6 : 0)
+    ktaud = (kesus > 0 ? 0.15 : ketau)
+    kend = (kesus > 0 ? kt + kdf : kt)
+endif
+kact = 1
+gkVt0[iv] = kt
+gkVtau[iv] = ktaud
+gkVend[iv] = kend
+gkVact[iv] = 1
+nostr:
+if kact == 1 && kchc == 0 && kgo == 0 && kt > kend + 7 * ktaud + 0.05 then
+    kact = 0
+    gkVact[iv] = 0
+endif
+if kact == 0 && kchc == 0 kgoto vskip
+kf0 = kf0 + (kft - kf0) * (1 - exp(-kdtk / 0.04))  ; (legato glide, 40 ms)
+ay = 0
+if keng == 1 || keng == 2 kgoto emodal
+if keng == 3 kgoto ereed
+if keng == 4 kgoto ewest
+if keng == 5 kgoto ewave
+; ---- Pluck
+kfb = (kbwx == 1 ? 0 : exp(-6.9077553 / max(kT60 * kf0, 1)))
+anz rand 1, ird
+aen interp kbe
+aex tone anz * aen, 1500 + 7000 * ktw
+kbe = kbe * exp(-kdtk / kbt)
+; wguide1's loop holds its one-pole low-pass too: shorten the delay by the filter's phase delay at f0
+kcb = 2 - cos(6.2831853 * kcut / sr)
+kca = kcb - sqrt(kcb * kcb - 1)
+kw0 = 6.2831853 * kf0 / sr
+kph = taninv2(kca * sin(kw0), 1 - kca * cos(kw0))
+kdl = 1 / kf0 - (kph / kw0 + 1) / sr               ; (+ the one sample wguide1's loop adds: measured)
+ay wguide1 aex * kam * 2.2, 1 / max(kdl, 0.00004), kcut, kfb
+kgoto eout
+emodal:
+aX = 0
+if kn > kexl kgoto mnoex
+aidx = gaRamp + kn
+apl = (0.5 - 0.5 * cos(6.2831853 * limit(aidx * kpinv, 0, 1))) * kpam
+anm rand 1, ird
+anx = anm * exp(-aidx * kninv) * knamp
+aX = (apl + anx) * kam
+mnoex:
+$MRES(0)
+$MRES(1)
+$MRES(2)
+$MRES(3)
+$MRES(4)
+$MRES(5)
+ay = (ay0 + ay1 + ay2 + ay3 + ay4 + ay5) * (keng == 1 ? 0.8 : 0.3)
+kgoto eout
+ereed:
+kon = (kt < kend ? 1 : 0)
+kenv = kenv + (kon - kenv) * (1 - exp(-kdtk / (kon > kenv ? 0.012 : 0.09)))
+kvib = 1 + 0.004 * min(1, max(0, (kt - kt0 - 0.25) / 0.4)) * sin(6.2831853 * 5.1 * (kt - kt0))
+kpw = 0.5 - 0.32 * ktw
+ar vco2 1, kf0 * kvib, 2, kpw
+ar butlp ar, min(kf0 * (2.5 + 5 * ktw) * (0.4 + 0.6 * kenv) + 300, 16000)
+afm reson ar, 1400 + 600 * ktw, 500, 1
+abr rand 1, ird
+abr butbp abr, min(kf0 * 2, 12000), kf0
+aen interp kenv
+ay = (ar * 0.7 + afm * 0.25 + abr * 0.04) * aen * kam * 0.8
+kgoto eout
+ewest:
+kon = (kt < kend ? 1 : 0)
+ktg2 = (kn < 0.0015 * sr ? 1 : (kon == 1 ? kesus : 0))
+kenv = kenv + (ktg2 - kenv) * (1 - exp(-kdtk / (ktg2 > kenv ? 0.0015 : (kon == 1 ? ketau : 0.12))))
+kfmr = 1 + int(ktw * 3.99)
+amd poscil (1 + 4 * ktw) * kenv * kvl * kf0 * kfmr, kf0 * kfmr
+acr poscil 1, kf0 + amd
+afo = sin(acr * (1 + 3 * ktw * kenv) * 1.5707963)
+aen interp kenv
+af butlp afo * aen * kenv, max(2.5 * kf0, 150) + 9000 * kenv * kenv   ; (never below 2.5 f0: a closing gate dragged the pitch flat)
+ay = af * kam * 1.5
+kgoto eout
+ewave:
+kon = (kt < kend ? 1 : 0)
+ktg2 = (kn < 0.0015 * sr ? 1 : (kon == 1 ? kesus : 0))
+kenv = kenv + (ktg2 - kenv) * (1 - exp(-kdtk / (ktg2 > kenv ? 0.0015 : (kon == 1 ? ketau : 0.12))))
+aph phasor kf0
+aiL = aph * kL
+afr = frac(aiL)
+ai0 = aiL - afr
+ai1 = ai0 + 1
+ai1 = ai1 - kL * int(ai1 / kL)
+kwmin = min(1, 2 * kL * kf0 / sr)                ; (each step's edge at least two samples wide)
+ksh = 1 / max(1 - ktw, kwmin)
+as = limit((afr - 0.5) * ksh + 0.5, 0, 1)
+as = as * as * (3 - 2 * as)
+ab = iv * 64
+av0 table ab + ai0, giWv
+av1 table ab + ai1, giWv
+aw = av0 + (av1 - av0) * as
+aw dcblock aw, 0.995
+aen interp kenv
+aw butlp aw * aen, min(2500 + kf0 * kL * 2, 16000)
+ay = aw * kam * 1.1
+eout:
+if kbwx == 0 kgoto nofd                          ; (the fade only runs during a steal)
+kfd = (kgo == 1 ? 1 : kfd)
+afd interp kfd
+if kgo == 1 then
+    afd = 1
+endif
+ay = ay * afd
+nofd:
+kpg = (kn == 0 ? kpt : kpg + (kpt - kpg) * (1 - exp(-kdtk / 0.01)))
+kpl = cos((kpg + 1) * 0.7853982)
+kpr = sin((kpg + 1) * 0.7853982)
+gaL = gaL + ay * kpl
+gaR = gaR + ay * kpr
+kn = kn + ksmps
+vskip:
+endin
+
+; ============================== 45: the oscillator zone (the contour as a waveform) ============================
+instr 45
+kt = gkT
+kdtk = ksmps / sr
+kfo init 0
+kfo = kfo + (gkOsc - kfo) * (1 - exp(-kdtk / 0.03))
+if kfo < 0.0005 && gkOsc == 0 kgoto oskip
+kR = gkRange
+kh = kR / 2
+kq = 1 - gkUnq
+ktw = gkTw
+aout = 0
+ktr = 0
+; (written out per track: a-rate opcodes can't sit in a k-loop)
+#define OSC(TR'MUL) #
+kL$TR. = gkL[$TR.]
+kbw$TR. = gkTbw[$TR.]
+kg$TR. = gkTg[$TR.]
+kf$TR. = gkRoot * $MUL.
+kst$TR. = (gkFz == 1 ? $TR. * 64 + 64 - kL$TR. : kbw$TR. - kL$TR.)
+kst$TR. = (gkFz == 1 ? kst$TR. : kst$TR. - 128 * floor(kst$TR. / 128))
+kc$TR. table $TR., giCtr
+aph$TR. phasor kf$TR.
+ai$TR. = aph$TR. * kL$TR.
+afr$TR. = frac(ai$TR.)
+aj0$TR. = ai$TR. - afr$TR.
+aj1$TR. = aj0$TR. + 1
+aj1$TR. = aj1$TR. - kL$TR. * int(aj1$TR. / kL$TR.)
+kwm$TR. = min(1, 2 * kL$TR. * kf$TR. / sr)
+ksh$TR. = 1 / max(1 - ktw, kwm$TR.)
+as$TR. = limit((afr$TR. - 0.5) * ksh$TR. + 0.5, 0, 1)
+as$TR. = as$TR. * as$TR. * (3 - 2 * as$TR.)
+if gkFz == 1 then
+    ab0$TR. = kst$TR. + aj0$TR.
+    ab1$TR. = kst$TR. + aj1$TR.
+    ax0$TR. table ab0$TR., giMX
+    ax1$TR. table ab1$TR., giMX
+    an0$TR. table ab0$TR., giMN
+    an1$TR. table ab1$TR., giMN
+    ax0$TR. = ax0$TR. * (1 - kq) + kq * (an0$TR. - kc$TR.) / kh
+    ax1$TR. = ax1$TR. * (1 - kq) + kq * (an1$TR. - kc$TR.) / kh
+else
+    ; live: position j of the cycle holds the newest step s = j (mod L), so each new step replaces one segment
+    ; in place (a scrolling window would jump the phase at every step: sharp)
+    kbm$TR. = kbw$TR. - 1 + 128 * kL$TR.
+    aq0$TR. = kbm$TR. - aj0$TR.
+    aq0$TR. = aq0$TR. - kL$TR. * int(aq0$TR. / kL$TR.)
+    ab0$TR. = kbm$TR. - aq0$TR.
+    ab0$TR. = ab0$TR. - 128 * int(ab0$TR. / 128) + $TR. * 128
+    aq1$TR. = kbm$TR. - aj1$TR.
+    aq1$TR. = aq1$TR. - kL$TR. * int(aq1$TR. / kL$TR.)
+    ab1$TR. = kbm$TR. - aq1$TR.
+    ab1$TR. = ab1$TR. - 128 * int(ab1$TR. / 128) + $TR. * 128
+    ax0$TR. table ab0$TR., giBX
+    ax1$TR. table ab1$TR., giBX
+    an0$TR. table ab0$TR., giBN
+    an1$TR. table ab1$TR., giBN
+    ax0$TR. = ax0$TR. * (1 - kq) + kq * (an0$TR. - kc$TR.) / kh
+    ax1$TR. = ax1$TR. * (1 - kq) + kq * (an1$TR. - kc$TR.) / kh
+endif
+aw$TR. = ax0$TR. + (ax1$TR. - ax0$TR.) * as$TR.
+aout = aout + aw$TR. * kg$TR.
+#
+$OSC(0'1)
+$OSC(1'0.5)
+$OSC(2'1.5)
+aout dcblock aout, 0.999
+aout butlp aout, min(3000 + gkRoot * kL0 * 3, 16000)
+krm rms aout, 30
+kag init 0.5
+kagt = min(0.2 / max(krm, 0.05), 4)
+kag = kag + (kagt - kag) * (1 - exp(-kdtk / (kagt < kag ? 0.01 : 0.6)))   ; (down fast, up slowly: no overshoot)
+kpb max_k aout, 1, 1                             ; (and never over 0.7 in this block: a new cycle can be far bigger)
+kcl = (kag * kpb > 0.7 ? 1 : 0)
+kag = min(kag, 0.7 / max(kpb, 0.000001))
+aen interp kfo * kag
+if kcl == 1 then
+    aen = kfo * kag                              ; (clamped: at once, not ramped from the old gain)
+endif
+aout = aout * aen
+gaL = gaL + aout
+gaR = gaR + aout
+oskip:
+endin
+
+; ============================== 60: space and out ===============================================================
+instr 60
+aL = gaL
+aR = gaR
+gaL = 0
+gaR = 0
+kb = gkSpace
+ib = i(gkblend_alt)
+ib = (ib < 0 ? 0 : (ib > 1 ? 1 : ib))
+kbg init ib
+kbg = kbg + (kb - kbg) * (1 - exp(-ksmps / (sr * 0.1)))
+am = (aL + aR) * 0.5
+kes = 0.4 + 0.6 * kbg
+ad delayr 0.08
+ae1 deltapi 0.0071 * kes
+ae2 deltapi 0.0113 * kes
+ae3 deltapi 0.0179 * kes
+ae4 deltapi 0.0237 * kes
+ae5 deltapi 0.0083 * kes
+ae6 deltapi 0.0131 * kes
+ae7 deltapi 0.0197 * kes
+ae8 deltapi 0.0293 * kes
+    delayw am
+aeL = ae1 * 0.5 + ae2 * 0.4 + ae3 * 0.32 + ae4 * 0.25
+aeR = ae5 * 0.5 + ae6 * 0.4 + ae7 * 0.32 + ae8 * 0.25
+aeL tone aeL, 6000
+aeR tone aeR, 6000
+kel = 0.25 * min(1, 2.5 * kbg) * (1 - 0.4 * max(0, 2 * kbg - 1))
+arL, arR reverbsc aL + 0.5 * kel * aeL, aR + 0.5 * kel * aeR, 0.45 + 0.43 * kbg, 9000 - 3500 * kbg
+kwet = 0.45 * pow(kbg, 1.2)
+kdry = 1 - 0.2 * kbg
+aoL = aL * kdry + aeL * kel + arL * kwet
+aoR = aR * kdry + aeR * kel + arR * kwet
+aoL dcblock aoL, 0.9995
+aoR dcblock aoR, 0.9995
+outs tanh(aoL * giOut), tanh(aoR * giOut)
+endin

@@ -164,6 +164,18 @@ file brings the status up to date and gives you the build queue.
     sample index from `tablera` on a 0..31 table is exact in both versions; skipping a `reson` once its mode has
     rung out (kgoto around it) cut the worst-case CPU from 1.91x to 1.38x; WSL renders to /mnt/c are slow enough to
     matter for 60 s float WAVs plus raw taps.
+- **2026-12-12: contour** (Csound, `instr/contour.instr`, docs/CONTOUR.md): the owner pasted a full brief (CONTOUR,
+  inspired by the Stochastic Instruments Strange-R, whose manual was read in full); two walk-through rounds (Csound;
+  everything before hardware, Phase 4 included; Blend = ensemble; Freeze latches + touch to steer; Record = WRITE,
+  File = RESTORE, Source = INPUT; alt Overlap = length, weighting inside the alt Window harmony; Wave voice +
+  oscillator zone; Pulse = A's notes). `tools/contour_model.py` tuned the walk first (11/11); `tools/contour_sim.py`
+  42/42 + `m609`; CPU 0.75x, worst 1.20x. Stick `028_contour` (purple, File; Pearls moves to Source). Awaiting
+  hardware.
+  - Found on the way: `speed_alt` never reaches an instrument (no clock division there: Speed is the ratio);
+    `wguide1` adds one sample to its loop; a low-pass gate closing through the note drags it flat; `interp` ramps
+    from the last value (a clamp must be applied directly); `kr` is reserved; restruck notes need per-strike pitch
+    measurement; an evolving cycle needs an autocorrelation period; the module's libcsound is dumped in WSL
+    `~/modlib` for opcode checks.
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
   table for now.**

@@ -82,6 +82,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **tangle** | Csound | Two oscillators tangled through a shift register: chaos, patterns, a gate out (after the Benjolin) |
 | **expanse** | Csound | A reverb from a coffin to the heavens: decay past infinity, chorus to shimmer, reverse, clock sync (after the Make Noise Erbe-Verb) |
 | **drip** | Csound | An organic percussive ecosystem: rain, taps, bounces, cascades, frog choruses and weather on water, wood, stone, glass and metal; Order draws it into rhythm (after BioMimicry) |
+| **contour** | Csound | Melodic contours from correlation and deviation, captured, steered, varied and re-harmonised; three tracks, six voices, a waveform at the top (after the Stochastic Instruments Strange-R) |
 | **Pearls** | Csound | Mutable Instruments Beads, ported |
 | **bt_storyteller** | Csound | The granular looper, narrating to your PC over Bluetooth (parked in `parked/` to make room for tangle) |
 | **AVALON** | Csound | Ian Hoogeboom's wavetable morph oscillator (after the Synthesis Technology E350 / E352) |
