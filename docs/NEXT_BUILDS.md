@@ -176,6 +176,16 @@ file brings the status up to date and gives you the build queue.
     from the last value (a clamp must be applied directly); `kr` is reserved; restruck notes need per-strike pitch
     measurement; an evolving cycle needs an autocorrelation period; the module's libcsound is dumped in WSL
     `~/modlib` for opcode checks.
+- **2026-12-12: flutter** (Csound, `instr/flutter.instr`, docs/FLUTTER.md): the owner pasted a full brief (FLUTTER,
+  after Meng Qi's Wing Pinger); the manual is password-gated, but its signal-flow chart (via the VCV Rack thread)
+  showed self-pinging filters coupled by cross-FM and cross-fed register data, not the brief's cross-pinging. One
+  walk-through round (modes choose the routing: PING / DUET cross / PATTERN self / SWARM both; Source = input; File
+  hold = hush; alt layer with scale and Pulse source). Tests `tools/flutter_sim.py` 32/32 + `m609`; CPU 1.3-1.6x.
+  Stick `029_flutter` (purple, Source; Pearls moves to Reset). Awaiting hardware.
+  - Found on the way: near the oscillation threshold a ladder's input saturation needs a lot of headroom (8·tanh(u/8))
+    or rings decay twice as fast as set; pings need a width tied to the period; a comparator after a low-pass must
+    be AC-coupled; a ping restarting the count on every arrival locks a filter out; strong pings make every routing
+    sound alike (lighter pings interfere with the ring they meet); `ksmps` inside a `setksmps 1` UDO is 1.
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
   table for now.**

@@ -103,6 +103,10 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
     sample at 130-880 Hz and every cutoff): shorten the delay by (phase delay + 1) / sr. **A low-pass gate whose
     cutoff sweeps down through the note drags its pitch flat** while it closes (5-10 cents): keep the cutoff above
     ~2.5 f0. **`kr` is a reserved word** (as a variable: a parse error).
+  - **Inside a `setksmps 1` UDO, `ksmps` is 1**: a "first sample of the block" counter written with it resets every
+    sample. Detect the edge of the global flag instead (flutter's manual pings).
+  - **A 4-pole ladder near self-oscillation** (loop gain within ~1 % of unity) is dominated by any saturation in
+    the loop: tanh(u) halved the ring time. Saturate with headroom, 8·tanh(u/8) (flutter).
   - **`interp` ramps from the previous k-cycle's value**, so a gain clamp computed from this block's peak (`max_k`)
     still lets the block start at the old gain: a one-block spike of 4.5 into the limiter (contour's oscillator,
     when its cycle grew at once). When clamping, assign the a-rate gain directly instead of interpolating.

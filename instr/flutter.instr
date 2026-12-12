@@ -1,0 +1,598 @@
+nebconfigbegin
+ksmps,32
+-B,2048
+-b,512
+sr,48000
+freeze,triggered,rising
+reset,triggered,rising
+source,latching,falling
+file,incremental,falling
+record,latching,rising
+speed,0.5
+pitch,0.6
+start,0.5
+size,0.5
+density,0.5
+window,0.15
+overlap,0.597
+blend,0.3
+start_alt,0.3
+size_alt,0.3
+density_alt,0.6
+window_alt,0.5
+overlap_alt,0.08
+blend_alt,0.4167
+pitch_alt,0
+nebconfigend
+
+; flutter.instr - two resonant filters that ping each other (in the spirit of Meng Qi's Wing Pinger). There is no
+; oscillator: each sound is a 4-pole ladder filter ringing after a narrow pulse. Each filter's ringing trips a
+; comparator; its edges are counted down (Speed) and the counter's output pings a filter (itself, the other, or
+; both, by mode), clocks a shift register whose data is the other filter's comparator, and the register's weighted
+; bits step the filter's pitch. Each filter's output also frequency-modulates the other. Rhythm, melody and
+; timbre all come out of the same two coupled resonators.
+; NebulaePD, 2026-12-12, after the owner's brief (FLUTTER) and Meng Qi's published signal-flow chart. MIT.
+; Decisions and alternatives: docs/FLUTTER.md.
+;
+; Left hand = filter A, right hand = filter B:
+; Start    A RING: a short ping -> long rings -> (the last part) self-oscillation; the same at every pitch
+; Density  A PITCH: +-3 octaves round the root (on the scale's notes unless the scale is raw)
+; Size     B RING
+; Overlap  B PITCH
+; Pitch    the ROOT, 1 V/oct (C4 at the click)
+; Speed    DIVISION: how many cycles of a filter's ringing before it pings (left: 1024 = slow; noon 32; right: 1 = drone)
+; Window   CROSS-FM: each filter's output bends the other's pitch (range by mode)
+; Blend    STEP: how far the register's pattern moves each filter's pitch (up to two octaves)
+; Reset    ping A          Freeze  ping B          (buttons or gates)
+; Record   LOCK the registers' pattern (LED)
+; Source   INPUT (LED): left in -> filter A, right in -> filter B
+; File     mode: PING (no automatic pings) -> DUET (cross: A pings B, B pings A) -> PATTERN (each pings itself,
+;          Meng Qi's chart) -> SWARM (both, strong FM); held 1 s = HUSH (both filters choked, quiet until a ping)
+; Pulse    10 ms gates from the source on alt Overlap, rate-limited
+; alt: Start = A's ping strength, Size = B's ping strength, Density = comparator sensitivity, Overlap = Pulse
+;      source (A, B, both, coincidences, register, A divided), Window = FM balance (A <- B ... B <- A),
+;      Blend = scale (raw, chromatic, pentatonic, major, minor, just), Pitch = fine tune (+1 semitone),
+;      Speed = the Nebulae's own input gain
+;
+; Instruments: 1 launcher, 10 controls, 20 the engine (one per-sample opcode), 30 Pulse + out.
+; Csound 6.09/6.11 rules kept: array elements read into scalars before arithmetic; no loop inside if/then.
+
+; scales (alt Blend): cents of each degree within the octave (12 slots each) and how many degrees
+giScC ftgen 0, 0, -72, -2, 0,0,0,0,0,0,0,0,0,0,0,0,  0,100,200,300,400,500,600,700,800,900,1000,1100,  0,200,400,700,900,0,0,0,0,0,0,0,  0,200,400,500,700,900,1100,0,0,0,0,0,  0,200,300,500,700,800,1000,0,0,0,0,0,  0,203.91,386.31,498.04,701.96,884.36,1088.27,0,0,0,0,0
+giScN ftgen 0, 0, -6, -2, 0, 12, 5, 7, 7, 7
+; per mode: self-ping, cross-ping, cross-FM range (octaves at full Window)
+giMSelf ftgen 0, 0, -4, -2, 0, 0, 1, 1
+giMCross ftgen 0, 0, -4, -2, 0, 1, 0, 1
+giMFM ftgen 0, 0, -4, -2, 1, 1, 2, 5
+giPs = 3.1415927 / sr                            ; (pi / sr: tan(f pi / sr) is the ladder's prewarped gain)
+giHi = round(0.010 * sr / ksmps)                 ; Pulse: 10 ms high,
+giGap = round(0.010 * sr / ksmps)                ; at least 10 ms low,
+giPend = round(0.020 * sr / ksmps)               ; a request in the gap waits up to 20 ms
+
+gkT init 0
+gkFA init 261.6
+gkFB init 392
+gkKA init 3
+gkKB init 3
+gkRA init 1
+gkRB init 1
+gkDiv init 45
+gkFM init 0
+gkFMa init 1
+gkFMb init 1
+gkStep init 0
+gkScl init 2
+gkSelf init 1
+gkCross init 0
+gkPsA init 1
+gkPsB init 1
+gkTh init 0.1
+gkLock init 0
+gkIn init 0
+gkPingA init 0
+gkPingB init 0
+gkHush init 0
+gkPsrc init 0
+gkMode init 2
+gkNa init 0
+gkNb init 0
+gkNco init 0
+gkNreg init 0
+gkStA init 0
+gkStB init 0
+gkRegA init 0
+gkRegB init 0
+gkLvA init 0
+gkLvB init 0
+gkSeed init 0
+gaA init 0
+gaB init 0
+
+; a ring time (s) at frequency f -> the ladder's feedback k and its cutoff, so the ring decays in that time and
+; sounds at f: an analogue 4-pole ladder's poles sit at wc (-1 + k^(1/4) e^(+-j pi/4)), so the decay rate is
+; wc (1 - k^(1/4)/sqrt 2) and the ring frequency wc k^(1/4)/sqrt 2. Past "infinite": k above 4 (self-oscillation,
+; held by the saturating input). Out: k, the cutoff factor (cutoff = f x factor).
+opcode RingK, kk, kkk
+kf, kT60, kover xin
+kq = 1 - 6.9077553 / (6.2831853 * kf * kT60)
+kq = min(max(kq, 0.05), 1)
+kk = 4 * kq * kq * kq * kq
+kk = (kover > 0 ? 4 * (1 + kover) : kk)
+kfac = (kover > 0 ? 1 : 1 / kq)
+xout kk, kfac
+endop
+
+; the nearest degree of scale ks to kc cents (raw: kc itself)
+opcode QS, k, kk
+kc, ks xin
+kn table ks, giScN
+kbest = kc
+if kn < 1 kgoto qsd
+ko = floor(kc / 1200)
+krm = kc - 1200 * ko
+kbd = 100000
+kj = 0
+qsl:
+    kd table ks * 12 + kj, giScC
+    if abs(kd - krm) < kbd then
+        kbd = abs(kd - krm)
+        kbest = ko * 1200 + kd
+    endif
+    kj = kj + 1
+if kj < kn kgoto qsl
+if abs(1200 - krm) < kbd then
+    kbest = ko * 1200 + 1200
+endif
+qsd:
+xout kbest
+endop
+
+; ---- the engine, sample by sample: two ZDF 4-pole ladders (cross-FM from each other's last output), their
+; comparators, counters, pings and registers. Out: A, B, and this block's events (A fired, B fired,
+; coincidences, register-A new 1s).
+opcode Flutter, aakk, aa
+ainL, ainR xin
+setksmps 1
+; ladder states
+ka1 init 0
+ka2 init 0
+ka3 init 0
+ka4 init 0
+kb1 init 0
+kb2 init 0
+kb3 init 0
+kb4 init 0
+kya init 0
+kyb init 0
+; comparators, counters
+kca init 0
+kcb init 0
+kna init 0
+knb init 0
+kta init 32
+ktb init 32
+kaca init 0.5
+kacb init 0.3
+; pings in flight (samples left) and their amplitudes
+kpa init 0
+kpb init 0
+kampa init 0
+kampb init 0
+; registers (8 bits) and the step offsets (cents)
+kra init 90
+krb init 165
+kofa init 0
+kofb init 0
+kma init 1                                       ; (2^(step/1200), recomputed only when a register steps)
+kmb init 1
+; the hush
+kh init 0
+klasta init -1
+klastb init -1
+kmpa init 0
+kmpb init 0
+kdca init 0
+kdcb init 0
+kqa init 100000
+kqb init 100000
+kwa init 40
+kwb init 40
+kinL downsamp ainL
+kinR downsamp ainR
+; ---- this sample's frequencies: base x step x cross-FM (from the other filter's previous sample)
+kfa = gkFA * gkRA * kma
+kfb = gkFB * gkRB * kmb
+if gkFM > 0 then
+    kfa = kfa * exp(0.6931472 * gkFM * gkFMa * kyb)
+    kfb = kfb * exp(0.6931472 * gkFM * gkFMb * kya)
+endif
+kfa = min(max(kfa, 10), 0.42 * sr)
+kfb = min(max(kfb, 10), 0.42 * sr)
+; ---- the excitation: a ping is a short pulse (below); the input (Source) adds to it
+kxa = (kpa > 0 ? kampa : 0) + gkIn * kinL
+kxb = (kpb > 0 ? kampb : 0) + gkIn * kinR
+kpa = max(kpa - 1, 0)
+kpb = max(kpb - 1, 0)
+; a ping lasts a quarter of the receiving filter's period: the same strength at every pitch
+kwa = max(1, round(0.25 * sr / kfa))
+kwb = max(1, round(0.25 * sr / kfb))
+; manual pings (Reset -> A, Freeze -> B): on the first sample of the block that brings them
+if gkPingA == 1 && kmpa == 0 then
+    kpa = kwa
+    kna = (kqa > 2 * sr / kfa ? 0 : kna)     ; (a ping that starts a ring restarts the count: answers come D cycles after it)
+    kampa = 1.6
+endif
+if gkPingB == 1 && kmpb == 0 then
+    kpb = kwb
+    knb = (kqb > 2 * sr / kfb ? 0 : knb)
+    kampb = 1.6
+endif
+kmpa = gkPingA
+kmpb = gkPingB
+; ---- filter A: TPT ladder, the feedback solved without delay, the cascade's input saturated
+kg = tan(kfa * giPs)
+ki = 1 / (1 + kg)
+kG = kg * ki
+kk = gkKA
+kS = (((ka1 * kG + ka2) * kG + ka3) * kG + ka4) * ki
+kG2 = kG * kG
+kG4 = kG2 * kG2
+ku = (kxa - kk * kS) / (1 + kk * kG4)
+ku = 8 * tanh(ku / 8)                           ; (saturating with headroom: a ring decays as set)
+kv = (ku - ka1) * kG
+ky1 = kv + ka1
+ka1 = ky1 + kv
+kv = (ky1 - ka2) * kG
+ky2 = kv + ka2
+ka2 = ky2 + kv
+kv = (ky2 - ka3) * kG
+ky3 = kv + ka3
+ka3 = ky3 + kv
+kv = (ky3 - ka4) * kG
+kya = kv + ka4
+ka4 = kya + kv
+; ---- filter B
+kg = tan(kfb * giPs)
+ki = 1 / (1 + kg)
+kG = kg * ki
+kk = gkKB
+kS = (((kb1 * kG + kb2) * kG + kb3) * kG + kb4) * ki
+kG2 = kG * kG
+kG4 = kG2 * kG2
+ku = (kxb - kk * kS) / (1 + kk * kG4)
+ku = 8 * tanh(ku / 8)
+kv = (ku - kb1) * kG
+ky1 = kv + kb1
+kb1 = ky1 + kv
+kv = (ky1 - kb2) * kG
+ky2 = kv + kb2
+kb2 = ky2 + kv
+kv = (ky2 - kb3) * kG
+ky3 = kv + kb3
+kb3 = ky3 + kv
+kv = (ky3 - kb4) * kG
+kyb = kv + kb4
+kb4 = kyb + kv
+; ---- the hush: both filters damped to nothing over ~20 ms, then cleared; nothing pings meanwhile
+if gkHush == 1 then
+    kh = round(0.02 * sr)
+endif
+if kh > 0 then
+    kh = kh - 1
+    kdmp = (kh == 0 ? 0 : 0.9965)
+    ka1 = ka1 * kdmp
+    ka2 = ka2 * kdmp
+    ka3 = ka3 * kdmp
+    ka4 = ka4 * kdmp
+    kb1 = kb1 * kdmp
+    kb2 = kb2 * kdmp
+    kb3 = kb3 * kdmp
+    kb4 = kb4 * kdmp
+    kya = kya * kdmp
+    kyb = kyb * kdmp
+    kpa = 0
+    kpb = 0
+    kna = 0
+    knb = 0
+endif
+; ---- comparators (Schmitt: up past +th, down past -th/2: one edge per cycle of a ring above the threshold),
+; AC-coupled (~20 Hz): a filter pinged every cycle carries the pulse train's average, which held a DC comparator high
+kdca = kdca + (kya - kdca) * 0.0026
+kdcb = kdcb + (kyb - kdcb) * 0.0026
+kza = kya - kdca
+kzb = kyb - kdcb
+kth = gkTh
+kea = 0
+keb = 0
+if kca == 0 && kza > kth then
+    kca = 1
+    kea = 1
+elseif kca == 1 && kza < -0.5 * kth then
+    kca = 0
+endif
+if kcb == 0 && kzb > kth then
+    kcb = 1
+    keb = 1
+elseif kcb == 1 && kzb < -0.5 * kth then
+    kcb = 0
+endif
+kqa = (kea == 1 ? 0 : kqa + 1)                   ; (samples since each comparator's last edge: is it ringing?)
+kqb = (keb == 1 ? 0 : kqb + 1)
+; ---- counters: every (Speed's) D edges fire; a fractional D alternates its whole counts
+kfa2 = 0
+kfb2 = 0
+if kea == 1 && kh == 0 then
+    kna = kna + 1
+    if kna >= kta then
+        kna = 0
+        kfa2 = 1
+        kaca = kaca + gkDiv
+        kta = max(int(kaca), 1)
+        kaca = kaca - int(kaca)
+    endif
+endif
+if keb == 1 && kh == 0 then
+    knb = knb + 1
+    if knb >= ktb then
+        knb = 0
+        kfb2 = 1
+        kacb = kacb + gkDiv
+        ktb = max(int(kacb), 1)
+        kacb = kacb - int(kacb)
+    endif
+endif
+; ---- A fired: its register steps (data = B's comparator low: Meng Qi's NEG line; locked = its own last bit),
+; its pitch steps, and it pings itself / B (by mode). The register's other bits shade the ping's strength.
+if kfa2 == 1 then
+    kob = (kra >> 7) & 1
+    kdn = (gkLock > 0.5 ? kob : 1 - kcb)
+    kra = ((kra << 1) | kdn) & 255
+    gkNreg = gkNreg + kdn
+    kdac = ((kra >> 7) & 1) * 4 + ((kra >> 6) & 1) * 2 + ((kra >> 5) & 1)
+    kn table gkScl, giScN
+    if kn < 1 then
+        kofa = kdac / 7 * gkStep * 2400
+    else
+        kix = round(kdac / 7 * gkStep * 2 * kn)
+        kio = floor(kix / kn)
+        kdg table gkScl * 12 + (kix - kio * kn), giScC
+        kofa = kio * 1200 + kdg
+    endif
+    kma = exp(0.0005776227 * kofa)
+    kvel = 0.55 + 0.15 * (((kra >> 2) & 1) + ((kra >> 1) & 1) + (kra & 1))
+    if gkSelf > 0.5 && kpa == 0 then
+        kpa = kwa
+        kna = (kqa > 2 * sr / kfa ? 0 : kna)
+        kampa = gkPsA * kvel
+    endif
+    if gkCross > 0.5 && kpb == 0 then
+        kpb = kwb
+        knb = (kqb > 2 * sr / kfb ? 0 : knb)
+        kampb = gkPsA * kvel
+    endif
+    gkNa = gkNa + 1
+    klasta = 0
+endif
+if kfb2 == 1 then
+    kob = (krb >> 7) & 1
+    kdn = (gkLock > 0.5 ? kob : 1 - kca)
+    krb = ((krb << 1) | kdn) & 255
+    kdac = ((krb >> 7) & 1) * 4 + ((krb >> 6) & 1) * 2 + ((krb >> 5) & 1)
+    kn table gkScl, giScN
+    if kn < 1 then
+        kofb = kdac / 7 * gkStep * 2400
+    else
+        kix = round(kdac / 7 * gkStep * 2 * kn)
+        kio = floor(kix / kn)
+        kdg table gkScl * 12 + (kix - kio * kn), giScC
+        kofb = kio * 1200 + kdg
+    endif
+    kmb = exp(0.0005776227 * kofb)
+    kvel = 0.55 + 0.15 * (((krb >> 2) & 1) + ((krb >> 1) & 1) + (krb & 1))
+    if gkSelf > 0.5 && kpb == 0 then
+        kpb = kwb
+        knb = (kqb > 2 * sr / kfb ? 0 : knb)
+        kampb = gkPsB * kvel
+    endif
+    if gkCross > 0.5 && kpa == 0 then
+        kpa = kwa
+        kna = (kqa > 2 * sr / kfa ? 0 : kna)
+        kampa = gkPsB * kvel
+    endif
+    gkNb = gkNb + 1
+    klastb = 0
+endif
+; coincidences: A and B firing within 10 ms of each other
+if (kfa2 == 1 && klastb >= 0 && klastb < 0.01 * sr) || (kfb2 == 1 && klasta >= 0 && klasta < 0.01 * sr) then
+    gkNco = gkNco + 1
+    klasta = -1
+    klastb = -1
+endif
+klasta = (klasta >= 0 ? klasta + 1 : -1)
+klastb = (klastb >= 0 ? klastb + 1 : -1)
+gkRegA = kra
+gkRegB = krb
+gkStA = kofa
+gkStB = kofb
+xout a(kya), a(kyb), kfa, kfb
+endop
+
+instr 1
+event_i "i", 10, 0, -1
+event_i "i", 20, 0, -1
+event_i "i", 30, 0, -1
+endin
+
+; ============================== 10: the controls ===============================================================
+instr 10
+kt timeinsts
+gkT = kt
+kdtk = ksmps / sr
+; ---- alt Blend: the scale (6, with hysteresis)
+kx = min(max(gkblend_alt, 0), 1) * 6
+ksc init -10
+if kx < ksc - 0.15 || kx > ksc + 1.15 then
+    ksc = min(int(kx), 5)
+endif
+gkScl = ksc
+; ---- pitches: the root (1 V/oct, C4 at the click) and each filter's offset (on the scale unless raw)
+kroot = (min(max(gkpitch, -0.3), 1.3) - 0.6) * 6000 + min(max(gkpitch_alt, 0), 1) * 100   ; cents from C4
+kca = (min(max(gkdensity, 0), 1) - 0.5) * 7200
+kcb = (min(max(gkoverlap, 0), 1) - 0.5) * 7200
+kqa QS kca, ksc
+kqb QS kcb, ksc
+kfa = 261.6256 * exp(0.0005776227 * (kroot + kqa))
+kfb = 261.6256 * exp(0.0005776227 * (kroot + kqb))
+; ---- ring: Start / Size -> a ring time 0.04 s .. 20 s over 85 % of the knob, then self-oscillation
+ksa = min(max(gkloopstart, 0), 1)
+ksb = min(max(gkloopsize, 0), 1)
+kTa = 0.04 * exp(6.2146081 * min(ksa, 0.85) / 0.85)
+kTb = 0.04 * exp(6.2146081 * min(ksb, 0.85) / 0.85)
+kova = max(0, ksa - 0.85) / 0.15 * 0.15
+kovb = max(0, ksb - 0.85) / 0.15 * 0.15
+kka, kra RingK kfa, kTa, kova
+kkb, krb RingK kfb, kTb, kovb
+gkFA = kfa
+gkFB = kfb
+gkKA = kka
+gkKB = kkb
+gkRA = kra
+gkRB = krb
+; ---- Speed: the division, 1024 (left) .. 1 (right), 32 at noon, continuous (fractions alternate whole counts)
+ksp = min(max(gkspeed, 0), 1)
+gkDiv = exp(0.6931472 * 10 * (1 - ksp))
+; ---- the mode (File): press = next (on release), held 1 s = hush
+kfs = (gkfilestate > 0.5 ? 1 : 0)
+kfp init 0
+kdown init 0
+kfired init 0
+kmode init 2
+gkHush = 0
+if kfs == 1 && kfp == 0 then
+    kdown = kt
+    kfired = 0
+endif
+if kfs == 1 && kfired == 0 && kt - kdown >= 1 then
+    gkHush = 1
+    kfired = 1
+endif
+if kfs == 0 && kfp == 1 && kfired == 0 then
+    kmode = (kmode + 1) % 4
+endif
+kfp = kfs
+gkMode = kmode
+gkSelf table kmode, giMSelf
+gkCross table kmode, giMCross
+kfmr table kmode, giMFM
+; ---- cross-FM: Window = depth (the mode's range), alt Window = balance
+kw = min(max(gkwindow, 0), 1)
+gkFM = kfmr * kw * kw
+kbal = min(max(gkwindow_alt, 0), 1)
+gkFMa = min(1, 2 * (1 - kbal))                   ; (A bent by B: full from the left to noon)
+gkFMb = min(1, 2 * kbal)
+; ---- step depth, ping strengths, sensitivity, lock, input, Pulse source
+gkStep = min(max(gkblend, 0), 1)
+gkPsA = 0.2 * exp(4.1588831 * min(max(gkloopstart_alt, 0), 1))    ; 0.2 .. 12.8 (default 0.7; noon 1.6 = a manual ping)
+gkPsB = 0.2 * exp(4.1588831 * min(max(gkloopsize_alt, 0), 1))
+kse = min(max(gkdensity_alt, 0), 1)
+gkTh = 0.003 * exp(5.0106353 * (1 - kse))        ; 0.003 .. 0.45 (left = deaf, right = sensitive)
+gkLock = (gkrecord > 0.5 ? 1 : 0)
+gkIn = (gksource > 0.5 ? 1 : 0)
+kx = min(max(gkoverlap_alt, 0), 1) * 6
+kps init -10
+if kx < kps - 0.15 || kx > kps + 1.15 then
+    kps = min(int(kx), 5)
+endif
+gkPsrc = kps
+; ---- manual pings (Reset, Freeze: button or gate) and one ping of each at load, so it starts by itself
+kpa trigger gkreset, 0.5, 0
+kpb trigger gkfreeze, 0.5, 0
+kld init 0
+kl1 = (kld == 0 && kt > 0.3 ? 1 : 0)
+kld = (kl1 == 1 ? 1 : kld)
+gkPingA = (kpa == 1 || kl1 == 1 ? 1 : 0)
+gkPingB = (kpb == 1 || kl1 == 1 ? 1 : 0)
+endin
+
+; ============================== 20: the engine =================================================================
+instr 20
+ainL, ainR inch 1, 2
+gkNa = 0
+gkNb = 0
+gkNco = 0
+gkNreg = 0
+aA, aB, kfa, kfb Flutter ainL, ainR
+gkLvA = kfa
+gkLvB = kfb
+gaA = aA
+gaB = aB
+endin
+
+; ============================== 30: Pulse and out ==============================================================
+instr 30
+kdtk = ksmps / sr
+; ---- the Pulse jack: the chosen stream as 10 ms gates, at least 10 ms apart (requests in the gap wait up to
+; 20 ms, then merge): a usable trigger however fast the filters run
+kps = gkPsrc
+kdv init 0
+kreq = (kps == 0 && gkNa > 0 ? 1 : 0)
+kreq = (kps == 1 && gkNb > 0 ? 1 : kreq)
+kreq = (kps == 2 && gkNa + gkNb > 0 ? 1 : kreq)
+kreq = (kps == 3 && gkNco > 0 ? 1 : kreq)
+kreq = (kps == 4 && gkNreg > 0 ? 1 : kreq)
+if kps == 5 && gkNa > 0 then
+    kdv = kdv + gkNa
+    if kdv >= 4 then
+        kreq = 1
+        kdv = kdv - 4 * int(kdv / 4)
+    endif
+endif
+kph init 0
+kgp init 0
+kpnd init 0
+if kreq == 1 then
+    if kph > 0 then
+        kpnd = kpnd
+    elseif kgp > 0 then
+        kpnd = giPend
+    else
+        kph = giHi
+    endif
+endif
+gkeol = (kph > 0 ? 1 : 0)
+if kph > 0 then
+    kph = kph - 1
+    if kph == 0 then
+        kgp = giGap
+    endif
+elseif kgp > 0 then
+    kgp = kgp - 1
+    kpnd = max(0, kpnd - 1)
+    if kgp == 0 && kpnd > 0 then
+        kph = giHi
+        kpnd = 0
+    endif
+endif
+; ---- out: A mostly left, B mostly right; DC blocked, a soft limit
+aA dcblock gaA, 0.9995
+aB dcblock gaB, 0.9995
+aL = (aA * 0.85 + aB * 0.3) * 1.2
+aR = (aB * 0.85 + aA * 0.3) * 1.2
+; a gentle level: above 0.3 rms (both filters singing, hard pings) the gain comes down (20 ms) and recovers (0.6 s);
+; normal playing never reaches it, and the soft limit is only for peaks
+krm rms (aL + aR) * 0.5, 10
+kpL max_k aL, 1, 1
+kpR max_k aR, 1, 1
+kpk init 0
+kpk = max(max(kpL, kpR), kpk * exp(-kdtk / 0.05))  ; (block peaks, held 50 ms)
+kgt = min(1, min(0.3 / max(krm, 0.000001), 1.6 / max(kpk, 0.000001)))
+kgl init 1
+kglp = kgl
+kgl = kgl + (kgt - kgl) * (1 - exp(-kdtk / (kgt < kgl ? 0.02 : 0.6)))
+kgl = min(kgl, 1.6 / max(kpk, 0.000001))         ; (a sudden peak: down at once)
+agl interp kgl
+if kgl < kglp - 0.05 then
+    agl = kgl                                    ; (not ramped from the old gain: interp would let one block through)
+endif
+outs tanh(aL * agl), tanh(aR * agl)
+endin
