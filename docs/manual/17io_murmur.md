@@ -34,8 +34,8 @@ the stick's **words** folder (below).
 ## Controls
 | Control | Does |
 |---|---|
-| **Pitch** + 1 V/oct | **The note** her words move onto (C3 at the click). It's folded by octaves into her range (within 7 semitones of her own note), so any octave of a sequence works |
-| **Blend** | **Tune**. Left: her own melody, as she said each word. Towards noon her words move onto the note; at noon they're on it with half her own rise and fall left in, and the sentence drifts down a little with the last word falling, as speech does. Right: on the note with only a trace of her contour, sung more than spoken |
+| **Pitch** + 1 V/oct | **The note** her words move onto (C3 at the click), **as far as Blend says: with Blend fully left Pitch does nothing** (her own voice, untouched); it takes over as Blend comes up. It's folded by octaves into her range (within 7 semitones of her own note), so any octave of a sequence works |
+| **Blend** | **Tune**: how much Pitch counts. Left: her own melody, as she said each word, and Pitch is ignored. Towards noon her words move onto the note; at noon they're on it with half her own rise and fall left in, and the sentence drifts down a little with the last word falling, as speech does. Right: on the note with only a trace of her contour, sung more than spoken |
 | **Start** | **Temper**: her home topic, 40 steps from sweet (left: honey, kisses, flowers, velvet, lullabies ...) through the everyday (snow, rain, clocks, cities, machines ...) to dark (right: venom, hunger, knives, war, ruin, rot, bone, blood, graves, dread, void) |
 | **Size** | **Drift**: how far she strays from home. Left: a chant, a circle of a few home words (fully left, even the same word again). Then words of the last one's topic, its rhymes and home. Right: anywhere, on a looser and looser tether |
 | **Density** | **Hold**: she stretches each word's main vowel, walking its steady middle back and forth: left as spoken, right up to 1.6 s more (with gates, never longer than most of a beat) |
@@ -84,7 +84,8 @@ lists the words (for you; the module doesn't need it).
 3. Turn **Start** slowly right: her topics darken. Turn **Size** left for a chant, right for wandering.
 4. Patch a clock into **Reset** and turn **Speed** to the centre: a word a beat; after four beats her vowels land
    on the clock.
-5. Patch a sequence into **Pitch** and turn **Blend** to noon or right: the words sing the sequence.
+5. Patch a sequence into **Pitch** and turn **Blend** to noon or right: the words sing the sequence (with Blend
+   fully left, Pitch does nothing).
 6. Turn up **Density** for held, half-sung vowels; move **Window** to change her throat.
 7. Press **Freeze**: her line, from the top. Press **Record** for a new one.
 

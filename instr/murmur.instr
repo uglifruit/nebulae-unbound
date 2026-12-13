@@ -35,7 +35,8 @@ nebconfigend
 ; The words: the stick's words/ folder (mirrored to /home/alarm/words by firmware uf2_10): murmur_<n>_voice.wav
 ; (24 kHz, every word back to back) and murmur_<n>_data.wav (pitch marks, vowels, topics, rhymes), n = 1..4.
 ;
-; Pitch    the note (1 V/oct, C3 at the click), folded into her range; alt Window = a scale
+; Pitch    the note (1 V/oct, C3 at the click), folded into her range, as far as Blend says (none with
+;          Blend fully left, as the original); alt Window = a scale
 ; Blend    TUNE: left her own melody, noon on the note with half her rise and fall, right on the note
 ; Start    TEMPER: her home topic, sweet (left) to dark (right)
 ; Size     DRIFT: left a chant of a few home words, then rhymes and neighbours, right anywhere

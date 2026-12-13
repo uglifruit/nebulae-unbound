@@ -9,14 +9,14 @@ title = murmur: a voice that speaks a word per gate
 about = A Csound instrument that talks. Every rise at Reset is a word she picks herself from her word bank (the 1,123 words in 40 topics, from sweet to dark), each one linked to the last by a rhyme or by its topic. Once she has your beat she starts each word early, so its vowel lands on the gate. Blend moves her words onto the note at Pitch while keeping a little of her own rise and fall, so a sequence of gates and notes becomes a spoken melody. Left alone she talks at her own pace.
 
 [main]
-pitch = THE NOTE 1V/oct | The note her words move onto (C3 at the click). It's folded by octaves into her range (within 7 semitones of her own note), so any octave of a sequence works
+pitch = THE NOTE 1V/oct | The note her words move onto (C3 at the click), as far as Blend says: with Blend fully left Pitch does nothing (her own voice, untouched); it takes over as Blend comes up. It's folded by octaves into her range (within 7 semitones of her own note), so any octave of a sequence works
 speed = HER PACE | Her pace when no gates come: the click = a natural pace, further either way faster (words tumbling out at the ends), towards the centre slower with long pauses, and at the centre she waits for gates
 start = TEMPER | Temper: her home topic, 40 steps from sweet (left: honey, kisses, flowers, velvet, lullabies ...) through the everyday (snow, rain, clocks, cities, machines ...) to dark (right: venom, hunger, knives, war, ruin, rot, bone, blood, graves, dread, void)
 size = DRIFT | Drift: how far she strays from home. Left: a chant, a circle of a few home words (fully left, even the same word again). Then words of the last one's topic, its rhymes and home. Right: anywhere, on a looser and looser tether
 density = HOLD | Hold: she stretches each word's main vowel, walking its steady middle back and forth: left as spoken, right up to 1.6 s more (with gates, never longer than most of a beat)
 overlap = SPACE | Space: left dry, in the centre. Noon: sweet words come from all around you, dark ones from one place at a time (in front, off to one side, at your ear) for a few words, then another. Right: a room around her as well
 window = THROAT | Throat: noon her own voice; left smaller and brighter, right larger and darker (the formants move, the pitch doesn't)
-blend = TUNE | Tune. Left: her own melody, as she said each word. Towards noon her words move onto the note; at noon they're on it with half her own rise and fall left in, and the sentence drifts down a little with the last word falling, as speech does. Right: on the note with only a trace of her contour, sung more than spoken
+blend = TUNE | Tune: how much Pitch counts. Left: her own melody, as she said each word, and Pitch is ignored. Towards noon her words move onto the note; at noon they're on it with half her own rise and fall left in, and the sentence drifts down a little with the last word falling, as speech does. Right: on the note with only a trace of her contour, sung more than spoken
 record = CURSE | Curse: a new line, picked at the temper and drift of that moment (they don't change it afterwards). If she's on her line, the new one starts from its top at her next word. Each load casts a line of its own
 record.note = new line
 record.led = toggles
