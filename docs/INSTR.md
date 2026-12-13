@@ -115,6 +115,14 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
     render between two looper renders and take the median ratio of several rounds (`ricochet_sim.py cpu`).
   - **A 4-pole ladder near self-oscillation** (loop gain within ~1 % of unity) is dominated by any saturation in
     the loop: tanh(u) halved the ring time. Saturate with headroom, 8·tanh(u/8) (flutter).
+  - **`date` isn't in 6.09/6.11**, and `prints` with a string argument doesn't compile in 6.09 (murmur). For a
+    per-load seed: `seed 0` at global scope, then `irs random 1, 2147483000`.
+  - **Sample-accurate grains without setksmps 1** (murmur): schedule at k-rate with fractional start times, render
+    each grain player at a-rate as `aN = gaRamp + (block start - grain start)` (`gaRamp tablera` of a 0..31 table,
+    as drip), windows by `limit` + `tablei`, samples by `table3kt` (k-rate table number). 16 players + 4
+    schedulers came to 0.2-0.7x the looper.
+  - **Float WAVs as data tables**: GEN01 with a negative GEN number (`ftgen 0, 0, 0, -1, file, 0, 0, 1`) reads a
+    float32 WAV unscaled and exact in 6.18 and 6.09 (integers up to 2^24; split bigger ones).
   - **A pitch step in a ringing filter clicks.** Changing a TPT ladder's cutoff in one sample (a register step, a
     V/oct jump) kinks the ring: a broadband tick ~50 dB above the ring's own highs, −52..−83 dBFS, heard on
     hardware "when the pings finish" (flutter, 2026-12-13; the offline click checks had a level floor that hid it).

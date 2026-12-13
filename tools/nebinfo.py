@@ -79,6 +79,7 @@ INSTRUMENTS = [
     ("contour", "Csound", "user", M + "17il_contour.md", ""),
     ("flutter", "Csound", "user", M + "17im_flutter.md", ""),
     ("ricochet", "Csound", "user", M + "17in_ricochet.md", ""),
+    ("murmur", "Csound", "user", M + "17io_murmur.md", ""),
     ("pearls", "Csound", "user", M + "17j_pearls.md", ""),
     ("bt_storyteller", "Csound", "user", "docs/STORYTELLER.md", "storyteller"),
     ("avalon", "Csound", "user", M + "17l_avalon.md", ""),

@@ -197,6 +197,15 @@ file brings the status up to date and gives you the build queue.
     the supply. Anything measured in samples (an "ultrasonic room") made 48 and 96 kHz differ; measure it in Hz.
     In a `setksmps 1` UDO the frame cost more than the DSP: once-a-block work behind a sample counter halved it.
     WSL CPU timings drift: each render between two looper renders, median of rounds.
+- **2026-12-13: murmur** (Csound, `instr/murmur.instr`, docs/MURMUR.md): the owner asked whether daylight noise's sweet
+  nothings could be rebuilt. Their code is GPL (read for methods: `daylightnoise.com/vcv/source.git`), their words
+  all rights reserved (declined for research too), so our own vocabulary and a TTS voice (Kokoro, the owner picked
+  bf_emma). Four walk-through rounds (all recommended). Needs **firmware uf2_10** (the stick's `words/` folder).
+  Tests `tools/murmur_sim.py` (the WSL murmur venv) + `m609`; CPU 0.45-0.85x. Stick `031_murmur` + `words/`.
+  Awaiting hardware.
+  - Found on the way: `date` isn't in 6.09/6.11 and `prints` won't take a string in 6.09; PSOLA vowels land a
+    synthesis period late (start half a period early); a tapped side part leans towards one ear by the signal's
+    autocorrelation (alternate its sign); float32 WAVs are exact data tables through GEN -1.
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
   table for now.**

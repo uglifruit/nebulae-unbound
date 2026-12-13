@@ -1,0 +1,1538 @@
+nebconfigbegin
+ksmps,32
+-B,2048
+-b,512
+sr,48000
+freeze,latching,rising
+reset,triggered,rising
+source,latching,falling
+file,incremental,falling
+record,latching,rising
+speed,0.625
+pitch,0.6
+start,0.15
+size,0.45
+density,0
+window,0.5
+overlap,0.5
+blend,0.25
+start_alt,0
+size_alt,0.5
+density_alt,0.5
+window_alt,0
+overlap_alt,0
+blend_alt,0.7
+pitch_alt,0
+nebconfigend
+
+; murmur.instr - a voice that speaks one word at a time: each rise at Reset is a word she picks herself from her
+; word bank (1,123 words in 40 topics, sweet to dark), each linked to the last by a rhyme or by its topic,
+; moved onto the note at Pitch as much as Blend says, its vowel landed on your beat.
+; NebulaePD, 2026-12-13, after daylight noise's SWEET NOTHINGS (its GPL source read for methods only; none of its
+; code, words or names are used). Our own implementation (MIT) and our own words (tools/murmur_words.py, voiced by
+; tools/murmur_bank.py). Decisions and alternatives: docs/MURMUR.md.
+;
+; The words: the stick's words/ folder (mirrored to /home/alarm/words by firmware uf2_10): murmur_<n>_voice.wav
+; (24 kHz, every word back to back) and murmur_<n>_data.wav (pitch marks, vowels, topics, rhymes), n = 1..4.
+;
+; Pitch    the note (1 V/oct, C3 at the click), folded into her range; alt Window = a scale
+; Blend    TUNE: left her own melody, noon on the note with half her rise and fall, right on the note
+; Start    TEMPER: her home topic, sweet (left) to dark (right)
+; Size     DRIFT: left a chant of a few home words, then rhymes and neighbours, right anywhere
+; Density  HOLD: she stretches each word's main vowel (half-sung)
+; Window   THROAT: noon her own; left smaller and brighter, right larger and darker
+; Overlap  SPACE: left dry in the centre, noon sweet words all round and dark ones in one place, right a room
+; Speed    her own pace when no gates come (centre: she waits for gates; the click = a natural pace)
+; Reset    SAY: a word a rise (once she has your beat, its consonants come early so its vowel lands on the rise)
+; Freeze   CHARM (LED): she says her line of 64 words from the top, round and round; off: back to her own talk
+; Record   CURSE: every press or gate casts a new line (at the temper and drift of that moment)
+; File     the next word bank (held 1 s: the first)
+; Source   EARS (LED): the input's onsets say words too
+; Pulse    TALKING: high from each word's vowel to its end, a rise a word (alt Overlap: dark words only / sentence ends)
+; alt: Window = scale (free, chromatic, major, minor, pentatonic, whole tone), Overlap = Pulse mode, Start = sentence
+;      length (learned from your rests, or 1..8), Blend = output level
+;
+; Instruments: 1 loads the banks, 10 decides (the walk, the beat, the line), 20 voices and grains, out.
+; Csound 6.09/6.11 rules kept: no arrays (state in tables); loops by labels; tables read into scalars.
+
+gSwords = "/home/alarm/words/"
+seed 0
+giSeedFix = 0                                    ; 1: the same words every load (the tests)
+giTOL = 0.025                                    ; a rise this close to a predicted one claims its word
+giLATE = 0.04                                    ; a word can start up to this late for a predicted rise
+giFADE = 0.03                                    ; a stolen or failed word fades this long
+giDEC = 2.5                                      ; a sentence drifts down this much (semitones)
+giFALL = -2.5                                    ; and its last word falls this much over its vowel
+giRESTK = 1.6                                    ; a gap this many times the recent ones is a rest
+giRESTMIN = 0.45                                 ; (and at least this long)
+giUp = sr / 24000                                ; output samples a bank sample
+giStep0 = 24000 / sr                             ; bank samples an output sample
+giDip = 3                                        ; TALKING low this many blocks at a new vowel (2 ms)
+giPls = round(0.010 * sr / ksmps)                ; a sentence-end pulse: 10 ms
+
+giRamp ftgen 0, 0, -32, -7, 0, 32, 32            ; 0..31: the sample's place in its block (ksmps 32)
+giWin ftgen 0, 0, 1025, 19, 0.5, 0.5, 270, 0.5   ; 0.5 - 0.5 cos(pi x), x 0..1: a grain's rising half
+giCtx ftgen 0, 0, -512, -2, 0                    ; walk contexts (128 each): 0 her talk, 1 her line's cast, 2 places
+giVS ftgen 0, 0, -256, -2, 0                     ; the voices (64 fields each)
+giGP ftgen 0, 0, -128, -2, 0                     ; the grain players (8 fields each, 4 a voice)
+giLine ftgen 0, 0, -256, -2, 0                   ; her line: word, j, N (4 fields each)
+giRise ftgen 0, 0, -64, -2, 0                    ; the last 49 rises (s)
+giG ftgen 0, 0, -128, -2, 0                      ; the predictor's gaps
+giBK ftgen 0, 0, -64, -2, 0                      ; the banks: voice table, data table, nW, own, offW, offT, offRA,
+                                                 ; offRW, offM, nR (16 each)
+; the scales (alt Window): 12 flags each from C
+giSc ftgen 0, 0, -72, -2, 1,1,1,1,1,1,1,1,1,1,1,1,  1,0,1,0,1,1,0,1,0,1,0,1,  1,0,1,1,0,1,0,1,1,0,1,0, \
+                          1,0,1,0,1,0,0,1,0,1,0,0,  1,0,1,0,1,0,1,0,1,0,1,0,  1,1,1,1,1,1,1,1,1,1,1,1
+; the places (a dark word's): side amount, ear delay (s), far ear's shadow (Hz)
+giPl ftgen 0, 0, -18, -2, 0,0,20000,  0.3,0.00012,9000,  0.5,0.00025,6000,  0.7,0.0004,4000,  0.9,0.00055,2500, \
+                          0.95,0.00065,1500
+
+giNB init 0
+gkNB init 0
+gkB init 0                                       ; the bank in use
+gkD init 0                                       ; its tables and offsets
+gkV init 0
+gkNW init 0
+gkOwn init 55
+gkOffW init 0
+gkOffT init 0
+gkOffRA init 0
+gkOffRW init 0
+gkOffM init 0
+gkT0 init 0                                      ; the block's first sample
+gkNote init 55                                   ; the note (MIDI), folded
+gkTn init 0                                      ; TUNE's curves: towards the note, her own contour left, prosody
+gkTl init 1
+gkSh init 0
+gkTh init 1                                      ; THROAT: bank samples a grain sample, relative
+gkHold init 0                                    ; HOLD (s)
+gkSp init 0.5                                    ; SPACE
+gkLvl init 0.7
+gaRamp init 0
+; the log (the tests read these)
+gkLgW init -1
+gkLgV init -1
+gkLgPre init 0
+gkLgJ init 0
+gkLgN init 0
+gkLgOn init 0
+gkLgRise init 0
+gkLgFail init -1
+gkLgClaim init -1
+gkLgVow init -1
+gkLgVowT init 0
+
+; ---------------------------------------------------------------- small helpers
+; a uniform number from context c's stream (Park-Miller: exact in doubles)
+opcode MmRnd, k, k
+kc xin
+kb = kc * 128
+kx table kb, giCtx
+kx = (kx * 48271) % 2147483647
+kx = (kx < 1 ? 1 : kx)
+tablew kx, kb, giCtx
+xout kx / 2147483647
+endop
+
+; 1 if word w is among context c's last n words
+opcode MmInRec, k, kkk
+kc, kw, kn xin
+kb = kc * 128
+kcnt table kb + 8, giCtx
+kpos table kb + 9, giCtx
+kcnt = min(kcnt, kn)
+kf = 0
+kk = 0
+lp:
+if kk >= kcnt kgoto done
+kix = kpos - 1 - kk
+kix = (kix < 0 ? kix + 64 : kix)
+kv table kb + 20 + kix, giCtx
+if kv == kw then
+    kf = 1
+    kgoto done
+endif
+kk += 1
+kgoto lp
+done:
+xout kf
+endop
+
+opcode MmPushRec, 0, kk
+kc, kw xin
+kb = kc * 128
+kpos table kb + 9, giCtx
+kcnt table kb + 8, giCtx
+tablew kw, kb + 20 + kpos, giCtx
+tablew (kpos + 1) % 64, kb + 9, giCtx
+tablew min(kcnt + 1, 64), kb + 8, giCtx
+endop
+
+; a word's field (bank in use)
+opcode MmF, k, kk
+kj, kf xin
+kv tablekt gkOffW + kj * 16 + kf, gkD
+xout kv
+endop
+
+; a random word of [a, b) (mode 0: words a..b-1; mode 1: rhyme index a..b-1), not u, not among the last 64 (16 after
+; eight tries) of context c; krw: a word with no rhyme partner kept only half the time in the first tries. -1: none
+opcode MmTry, k, kkkkkk
+kc, kmode, ka, kb, ku, krw xin
+kw = -1
+kn = kb - ka
+if kn <= 0 kgoto out
+kt = 0
+lp:
+if kt >= 16 kgoto out
+kru0 MmRnd kc
+kix = ka + int(kru0 * kn)
+kix = min(kix, kb - 1)
+kcand = kix
+if kmode == 1 then
+    kcand tablekt gkOffRW + kix, gkD
+endif
+kt += 1
+if kcand == ku kgoto lp
+kin MmInRec kc, kcand, (kt <= 8 ? 64 : 16)
+if kin == 1 kgoto lp
+if krw == 1 && kt <= 8 then
+    krh MmF kcand, 11
+    kra tablekt gkOffRA + krh, gkD
+    krb tablekt gkOffRA + krh + 1, gkD
+    kr2 MmRnd kc
+    if krb - kra < 2 && kr2 < 0.5 kgoto lp
+endif
+kw = kcand
+out:
+xout kw
+endop
+
+; ---------------------------------------------------------------- the walk: her next word in context c
+opcode MmWalk, k, k
+kc xin
+kb = kc * 128
+ku table kb + 1, giCtx
+kT table kb + 6, giCtx
+kd table kb + 7, giCtx
+kt0 tablekt gkOffT + kT, gkD
+kt1 tablekt gkOffT + kT + 1, gkD
+knh = kt1 - kt0
+kw = -1
+if ku >= 0 kgoto notfirst
+kru0 MmRnd kc
+kw = (knh > 0 ? kt0 + int(kru0 * knh) : int(kru0 * gkNW))
+kgoto out
+notfirst:
+if kd >= 0.2 || knh < 2 kgoto classes
+; ---- the chant: a circle of home words (an anchor and its rhymes there, then any), 2 to 5 of it said
+kct table kb + 10, giCtx
+if kct == kT kgoto said
+ktu MmF ku, 10
+kru0 MmRnd kc
+kanc = (ktu == kT ? ku : kt0 + int(kru0 * knh))
+tablew kanc, kb + 12, giCtx
+knc = 1
+kra MmF kanc, 11
+kf0 tablekt gkOffRA + kra, gkD
+kf1 tablekt gkOffRA + kra + 1, gkD
+kq = kf0
+rl:
+if kq >= kf1 || knc >= 5 kgoto fill
+kj tablekt gkOffRW + kq, gkD
+if kj != kanc && kj >= kt0 && kj < kt1 then
+    tablew kj, kb + 12 + knc, giCtx
+    knc += 1
+endif
+kq += 1
+kgoto rl
+fill:
+ktry = 0
+fl:
+if knc >= min(5, knh) || ktry >= 40 kgoto filled
+ktry += 1
+kru0 MmRnd kc
+kj = kt0 + int(kru0 * knh)
+kdup = 0
+kq = 0
+dl:
+if kq >= knc kgoto dd
+kx table kb + 12 + kq, giCtx
+kdup = (kx == kj ? 1 : kdup)
+kq += 1
+kgoto dl
+dd:
+if kdup == 1 kgoto fl
+tablew kj, kb + 12 + knc, giCtx
+knc += 1
+kgoto fl
+filled:
+tablew kT, kb + 10, giCtx
+tablew knc, kb + 11, giCtx
+said:
+knc table kb + 11, giCtx
+kn = 2 + int(kd / 0.2 * 3.999)
+kncw = min(kn, knc)
+ksame = (kd < 0.1 ? 1 : 0)
+ktot = 0
+kq = 0
+sl:
+if kq >= kncw kgoto sp
+kx table kb + 12 + kq, giCtx
+ktot += ((kx == ku && ksame == 0) ? 0 : (kq == 0 ? 2 : 1))
+kq += 1
+kgoto sl
+sp:
+kru0 MmRnd kc
+kru0 *= ktot
+kq = 0
+pl:
+if kq >= kncw kgoto pdone
+kx table kb + 12 + kq, giCtx
+kwt = ((kx == ku && ksame == 0) ? 0 : (kq == 0 ? 2 : 1))
+if kru0 < kwt then
+    kw = kx
+    kgoto out
+endif
+kru0 -= kwt
+kq += 1
+kgoto pl
+pdone:
+kw table kb + 12 + kncw - 1, giCtx
+kgoto out
+; ---- the classes: her last word's topic (A), its rhymes (B), home (H), anywhere on the tether (C)
+classes:
+tablew -1, kb + 10, giCtx
+ktu MmF ku, 10
+kru MmF ku, 11
+kf0 tablekt gkOffRA + kru, gkD
+kf1 tablekt gkOffRA + kru + 1, gkD
+ka0 tablekt gkOffT + ktu, gkD
+ka1 tablekt gkOffT + ktu + 1, gkD
+kwA = (ka1 - ka0 > 1 ? 1 : 0)
+kwB = (kf1 - kf0 > 1 ? (kd <= 0.5 ? 2 * (max(0, 2 * kd) ^ 0.7) : 2) : 0)
+kwH = (ktu != kT && knh > 0 ? 5 * (1 - kd) : 0)
+kwC = 0.13 * (12 ^ ((kd - 0.5) / 0.3))
+kx = min(max((kd - 0.7) / 0.3, 0), 1)
+kany = kx * kx * (3 - 2 * kx)
+kru0 MmRnd kc
+if kru0 < kany kgoto tether
+kr2 MmRnd kc
+kr2 *= (kwA + kwB + kwH + kwC)
+if kr2 < kwA then
+    kw MmTry kc, 0, ka0, ka1, ku, 1
+    kgoto chk
+endif
+kr2 -= kwA
+if kr2 < kwB then
+    kw MmTry kc, 1, kf0, kf1, ku, 0
+    kgoto chk
+endif
+kr2 -= kwB
+if kr2 < kwH then
+    kw MmTry kc, 0, kt0, kt1, ku, 1
+    kgoto chk
+endif
+kgoto tether
+chk:
+if kw >= 0 kgoto out
+; ---- anywhere, on the tether: a topic by its closeness to home times its size, then a word in it
+tether:
+ks = 1.25 + 5 * kd
+ks2 = ks * ks
+ksum = 0
+kq = 0
+tl:
+if kq >= 40 kgoto tp
+ksz1 tablekt gkOffT + kq + 1, gkD
+ksz0 tablekt gkOffT + kq, gkD
+ksum += ks2 / (ks2 + (kq - kT) * (kq - kT)) * (ksz1 - ksz0)
+kq += 1
+kgoto tl
+tp:
+ktt = 0
+ttry:
+kru0 MmRnd kc
+kru0 *= ksum
+kq = 0
+tq:
+ksz1 tablekt gkOffT + kq + 1, gkD
+ksz0 tablekt gkOffT + kq, gkD
+km = ks2 / (ks2 + (kq - kT) * (kq - kT)) * (ksz1 - ksz0)
+if kru0 < km || kq >= 39 kgoto tfound
+kru0 -= km
+kq += 1
+kgoto tq
+tfound:
+kw MmTry kc, 0, ksz0, ksz1, ku, 0
+ktt += 1
+if kw < 0 && ktt < 6 kgoto ttry
+if kw >= 0 kgoto out
+kru0 MmRnd kc
+kw = int(kru0 * gkNW)
+kw = (kw == ku ? (kw + 1) % gkNW : kw)
+out:
+xout kw
+endop
+
+; a couplet's rhyme for word e (its family: rhyme index a..b-1): first one at home (or, past the chant, in her last
+; word's topic), then (past the chant) any; never e, nor her last 64 (then 16) words. -1: none
+opcode MmRhyme, k, kkkk
+kc, ka, kb, ke xin
+kbs = kc * 128
+kT table kbs + 6, giCtx
+kd table kbs + 7, giCtx
+ku table kbs + 1, giCtx
+ktu = -1
+if ku >= 0 then
+    ktu MmF ku, 10
+endif
+kch = (kd < 0.2 ? 1 : 0)
+kw = -1
+kpass = 0
+ps:
+if kpass >= 4 kgoto out
+ktier = int(kpass / 2)
+kmax = (kpass % 2 == 0 ? 64 : 16)
+if ktier == 1 && kch == 1 kgoto nextp
+; count, then draw
+kcnt = 0
+kq = ka
+cl:
+if kq >= kb kgoto cd
+kj tablekt gkOffRW + kq, gkD
+ktj MmF kj, 10
+kin MmInRec kc, kj, kmax
+kok = (kj != ke && kin == 0 && (ktier == 1 || ktj == kT || (kch == 0 && ktj == ktu)) ? 1 : 0)
+kcnt += kok
+kq += 1
+kgoto cl
+cd:
+if kcnt == 0 kgoto nextp
+krn MmRnd kc
+kwant = int(krn * kcnt)
+kq = ka
+dl:
+if kq >= kb kgoto nextp
+kj tablekt gkOffRW + kq, gkD
+ktj MmF kj, 10
+kin MmInRec kc, kj, kmax
+kok = (kj != ke && kin == 0 && (ktier == 1 || ktj == kT || (kch == 0 && ktj == ktu)) ? 1 : 0)
+if kok == 1 && kwant == 0 then
+    kw = kj
+    kgoto out
+endif
+kwant -= kok
+kq += 1
+kgoto dl
+nextp:
+kpass += 1
+kgoto ps
+out:
+xout kw
+endop
+
+; her next word in context c, with its sentence bookkeeping (krest: a rest was heard): word, j, N
+opcode MmNext, kkk, kk
+kc, krest xin
+kb = kc * 128
+ksn table kb + 2, giCtx
+kN table kb + 3, giCtx
+kln table kb + 4, giCtx
+kpv table kb + 1, giCtx
+if (ksn >= kN || krest == 1) && ksn > 0 then
+    tablew kpv, kb + 5, giCtx                    ; the line that ended: its last word (couplets)
+    kln += 1
+    ksn = 0
+endif
+kj = ksn
+kNN = max(kN, ksn + 1)
+kw = -1
+; couplets: the second line of each pair ends on a rhyme for the first's last word
+kle table kb + 5, giCtx
+if kj == kNN - 1 && kln % 2 == 1 && kle >= 0 then
+    krr MmF kle, 11
+    kf0 tablekt gkOffRA + krr, gkD
+    kf1 tablekt gkOffRA + krr + 1, gkD
+    if kf1 - kf0 > 1 then
+        kw MmRhyme kc, kf0, kf1, kle
+    endif
+endif
+if kw < 0 then
+    kw MmWalk kc
+endif
+MmPushRec kc, kw
+tablew kw, kb + 1, giCtx
+tablew ksn + 1, kb + 2, giCtx
+tablew kln, kb + 4, giCtx
+xout kw, kj, kNN
+endop
+
+; the predicted rises after t (up to two; -1 none): a repeat of the last three gaps found earlier in the last 48,
+; else a steady pulse (the last three within 8 %)
+opcode MmPredict, kk, kk
+kafter, knr xin
+kp1 = -1
+kp2 = -1
+if knr < 4 kgoto out
+km = 0
+ki = max(1, knr - 48)
+gl:
+if ki >= knr kgoto gd
+ka table ki, giRise
+kb table ki - 1, giRise
+tablew ka - kb, km, giG
+km += 1
+ki += 1
+kgoto gl
+gd:
+ktl table knr - 1, giRise
+kno = 0
+kst = 0
+stl:
+if kst >= 24 || kno >= 2 || ktl >= kafter + 3 kgoto out
+kfound = 0
+kpg = 0
+if km < 4 kgoto steady
+kj = km - 2
+jl:
+if kj < 2 kgoto steady
+kok = 1
+kq = 0
+ql:
+if kq >= 3 || kok == 0 kgoto qd
+ka table kj - kq, giG
+kb table km - 1 - kq, giG
+kok = (abs(ka - kb) <= 0.004 + 0.03 * kb ? 1 : 0)
+kq += 1
+kgoto ql
+qd:
+if kok == 1 then
+    kpg table kj + 1, giG
+    kfound = 1
+    kgoto ext
+endif
+kj -= 1
+kgoto jl
+steady:
+if km < 3 kgoto ext
+ka table km - 1, giG
+kb table km - 2, giG
+kc table km - 3, giG
+kmean = (ka + kb + kc) / 3
+if abs(ka - kmean) <= 0.08 * kmean && abs(kb - kmean) <= 0.08 * kmean && abs(kc - kmean) <= 0.08 * kmean then
+    kpg = kmean
+    kfound = 1
+endif
+ext:
+if kfound == 0 || kpg < 0.02 kgoto out
+ktl += kpg
+tablew kpg, km, giG
+km += 1
+if ktl > kafter then
+    if kno == 0 then
+        kp1 = ktl
+    else
+        kp2 = ktl
+    endif
+    kno += 1
+endif
+kst += 1
+kgoto stl
+out:
+xout kp1, kp2
+endop
+
+; ---------------------------------------------------------------- 1: the banks
+instr 1
+ib = 1
+inb = 0
+bl:
+Sv sprintf "%smurmur_%d_voice.wav", gSwords, ib
+Sd sprintf "%smurmur_%d_data.wav", gSwords, ib
+iv filevalid Sv
+id filevalid Sd
+if iv == 1 && id == 1 then
+    ifd ftgen 0, 0, 0, -1, Sd, 0, 0, 1
+    imag tab_i 0, ifd
+    if imag == 7177 then
+        ifv ftgen 0, 0, 0, 1, Sv, 0, 0, 1
+        tabw_i ifv, inb * 16, giBK
+        tabw_i ifd, inb * 16 + 1, giBK
+        ix tab_i 2, ifd
+        tabw_i ix, inb * 16 + 2, giBK
+        ix tab_i 4, ifd
+        tabw_i ix / 100, inb * 16 + 3, giBK
+        ix tab_i 6, ifd
+        tabw_i ix, inb * 16 + 4, giBK
+        ix tab_i 7, ifd
+        tabw_i ix, inb * 16 + 5, giBK
+        ix tab_i 8, ifd
+        tabw_i ix, inb * 16 + 6, giBK
+        ix tab_i 9, ifd
+        tabw_i ix, inb * 16 + 7, giBK
+        ix tab_i 10, ifd
+        tabw_i ix, inb * 16 + 8, giBK
+        ix tab_i 5, ifd
+        tabw_i ix, inb * 16 + 9, giBK
+        inb += 1
+        inw tab_i 2, ifd
+        prints "murmur: bank %d, %d words\n", ib, inw
+    endif
+endif
+ib += 1
+if ib <= 4 igoto bl
+giNB = inb
+if inb == 0 then
+    prints "murmur: no word bank (words/murmur_1_voice.wav and murmur_1_data.wav)\n"
+endif
+event_i "i", 10, 0, -1
+event_i "i", 20, 0, -1
+endin
+
+; ---------------------------------------------------------------- 10: the decisions
+instr 10
+itm times
+kT0 init round(itm * sr / ksmps) * ksmps         ; the score's clock (instr 1 starts at 1 s)
+gkT0 = kT0
+know = kT0 / sr
+kdt = ksmps / sr
+gaRamp tablera giRamp, 0, 0
+gkLgW = -1
+gkLgRise = 0
+gkLgFail = -1
+gkLgClaim = -1
+kinit init 0
+kfirst = (kinit == 0 ? 1 : 0)
+kinit = 1
+; ---- the bank (File: press = next on release, held 1 s = the first)
+kfs = (gkfilestate > 0.5 ? 1 : 0)
+kfp init 0
+kdown init 0
+kfired init 0
+kbank init 0
+knewb = kfirst
+if kfs == 1 && kfp == 0 then
+    kdown = know
+    kfired = 0
+endif
+if kfs == 1 && kfired == 0 && know - kdown >= 1 then
+    kbank = 0
+    kfired = 1
+    knewb = 1
+endif
+if kfs == 0 && kfp == 1 && kfired == 0 && giNB > 1 then
+    kbank = (kbank + 1) % giNB
+    knewb = 1
+endif
+kfp = kfs
+if giNB == 0 kgoto nobank
+if knewb == 1 then
+    gkB = kbank
+    gkV table kbank * 16, giBK
+    gkD table kbank * 16 + 1, giBK
+    gkNW table kbank * 16 + 2, giBK
+    gkOwn table kbank * 16 + 3, giBK
+    gkOffW table kbank * 16 + 4, giBK
+    gkOffT table kbank * 16 + 5, giBK
+    gkOffRA table kbank * 16 + 6, giBK
+    gkOffRW table kbank * 16 + 7, giBK
+    gkOffM table kbank * 16 + 8, giBK
+endif
+; ---- the knobs
+kx = min(max(gkblend, 0), 1)
+gkTn = (kx >= 0.5 ? 1 : 0.5 - 0.5 * cos(2 * $M_PI * kx))
+gkTl = (kx <= 0.2 ? 1 : (kx <= 0.5 ? 1 - 0.5 * (kx - 0.2) / 0.3 : 0.5 - 0.4 * (kx - 0.5) / 0.5))
+ky = min(max(kx / 0.25, 0), 1)
+kz = min(max((kx - 0.75) / 0.25, 0), 1)
+gkSh = (kx < 0.25 ? ky * ky * (3 - 2 * ky) : (kx <= 0.75 ? 1 : 1 - kz * kz * (3 - 2 * kz)))
+kHome = min(39, int(min(max(gkloopstart, 0), 1) * 40))
+kDrift = min(max(gkloopsize, 0), 1)
+kden = min(max(gkdensity, 0), 1)
+gkHold = kden * kden * 1.6
+kw = min(max(gkwindow, 0), 1)
+kw = (abs(kw - 0.5) < 0.03 ? 0.5 : kw)
+gkTh = 2 ^ ((0.5 - kw) * 0.9)
+gkSp = min(max(gkoverlap, 0), 1)
+gkLvl = 0.15 + 0.85 * min(max(gkblend_alt, 0), 1)
+kpm = min(int(min(max(gkoverlap_alt, 0), 1) * 3), 2)
+ksn = min(int(min(max(gkloopstart_alt, 0), 1) * 9), 8)
+ksc = min(int(min(max(gkwindow_alt, 0), 1) * 6), 5)
+; ---- the note: Pitch (C3 at the click), a scale, folded into her range by octaves (kept while within 7.5 semitones)
+knote = 48 + (min(max(gkpitch, -0.3), 1.3) - 0.6) * 60
+if ksc == 0 kgoto scfree
+kn0 = round(knote)
+kbest = kn0
+kq = 0
+scl:
+if kq > 6 kgoto scd
+kpc = (kn0 + kq) % 12
+kpc = (kpc < 0 ? kpc + 12 : kpc)
+kok tablekt ksc * 12 + kpc, giSc
+kbest = kn0 + kq
+if kok == 1 kgoto scd
+kpc = (kn0 - kq) % 12
+kpc = (kpc < 0 ? kpc + 12 : kpc)
+kok tablekt ksc * 12 + kpc, giSc
+kbest = kn0 - kq
+if kok == 1 kgoto scd
+kq += 1
+kgoto scl
+scd:
+knote = kbest
+scfree:
+koct init 0
+kn2 = knote + 12 * koct
+if abs(kn2 - gkOwn) > 7.5 then
+    koct = round((gkOwn - knote) / 12)
+endif
+gkNote = knote + 12 * koct
+; ---- the walk contexts at the first block (and a new bank): her talk (0), the line (1), the places (2)
+kseed0 init 0
+kcs init 0
+irs random 1, 2147483000                         ; (seed 0 above: from the clock, so each load talks anew)
+if knewb == 1 then
+    kseed0 = (giSeedFix == 1 ? 20261213 : 1 + ((int(irs) + kT0) % 2147483000))
+    tablew kseed0, 0, giCtx
+    tablew -1, 1, giCtx
+    tablew 0, 2, giCtx
+    tablew 4, 3, giCtx
+    tablew 0, 4, giCtx
+    tablew -1, 5, giCtx
+    tablew 0, 8, giCtx
+    tablew 0, 9, giCtx
+    tablew -1, 10, giCtx
+    tablew (kseed0 * 16807) % 2147483647, 256, giCtx
+    kcs = (kseed0 * 69621) % 2147483647
+endif
+tablew kHome, 6, giCtx
+tablew kDrift, 7, giCtx
+; ---- sentence length: learned from rests (alt Start left), or fixed 1..8
+kNl init 4
+tablew (ksn == 0 ? kNl : ksn), 3, giCtx
+; ---- CURSE (Record, any change): a new line, cast at the knobs of the moment; the first at the first block
+krec = (gkrecord > 0.5 ? 1 : 0)
+krp init -1
+kcast = knewb
+if krp >= 0 && krec != krp then
+    kcast = 1
+endif
+krp = krec
+kpicked init 0
+konl init 0
+klpos init 0
+kllsaid init 0
+if kcast == 1 then
+    kcs = (kcs * 48271) % 2147483647
+    tablew kcs, 128, giCtx
+    tablew -1, 129, giCtx
+    tablew 0, 130, giCtx
+    tablew (ksn == 0 ? kNl : ksn), 131, giCtx
+    tablew 0, 132, giCtx
+    tablew -1, 133, giCtx
+    tablew kHome, 134, giCtx
+    tablew kDrift, 135, giCtx
+    tablew 0, 136, giCtx
+    tablew 0, 137, giCtx
+    tablew -1, 138, giCtx
+    kpicked = 0
+    if konl == 1 then
+        klpos = 0
+    endif
+endif
+; her line, four words a block
+kpk = 0
+lpk:
+if kpicked >= 64 || kpk >= 4 kgoto lpd
+klw, klj, klN MmNext 1, 0
+tablew klw, kpicked * 4, giLine
+tablew klj, kpicked * 4 + 1, giLine
+tablew klN, kpicked * 4 + 2, giLine
+kpicked += 1
+kpk += 1
+kgoto lpk
+lpd:
+; ---- CHARM (Freeze): on = her line from the top at her next word; off = back to her own talk (once a line word is said)
+kfz = (gkfreeze > 0.5 ? 1 : 0)
+kfzp init 0
+kpend init -1
+kpj init 0
+kpN init 0
+kpli init -1
+if kfz == 1 && kfzp == 0 then
+    konl = 1
+    klpos = 0
+    kllsaid = 0
+    kpend = -1
+endif
+if kfz == 0 && konl == 1 && kllsaid > 0 then
+    konl = 0
+    kpend = -1
+endif
+kfzp = kfz
+; ---- the rises: Reset (SAY) and, with Source on, the input's onsets (EARS)
+kr1 trigger gkreset, 0.5, 0
+ain1, ain2 inch 1, 2
+ain = (ain1 + ain2) * 0.5
+kef rms ain, 120
+kes rms ain, 6
+kear = 0
+klast_ear init -1
+if gksource > 0.5 && kef > 2.2 * kes + 0.002 && kef > 0.01 && know - klast_ear > 0.06 then
+    kear = 1
+    klast_ear = know
+endif
+krise = ((kr1 == 1 || kear == 1) ? 1 : 0)
+knr init 0
+kseen init 0
+klastr init -100
+ksince init 0
+krested init 0
+kclaim = -1
+kcurfree init 0
+if krise == 0 || giNB == 0 kgoto norise
+gkLgRise = 1
+kprev = (knr > 0 ? klastr : -1)
+; keep the last 49
+kq = 0
+if knr < 49 kgoto shd
+shl:
+if kq >= 48 kgoto shd2
+kx table kq + 1, giRise
+tablew kx, kq, giRise
+kq += 1
+kgoto shl
+shd2:
+knr = 48
+shd:
+tablew know, knr, giRise
+knr += 1
+kseen += 1
+; a rest: a gap well over the recent ones (the median of the last three)
+kmg = 0
+kg1 = 0
+kg2 = 0
+kg3 = 0
+if knr >= 3 then
+    kx table knr - 1, giRise
+    ky table knr - 2, giRise
+    kz table knr - 3, giRise
+    kg1 = kx - ky
+    kg2 = ky - kz
+    kg3 = kg1
+    if knr >= 4 then
+        kz2 table knr - 4, giRise
+        kg3 = kz - kz2
+    endif
+    kmg = max(min(kg1, kg2), min(max(kg1, kg2), kg3))
+endif
+krested = 0
+if kprev >= 0 && knr >= 3 && know - kprev > max(giRESTMIN, giRESTK * kmg) then
+    kNl = min(max(ksince, 1), 8)
+    ksince = 0
+    krested = 1
+endif
+ksince += 1
+klastr = know
+; a word aimed at this rise claims it; else a word starts now
+kv = 0
+kbestv = -1
+kbestp = 1e9
+cl:
+if kv >= 4 kgoto cd
+kact table kv * 64, giVS
+kcl table kv * 64 + 31, giVS
+kfd table kv * 64 + 13, giVS
+krp2 table kv * 64 + 26, giVS
+if kact == 1 && kcl == 0 && kfd == 0 && krp2 > 0 && know >= krp2 - giTOL && know <= krp2 + giTOL && krp2 < kbestp then
+    kbestv = kv
+    kbestp = krp2
+endif
+kv += 1
+kgoto cl
+cd:
+if kbestv >= 0 then
+    tablew 1, kbestv * 64 + 31, giVS
+    tablew 0, kbestv * 64 + 15, giVS
+    kclaim = kbestv
+    gkLgClaim = kbestv
+    if konl == 1 then
+        kllsaid += 1
+    endif
+    ; a late rise moves the word's free time on
+    if know > kbestp then
+        kcurfree = kcurfree + (know - kbestp)
+    endif
+endif
+norise:
+; ---- a word aimed at a rise that didn't come: its consonant fades; it comes back as the next word
+kv = 0
+fll:
+if kv >= 4 kgoto fld
+kact table kv * 64, giVS
+kcl table kv * 64 + 31, giVS
+kfd table kv * 64 + 13, giVS
+krp2 table kv * 64 + 26, giVS
+if kact == 1 && kcl == 0 && kfd == 0 && krp2 > 0 && know > krp2 + giTOL then
+    tablew 1, kv * 64 + 13, giVS
+    tablew kT0, kv * 64 + 14, giVS
+    gkLgFail = kv
+    if kpend < 0 then
+        kpend table kv * 64 + 1, giVS
+        kpj table kv * 64 + 23, giVS
+        kpN table kv * 64 + 24, giVS
+        kpli = -1
+    endif
+endif
+kv += 1
+kgoto fll
+fld:
+; ---- gate mode: rises lately (within 2 s or four beats); else her own pace (Speed)
+kgap = 0.5
+if knr >= 2 then
+    kx table knr - 1, giRise
+    ky table knr - 2, giRise
+    kgap = kx - ky
+endif
+kgm = (knr > 0 && know - klastr < max(2, 4 * kgap) ? 1 : 0)
+ksp = abs(min(max(gkspeed, 0), 1) - 0.5) * 2
+kself = (ksp > 0.06 ? 1 : 0)
+kmult = (ksp >= 0.25 ? 2 ^ (-(ksp - 0.25) / 0.75 * 3.3) : min(8, (0.25 / max(ksp, 0.001)) ^ 1.2))
+kstart = 0
+kspre = 0
+ksrise = 0
+kcurlast init 0
+knextself init 0
+if giNB == 0 kgoto decided
+if krise == 1 && kclaim < 0 then
+    kstart = 1
+    ksrise = 1
+endif
+if kstart == 1 kgoto decided
+if kgm == 1 kgoto gatemode
+if kself == 1 && know >= kcurfree && know >= knextself then
+    kstart = 1
+endif
+kgoto decided
+gatemode:
+if knr < 4 kgoto decided
+kp1, kp2 MmPredict know, knr
+kk = 0
+pr:
+if kk >= 2 kgoto decided
+kRp = (kk == 0 ? kp1 : kp2)
+kk += 1
+if kRp < 0 kgoto decided
+; aimed already?
+kaim = 0
+kv = 0
+al:
+if kv >= 4 kgoto ad
+kact table kv * 64, giVS
+kfd table kv * 64 + 13, giVS
+krp2 table kv * 64 + 26, giVS
+kaim = (kact == 1 && kfd == 0 && abs(krp2 - kRp) <= giTOL ? 1 : kaim)
+kv += 1
+kgoto al
+ad:
+if kaim == 1 kgoto pr
+; the word for it (chosen now, kept until it starts)
+if kpend >= 0 kgoto havep
+if konl == 1 then
+    kx = klpos % 64
+    kpend table kx * 4, giLine
+    kpj table kx * 4 + 1, giLine
+    kpN table kx * 4 + 2, giLine
+    kpli = kx
+else
+    kpend, kpj, kpN MmNext 0, krested
+    krested = 0
+    kpli = -1
+endif
+havep:
+kpos0 MmF kpend, 3
+kon MmF kpend, 5
+kpc MmF kpend, 9
+kpon tablekt gkOffM + 2 * (kpos0 + kon), gkD
+; (the vowel's first grain comes on the next period of the target pitch: start half a period early)
+kpf = 440 * 2 ^ ((kpc / 100 + gkTn * (gkNote - kpc / 100) - 69) / 12)
+kpon = kpon + 12000 / kpf
+kideal = kRp - kpon / 24000
+if kideal < know - giLATE kgoto pr
+if kideal < know + kdt then
+    kstart = 1
+    kspre = kRp
+endif
+decided:
+; ---- a word starts
+if kstart == 0 kgoto nostart
+if kpend < 0 then
+    if konl == 1 then
+        kx = klpos % 64
+        kpend table kx * 4, giLine
+        kpj table kx * 4 + 1, giLine
+        kpN table kx * 4 + 2, giLine
+        kpli = kx
+    else
+        kpend, kpj, kpN MmNext 0, krested
+        krested = 0
+        kpli = -1
+    endif
+endif
+kwd = kpend
+kpend = -1
+if konl == 1 && kpli >= 0 then
+    klpos = kpli + 1
+    if kspre == 0 then
+        kllsaid += 1
+    endif
+endif
+; the voices: a fifth word steals the oldest (it fades)
+ksnd = 0
+kold = -1
+kolt = 1e15
+kv = 0
+vl:
+if kv >= 4 kgoto vd
+kact table kv * 64, giVS
+kfd table kv * 64 + 13, giVS
+kt0v table kv * 64 + 32, giVS
+if kact == 1 && kfd == 0 then
+    ksnd += 1
+    if kt0v < kolt then
+        kold = kv
+        kolt = kt0v
+    endif
+endif
+kv += 1
+kgoto vl
+vd:
+if ksnd >= 4 then
+    tablew 1, kold * 64 + 13, giVS
+    tablew kT0, kold * 64 + 14, giVS
+endif
+kfree = -1
+kv = 0
+fv:
+if kv >= 4 kgoto fvd
+kact table kv * 64, giVS
+if kact == 0 && kfree < 0 then
+    kfree = kv
+endif
+kv += 1
+kgoto fv
+fvd:
+if kfree >= 0 kgoto gpkd
+; all four still fading: the one that began fading first; its grains stop now
+kfa = 1e15
+kv = 0
+fv2:
+if kv >= 4 kgoto fv2d
+kx table kv * 64 + 14, giVS
+if kx < kfa then
+    kfa = kx
+    kfree = kv
+endif
+kv += 1
+kgoto fv2
+fv2d:
+kq = 0
+gpk:
+if kq >= 4 kgoto gpkd
+tablew 0, (kfree * 4 + kq) * 8, giGP
+kq += 1
+kgoto gpk
+gpkd:
+kvb = kfree * 64
+km0 MmF kwd, 3
+kK MmF kwd, 4
+kon MmF kwd, 5
+kv1 MmF kwd, 6
+kc MmF kwd, 9
+ktp MmF kwd, 10
+kh0 MmF kwd, 13
+kh1 MmF kwd, 14
+ksh MmF kwd, 0
+ksl MmF kwd, 1
+kpv1 tablekt gkOffM + 2 * (km0 + kv1), gkD
+ktstart = max(kT0, round((kspre > 0 ? kspre - (kpon / 24000) : know) * sr))
+; recompute the vowel onset for this word (the pre-roll's was for it too), half a period early
+kpon tablekt gkOffM + 2 * (km0 + kon), gkD
+kpf = 440 * 2 ^ ((kc / 100 + gkTn * (gkNote - kc / 100) - 69) / 12)
+kpon = kpon + 12000 / kpf
+if kspre > 0 then
+    ktstart = max(kT0, round((kspre - kpon / 24000) * sr))
+endif
+khold = gkHold
+if kgm == 1 then
+    khold = min(khold, 0.8 * kgap)
+endif
+tablew 1, kvb, giVS
+tablew kwd, kvb + 1, giVS
+tablew km0, kvb + 2, giVS
+tablew kK, kvb + 3, giVS
+tablew ksh * 16384 + ksl, kvb + 4, giVS
+tablew 0, kvb + 5, giVS
+tablew ktstart, kvb + 6, giVS
+tablew 0, kvb + 7, giVS
+tablew 1, kvb + 8, giVS
+tablew 0, kvb + 9, giVS
+tablew 1, kvb + 12, giVS
+tablew 0, kvb + 13, giVS
+tablew 1e15, kvb + 14, giVS
+tablew (kspre > 0 ? 1 : 0), kvb + 15, giVS
+tablew gkNote, kvb + 16, giVS
+tablew kc / 100, kvb + 17, giVS
+tablew kon, kvb + 18, giVS
+tablew kv1, kvb + 19, giVS
+tablew kh0, kvb + 20, giVS
+tablew kh1, kvb + 21, giVS
+tablew khold * sr, kvb + 22, giVS
+tablew kpj, kvb + 23, giVS
+tablew kpN, kvb + 24, giVS
+tablew (kpj == kpN - 1 ? 1 : 0), kvb + 25, giVS
+tablew kspre, kvb + 26, giVS
+tablew -1, kvb + 27, giVS
+tablew gkD, kvb + 28, giVS
+tablew gkV, kvb + 29, giVS
+tablew ((kgm == 1 || krise == 1) ? (kspre > 0 ? kspre : know) + 0.03 : 1e9), kvb + 30, giVS
+tablew (kspre > 0 ? 0 : 1), kvb + 31, giVS
+tablew ktstart, kvb + 32, giVS
+tablew ktp, kvb + 40, giVS
+tablew -1, kvb + 41, giVS
+tablew 0, kvb + 42, giVS
+tablew gkOffM, kvb + 43, giVS
+tablew 0, kvb + 46, giVS
+; its place: sweet words all round (the wrap), dark ones in one place (a run of a few words in a zone)
+kfx = min(max(((ktp + 0.5) / 40 - 0.1) / 0.8, 0), 1)
+kfoul = kfx * kfx * (3 - 2 * kfx)
+kgw = cos($M_PI / 2 * kfoul)
+kgp = sin($M_PI / 2 * kfoul)
+kzone init -1
+kzwas init -1
+kstay init 0
+kplace init 0
+if kgp > 0.001 then
+    if kstay > 0 && kzone >= 0 then
+        kstay -= 1
+    else
+        kru0 MmRnd 2
+        kwt0 = (kzone == 0 ? 0 : 2)
+        kwt1 = (kzone == 1 ? 0 : 2) * (kzone == 2 || kzone == 4 ? 1.5 : 1) * (kzwas == 1 ? 0.4 : 1)
+        kwt2 = (kzone == 2 ? 0 : 2) * (kzone == 1 || kzone == 3 ? 1.5 : 1) * (kzwas == 2 ? 0.4 : 1)
+        kwt3 = (kzone == 3 ? 0 : 3) * (kzone == 2 || kzone == 4 ? 1.5 : 1) * (kzwas == 3 ? 0.4 : 1)
+        kwt4 = (kzone == 4 ? 0 : 3) * (kzone == 1 || kzone == 3 ? 1.5 : 1) * (kzwas == 4 ? 0.4 : 1)
+        kwt0 = kwt0 * (kzwas == 0 ? 0.4 : 1)
+        kru0 *= (kwt0 + kwt1 + kwt2 + kwt3 + kwt4)
+        kz = (kru0 < kwt0 ? 0 : (kru0 < kwt0 + kwt1 ? 1 : (kru0 < kwt0 + kwt1 + kwt2 ? 2 : (kru0 < kwt0 + kwt1 + kwt2 + kwt3 ? 3 : 4))))
+        kzwas = kzone
+        kzone = kz
+        kr2 MmRnd 2
+        kplace = (kz == 0 ? 0 : (kz <= 2 ? 1 + min(int(kr2 * 3), 2) : 4 + min(int(kr2 * 2), 1)))
+        kr3 MmRnd 2
+        kstay = (kr3 < 0.45 ? 0 : (kr3 < 0.7 ? 1 : (kr3 < 0.9 ? 2 : 3)))
+    endif
+endif
+kside = (kzone == 1 || kzone == 3 ? -1 : 1)
+kpa tablekt kplace * 3, giPl
+kitd tablekt kplace * 3 + 1, giPl
+kcut tablekt kplace * 3 + 2, giPl
+kgn = sqrt((1 + kpa) / 2) * kgp
+kgf = sqrt((1 - kpa) / 2) * kgp * (kplace == 5 ? 0.5 : 1)
+kgn = (kplace == 0 ? kgp * 0.7071 : kgn)
+kgf = (kplace == 0 ? kgp * 0.7071 : kgf)
+tablew kgw, kvb + 33, giVS
+kwsg init 1
+kwsg = -kwsg
+tablew kwsg, kvb + 44, giVS                      ; (the wrap's side part: its sign alternates word by word)
+tablew (kside < 0 ? kgn : (kplace == 0 ? kgf : 0)), kvb + 34, giVS
+tablew (kside > 0 ? kgn : (kplace == 0 ? kgf : 0)), kvb + 35, giVS
+tablew (kside > 0 && kplace > 0 ? kgf : 0), kvb + 36, giVS
+tablew (kside < 0 && kplace > 0 ? kgf : 0), kvb + 37, giVS
+tablew kitd, kvb + 38, giVS
+tablew kcut, kvb + 39, giVS
+; her free time (the vowel's end) and the next word at her own pace
+kcurfree = ktstart / sr + kpv1 / 24000 + khold
+kcurlast = (kpj == kpN - 1 ? 1 : 0)
+kru0 MmRnd 2                                     ; (not her talk's stream: her line mustn't move her own words on)
+knextself = kcurfree + kmult * (kcurlast == 1 ? 0.5 + 0.2 * kru0 : 0.15 + 0.1 * kru0)
+gkLgW = kwd
+gkLgV = kfree
+gkLgPre = kspre
+gkLgJ = kpj
+gkLgN = kpN
+gkLgOn = konl
+nostart:
+; ---- TALKING (Pulse): any vowel sounding, low for 2 ms at each new one; alt Overlap: dark words only / sentence ends
+ktk = 0
+kdk = 0
+knv = 0
+kse = 0
+kv = 0
+tkl:
+if kv >= 4 kgoto tkd
+kact table kv * 64, giVS
+kfd table kv * 64 + 13, giVS
+kvt table kv * 64 + 27, giVS
+kv1t table kv * 64 + 41, giVS
+ktp table kv * 64 + 40, giVS
+knw table kv * 64 + 46, giVS
+klst table kv * 64 + 25, giVS
+if knw == 1 then
+    tablew 0, kv * 64 + 46, giVS
+    knv = 1
+    kse = (klst == 1 ? 1 : kse)
+    kdk = (ktp >= 20 ? 1 : kdk)
+endif
+if kact == 1 && kfd == 0 && kvt >= 0 && kv1t < 0 then
+    ktk = 1
+    kdk = (ktp >= 20 ? kdk + 0.5 : kdk)
+endif
+kv += 1
+kgoto tkl
+tkd:
+kdip init 0
+kdip = (knv == 1 ? giDip : max(0, kdip - 1))
+kpls init 0
+kpls = (kse == 1 ? giPls : max(0, kpls - 1))
+if kpm == 0 then
+    gkeol = (ktk == 1 && kdip == 0 ? 1 : 0)
+elseif kpm == 1 then
+    gkeol = (kdk >= 0.5 && kdip == 0 ? 1 : 0)
+else
+    gkeol = (kpls > 0 ? 1 : 0)
+endif
+nobank:
+kT0 += ksmps
+endin
+
+; ---------------------------------------------------------------- 20: the voices' grains, and out
+; one voice's grains for this block: each grain is a word's pitch period (two marks wide, Hann halves), laid at the
+; spacing of the target pitch while the marks are walked at her own pace (PSOLA)
+opcode MmVoice, 0, k
+kv xin
+kvb = kv * 64
+kact table kvb, giVS
+if kact == 0 kgoto out
+kend = gkT0 + ksmps
+kD table kvb + 28, giVS
+kVt table kvb + 29, giVS
+kom table kvb + 43, giVS
+km0 table kvb + 2, giVS
+kK table kvb + 3, giVS
+kws table kvb + 4, giVS
+ki table kvb + 5, giVS
+kts table kvb + 6, giVS
+kfr table kvb + 7, giVS
+kdir table kvb + 8, giVS
+kmode table kvb + 9, giVS
+klo table kvb + 10, giVS
+khi table kvb + 11, giVS
+kgain table kvb + 12, giVS
+kfd table kvb + 13, giVS
+kfa table kvb + 14, giVS
+kwok table kvb + 15, giVS
+knt table kvb + 16, giVS
+kc table kvb + 17, giVS
+kon table kvb + 18, giVS
+kv1 table kvb + 19, giVS
+kh0 table kvb + 20, giVS
+kh1 table kvb + 21, giVS
+khl table kvb + 22, giVS
+kj table kvb + 23, giVS
+kN table kvb + 24, giVS
+klast table kvb + 25, giVS
+kRp table kvb + 26, giVS
+kvt table kvb + 27, giVS
+klt table kvb + 29 + 1, giVS
+kv1t table kvb + 41, giVS
+kheld table kvb + 42, giVS
+know = gkT0 / sr
+if know < klt then
+    knt = gkNote
+endif
+kpon tablekt kom + 2 * (km0 + kon), kD
+kpv1 tablekt kom + 2 * (km0 + kv1), kD
+kng = 0
+gl:
+; the next grain's left edge
+kpi tablekt kom + 2 * (km0 + ki), kD
+kpl = kpi
+if ki > 0 then
+    kpl tablekt kom + 2 * (km0 + ki - 1), kD
+endif
+kpr = kpi
+if ki < kK - 1 then
+    kpr tablekt kom + 2 * (km0 + ki + 1), kD
+endif
+kst = giStep0 * gkTh
+kLo = max(1, (kpi - kpl) / kst)
+kRo = max(1, (kpr - kpi) / kst)
+if kts - kLo >= kend || kng >= 8 kgoto save
+kng += 1
+; its pitch: towards the note (TUNE), her own rise and fall partly kept, the sentence's drift and the last word's fall
+ksa tablekt kom + 2 * (km0 + ki) + 1, kD
+ksa = ksa / 100
+krho = 1
+kg = kgain
+if ksa > 0 then
+    ks = kc + gkTn * (knt - kc) + gkTl * (ksa - kc)
+    if kN > 1 then
+        ks -= gkSh * giDEC * kj / (kN - 1)
+    endif
+    if klast == 1 then
+        kprog = min(max((kpi - kpon) / max(1, kpv1 - kpon), 0), 1)
+        ks += gkSh * giFALL * kprog
+    endif
+    kshift = min(max(ks - ksa, -12), 12)
+    krho = 2 ^ (kshift / 12)
+    kg *= 2 ^ (-kshift / 24)
+endif
+if kfd == 1 then
+    kf = 1 - (kts - kfa) / (giFADE * sr)
+    if kf <= 0 then
+        tablew 0, kvb, giVS
+        kgoto out
+    endif
+    kg *= min(kf, 1)
+endif
+; a player: the first of the voice's four that has finished, else the one that started first
+kp = -1
+kpo = -1
+kpst = 1e15
+kq = 0
+pl:
+if kq >= 4 kgoto pd
+kix = (kv * 4 + kq) * 8
+kpa table kix, giGP
+kps table kix + 1, giGP
+kpL table kix + 2, giGP
+kpR table kix + 3, giGP
+if kpa == 0 || kps + kpL + kpR < gkT0 then
+    kp = kv * 4 + kq
+    kgoto pd
+endif
+if kps < kpst then
+    kpst = kps
+    kpo = kv * 4 + kq
+endif
+kq += 1
+kgoto pl
+pd:
+kp = (kp < 0 ? kpo : kp)
+kix = kp * 8
+tablew 1, kix, giGP
+tablew kts - kLo, kix + 1, giGP
+tablew kLo, kix + 2, giGP
+tablew kRo, kix + 3, giGP
+tablew kws + kpi, kix + 4, giGP
+tablew kst, kix + 5, giGP
+tablew kg * gkTh, kix + 6, giGP
+tablew kVt, kix + 7, giGP
+; the vowel lands (TALKING, the tests' log), and ends
+if kmode == 0 && ki >= kon && kvt < 0 then
+    kvt = kts
+    tablew 1, kvb + 46, giVS
+    gkLgVow = kv
+    gkLgVowT = kts
+endif
+if ki >= kv1 && kv1t < 0 && kmode == 0 then
+    kv1t = kts
+endif
+if ki >= kK - 1 then
+    tablew 0, kvb, giVS
+    tablew kvt, kvb + 27, giVS
+    tablew kv1t, kvb + 41, giVS
+    kgoto out
+endif
+; on: the output's step (the target period), the marks' step (her own pace)
+kRt = (kpr - kpi) * giUp
+kPs = (ksa > 0 ? kRt / krho : kRt)
+kts += kPs
+kfr += kPs / max(kRt, 1)
+if kmode == 2 then
+    khl -= kPs
+endif
+sl:
+if kfr < 1 kgoto gl
+kfr -= 1
+; wait at the vowel's onset for its rise (a pre-rolled word)
+if kmode == 0 && kwok == 1 && ki + 1 >= kon && know >= kRp + 0.0015 then
+    kmode = 1
+    klo = max(kon, min(ki, kv1 - 2))
+    khi = min(kv1, klo + 2)
+endif
+if kmode == 1 && kwok == 0 then
+    kmode = 0
+    kdir = 1
+endif
+; HOLD: the vowel's steady middle walked back and forth
+if kmode == 0 && khl > 0 && kheld == 0 && ki + 1 >= kh1 && kh1 > kh0 then
+    kmode = 2
+    klo = kh0
+    khi = kh1
+    kdir = -1
+endif
+if kmode == 2 && khl <= 0 then
+    kmode = 0
+    kheld = 1
+    ki = kh1
+    kdir = 1
+endif
+if kmode == 0 then
+    ki += 1
+else
+    ki2 = ki + kdir
+    if ki2 > khi then
+        ki2 = max(klo, khi - 1)
+        kdir = -1
+    endif
+    if ki2 < klo then
+        ki2 = min(khi, klo + 1)
+        kdir = 1
+    endif
+    ki = ki2
+endif
+kwok table kvb + 15, giVS
+kgoto sl
+save:
+tablew ki, kvb + 5, giVS
+tablew kts, kvb + 6, giVS
+tablew kfr, kvb + 7, giVS
+tablew kdir, kvb + 8, giVS
+tablew kmode, kvb + 9, giVS
+tablew klo, kvb + 10, giVS
+tablew khi, kvb + 11, giVS
+tablew knt, kvb + 16, giVS
+tablew khl, kvb + 22, giVS
+tablew kvt, kvb + 27, giVS
+tablew kv1t, kvb + 41, giVS
+tablew kheld, kvb + 42, giVS
+out:
+endop
+
+; one grain player: its grain's window and samples for this block (silent when idle)
+opcode MmGrain, a, k
+kp xin
+kix = kp * 8
+kpa table kix, giGP
+aout = 0
+if kpa == 0 kgoto out
+kps table kix + 1, giGP
+kLo table kix + 2, giGP
+kRo table kix + 3, giGP
+if kps + kLo + kRo < gkT0 then
+    tablew 0, kix, giGP
+    kgoto out
+endif
+kbase table kix + 4, giGP
+kst table kix + 5, giGP
+kg table kix + 6, giGP
+kfn table kix + 7, giGP
+aN = gaRamp + (gkT0 - kps)
+aU limit aN / kLo, 0, 1
+aV limit (aN - kLo) / kRo, 0, 1
+aw1 tablei aU, giWin, 1
+aw2 tablei aV, giWin, 1
+aS table3kt kbase + (aN - kLo) * kst, kfn, 0, 0, 0
+aout = aw1 * (1 - aw2) * aS * kg
+out:
+xout aout
+endop
+
+; a voice's place: near ear as it is, far ear later and shadowed
+opcode MmPlace, aa, ak
+aV, kv xin
+kvb = kv * 64
+kNL table kvb + 34, giVS
+kNR table kvb + 35, giVS
+kFL table kvb + 36, giVS
+kFR table kvb + 37, giVS
+kitd table kvb + 38, giVS
+kcut table kvb + 39, giVS
+aD delayr 0.003
+aF deltapi max(kitd, 1 / sr)
+delayw aV
+aF tone aF, kcut
+xout kNL * aV + kFL * aF, kNR * aV + kFR * aF
+endop
+
+instr 20
+if giNB == 0 kgoto quiet
+gkLgVow = -1
+MmVoice 0
+MmVoice 1
+MmVoice 2
+MmVoice 3
+a0 MmGrain 0
+a1 MmGrain 1
+a2 MmGrain 2
+a3 MmGrain 3
+a4 MmGrain 4
+a5 MmGrain 5
+a6 MmGrain 6
+a7 MmGrain 7
+a8 MmGrain 8
+a9 MmGrain 9
+a10 MmGrain 10
+a11 MmGrain 11
+a12 MmGrain 12
+a13 MmGrain 13
+a14 MmGrain 14
+a15 MmGrain 15
+aV0 = a0 + a1 + a2 + a3
+aV1 = a4 + a5 + a6 + a7
+aV2 = a8 + a9 + a10 + a11
+aV3 = a12 + a13 + a14 + a15
+; SPACE: 0 dry in the centre; to noon the places; past noon a room
+ksp = gkSp
+kpl = min(ksp * 2, 1)
+kroom = max(0, ksp - 0.5) * 2
+kg0 table 33, giVS
+kg1 table 64 + 33, giVS
+kg2 table 128 + 33, giVS
+kg3 table 192 + 33, giVS
+aW = kg0 * aV0 + kg1 * aV1 + kg2 * aV2 + kg3 * aV3
+ks0 table 44, giVS
+ks1 table 64 + 44, giVS
+ks2 table 128 + 44, giVS
+ks3 table 192 + 44, giVS
+aWs = ks0 * kg0 * aV0 + ks1 * kg1 * aV1 + ks2 * kg2 * aV2 + ks3 * kg3 * aV3
+aL0, aR0 MmPlace aV0, 0
+aL1, aR1 MmPlace aV1, 1
+aL2, aR2 MmPlace aV2, 2
+aL3, aR3 MmPlace aV3, 3
+aPL = aL0 + aL1 + aL2 + aL3
+aPR = aR0 + aR1 + aR2 + aR3
+; the wrap: in both ears, and a side part (eight taps) added left and taken right
+aWd delayr 0.01
+aS1 deltap 0.00043
+aS2 deltap 0.0009
+aS3 deltap 0.0016
+aS4 deltap 0.0027
+aS5 deltap 0.0041
+aS6 deltap 0.0058
+aS7 deltap 0.0079
+aS8 deltap 0.0093
+delayw aWs
+aSide = -0.14 * aS1 + 0.11 * aS2 - 0.12 * aS3 + 0.10 * aS4 - 0.09 * aS5 + 0.08 * aS6 - 0.07 * aS7 + 0.13 * aS8
+aSide *= 1.3                                     ; (the taps sum to 0: no side at the lowest notes, so both ears even)
+aDry = (aV0 + aV1 + aV2 + aV3) * 0.7071
+aL = (1 - kpl) * aDry + kpl * (0.6 * aW + aSide + aPL)
+aR = (1 - kpl) * aDry + kpl * (0.6 * aW - aSide + aPR)
+if kroom > 0.001 then
+    arL, arR reverbsc aL * kroom, aR * kroom, 0.6 + 0.25 * kroom, 7000
+    aL = aL + 0.6 * kroom * arL
+    aR = aR + 0.6 * kroom * arR
+endif
+; the bank's 24 kHz images, the level (alt Blend), a soft limit
+aL butlp aL, 11000
+aR butlp aR, 11000
+klv = gkLvl * 1.6
+outs tanh(aL * klv), tanh(aR * klv)
+kgoto done
+quiet:
+aZ = 0
+outs aZ, aZ
+done:
+endin
