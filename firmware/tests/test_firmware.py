@@ -1421,6 +1421,20 @@ class TestStickFolders(unittest.TestCase):
         log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 2500, min_free=1000)
         self.assertEqual(log, ["radio/: copied big.wav"])
 
+    def test_words_folder_mirrored_too(self):
+        """uf2_10: words/ (murmur's banks) is mirrored the same way, beside radio/."""
+        self.assertIn(("words", "words"), stickfolders.FOLDERS)
+        self.put("st.wav", "s")
+        os.makedirs(self.usb + "words")
+        for n in ("murmur_1_voice.wav", "murmur_1_data.wav", "murmur_1_words.txt"):
+            with open(self.usb + "words/" + n, "w") as f:
+                f.write(n)
+        log = self.run_copy()
+        self.assertEqual(sorted(log), ["radio/: copied st.wav", "words/: copied murmur_1_data.wav",
+                                       "words/: copied murmur_1_voice.wav"])
+        self.assertEqual(sorted(os.listdir(self.home + "words")), ["murmur_1_data.wav", "murmur_1_voice.wav"])
+        self.assertEqual(self.run_copy(), [])
+
     def test_never_raises(self):
         self.put("a.wav", "a")
         open(self.d + "blocker", "w").close()             # home is a file: the copy cannot make its folder

@@ -10,6 +10,17 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-13: uf2_10, the stick's `words/` folder** (for murmur, Csound 031: its word banks). Not installed
+yet. uf2_9 plus one more entry in `stickfolders.FOLDERS`: the stick's `words/` is mirrored to `/home/alarm/words/`
+exactly as `radio/` is (new or changed audio files copied at an instrument load, files gone from the stick removed,
+never below 300 MB free). Only murmur reads it, so its ~40 MB banks don't load into every Csound instrument (the
+root's audio files do). Files changed: `stickfolders.py`, the VERSION line. Tests: 118 logic (1 new:
+`test_words_folder_mirrored_too`), 15 build, `tools/py2check.sh` (Python 2.7.18) clean.
+- **Install:** `firmware/dist/v2_1_2_uf2_10/neb_update.zip` to the stick root, unplug every CV/gate cable, power on,
+  wait for the update LEDs and the reboot. `neb_log.txt`: "Firmware updated to: v2_1_2_uf2_10". It includes uf2_9
+  (crash reports). Revert: uf2_9's (or uf2_8's) zip.
+- `neb_update.zip` sha256 `cc9c288c26def4b84783fc2b9d5c264073cdb1270c6a12e6bfdb5255292e830e`.
+
 **Built 2026-12-12: uf2_9, crash and freeze reports** (the owner asked for it after somnus crashed the app once and
 morph froze the whole module; neither reproduces offline). Not installed yet.
 - **What changes for the player:** nothing while things work. When something goes wrong, the stick gets a report
