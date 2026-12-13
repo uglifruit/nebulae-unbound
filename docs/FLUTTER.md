@@ -77,6 +77,17 @@ and `python tools/flutter_sim.py m609`. A listening set: `flutter_sim.py listen`
 | sweep / CPU | 60 s of extremes: out peak 0.93, filters 2.60, no NaN, no stuck gate. CPU vs the factory looper **1.3-1.6x** (measurements on a busy PC ranged 1.0-1.7x; worst case 1.4-1.7x); the worst case held at −12 dB rms, peak 0.92; the defaults (−21.5 dB) never reach the level control |
 | 6.09.1 | compiles, plays by itself, A at C5 −0.3 cents, no NaN |
 
+## Hardware fixes
+- **2026-12-13: a click on the pings** (the owner: "the clicks on the pings sound like they are there when the pings
+  finish"). Each register step (a counter fire with Blend up) changed the ladder's cutoff in one sample, which
+  kinks the ring: a broadband tick ~50 dB over the ring's own highs, −52..−83 dBFS. In PING mode the steps keep
+  coming through a ring, the last as it fades; in PATTERN each fire also starts the next ping, so it sat on the
+  attack too. The base frequency (root × ring factor × step) now glides through two 1.5 ms one-poles per sample:
+  the ticks are −116..−147 dBFS, the steps still instant to the ear (a V/oct jump is smoothed the same way). The
+  earlier offline click checks missed it: their level floor hid a tick in a quiet tail. New scenario `stepclick`
+  (fails on the old engine at −52 dBFS, passes at −116). Ruled out on the way: the ping's attack itself (smooth in
+  6.18 and 6.09), the level control (steps only at full ping strength).
+
 ## Hardware questions
 - CPU on the Pi (worst: SWARM, rings singing, full FM and step), against the factory looper.
 - Where the interplay zone sits on Start / Size / Speed, and whether the default lands somewhere inviting.

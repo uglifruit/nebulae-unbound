@@ -65,6 +65,7 @@ giMSelf ftgen 0, 0, -4, -2, 0, 0, 1, 1
 giMCross ftgen 0, 0, -4, -2, 0, 1, 0, 1
 giMFM ftgen 0, 0, -4, -2, 1, 1, 2, 5
 giPs = 3.1415927 / sr                            ; (pi / sr: tan(f pi / sr) is the ladder's prewarped gain)
+giGl = 1 - exp(-1 / (0.0015 * sr))               ; (two 1.5 ms one-poles per sample: the filters' pitch glide)
 giHi = round(0.010 * sr / ksmps)                 ; Pulse: 10 ms high,
 giGap = round(0.010 * sr / ksmps)                ; at least 10 ms low,
 giPend = round(0.020 * sr / ksmps)               ; a request in the gap waits up to 20 ms
@@ -197,11 +198,22 @@ kqa init 100000
 kqb init 100000
 kwa init 40
 kwb init 40
+kfsa init 0
+kfsb init 0
+kgsa init 0
+kgsb init 0
 kinL downsamp ainL
 kinR downsamp ainR
 ; ---- this sample's frequencies: base x step x cross-FM (from the other filter's previous sample)
-kfa = gkFA * gkRA * kma
-kfb = gkFB * gkRB * kmb
+; (the base glides over ~2 ms: a register step, or a V/oct jump, changed the ladder's coefficients in one sample,
+; a broadband tick 50 dB over the ring, heard as a click with each new ping and as a ring faded; still instant to
+; the ear)
+kgsa = (kgsa == 0 ? gkFA * gkRA * kma : kgsa + (gkFA * gkRA * kma - kgsa) * giGl)
+kgsb = (kgsb == 0 ? gkFB * gkRB * kmb : kgsb + (gkFB * gkRB * kmb - kgsb) * giGl)
+kfsa = (kfsa == 0 ? kgsa : kfsa + (kgsa - kfsa) * giGl)
+kfsb = (kfsb == 0 ? kgsb : kfsb + (kgsb - kfsb) * giGl)
+kfa = kfsa
+kfb = kfsb
 if gkFM > 0 then
     kfa = kfa * exp(0.6931472 * gkFM * gkFMa * kyb)
     kfb = kfb * exp(0.6931472 * gkFM * gkFMb * kya)

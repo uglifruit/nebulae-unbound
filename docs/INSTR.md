@@ -115,6 +115,12 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
     render between two looper renders and take the median ratio of several rounds (`ricochet_sim.py cpu`).
   - **A 4-pole ladder near self-oscillation** (loop gain within ~1 % of unity) is dominated by any saturation in
     the loop: tanh(u) halved the ring time. Saturate with headroom, 8·tanh(u/8) (flutter).
+  - **A pitch step in a ringing filter clicks.** Changing a TPT ladder's cutoff in one sample (a register step, a
+    V/oct jump) kinks the ring: a broadband tick ~50 dB above the ring's own highs, −52..−83 dBFS, heard on
+    hardware "when the pings finish" (flutter, 2026-12-13; the offline click checks had a level floor that hid it).
+    Glide the frequency per sample: one 2 ms one-pole took 37-40 dB off, **two 1.5 ms one-poles in series** 60-70 dB
+    (−116..−147 dBFS), still instant to the ear. Measure clicks against the local high-frequency floor, not with an
+    absolute floor.
   - **`interp` ramps from the previous k-cycle's value**, so a gain clamp computed from this block's peak (`max_k`)
     still lets the block start at the old gain: a one-block spike of 4.5 into the limiter (contour's oscillator,
     when its cycle grew at once). When clamping, assign the a-rate gain directly instead of interpolating.

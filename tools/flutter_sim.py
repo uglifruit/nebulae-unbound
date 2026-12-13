@@ -26,6 +26,7 @@ has no random numbers: every render is deterministic.
   modes      File steps PING, DUET, PATTERN, SWARM
   pulse      10 ms gates, >= 10 ms apart, from each source
   determ     two renders identical
+  stepclick  a register step (pitch step in a ring) is not a click: the filters glide ~2 ms
   sweep      every control at its extremes: bounded, no NaN; CPU against the factory looper
   listen     a listening set in firmware/dist/flutter_sim/listen/ (not a test)
   m609       Csound 6.09.1: compiles, plays, pitch, no NaN
@@ -588,10 +589,35 @@ def sc_m609():
           and not np.isnan(y).any(), "")
 
 
+def sc_stepclick():
+    print("stepclick (a register step is not a click: the filters glide ~2 ms)")
+    # PING mode, one ping of A, Blend up: the register steps A's pitch at every counter fire through the ring. Before
+    # the glide (2026-12-13, heard on hardware "when the pings finish") each step was a broadband tick 50 dB over the
+    # ring's own highs, -52..-83 dBFS. Measure > 3 kHz in +-2 ms round each fire against the ring's HF 10-50 ms before.
+    from radiate_sim import pulses as _p
+    worst_abs, worst_rel, n = -999.0, -999.0, 0
+    for blend in (0.3, 0.6):
+        r = run("stepclick", 4, base(gkblend=blend, gkloopstart=0.5, gkwindow=0) + mode(0) + _p(1.5))
+        y = r["x"][:, 0]
+        X = np.fft.rfft(y)
+        X[np.fft.rfftfreq(len(y), 1 / SR) < 3000] = 0
+        h = np.fft.irfft(X, len(y))
+        ev = r["ev"]
+        for t in ev[(ev[:, 0] > 1.4) & (ev[:, 1] > 0), 0][:10]:
+            i = int(t * SR)
+            burst = np.abs(h[i - 48:i + 96]).max()
+            floor = np.median(np.abs(h[i - 2400:i - 480]))
+            worst_abs = max(worst_abs, db(burst))
+            worst_rel = max(worst_rel, db(burst / max(floor, 1e-12)))
+            n += 1
+    check("%d pitch steps in rings: the worst tick %.0f dBFS (%.0f dB over the ring's highs); before the glide -52 dBFS"
+          % (n, worst_abs, worst_rel), n >= 8 and worst_abs < -105, "")
+
+
 def main():
     make_inputs()
     want = sys.argv[1:] or ["smoke", "ping", "pitch", "ring", "comp", "cross", "autonomy", "divider", "fm", "step",
-                            "sense", "stereo", "input", "hush", "modes", "pulse", "determ", "sweep"]
+                            "sense", "stereo", "input", "hush", "modes", "pulse", "determ", "stepclick", "sweep"]
     for w in want:
         globals()["sc_" + w]()
     print("\n%d/%d passed" % (sum(RESULTS), len(RESULTS)))
