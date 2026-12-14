@@ -117,6 +117,11 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
     the loop: tanh(u) halved the ring time. Saturate with headroom, 8·tanh(u/8) (flutter).
   - **`date` isn't in 6.09/6.11**, and `prints` with a string argument doesn't compile in 6.09 (murmur). For a
     per-load seed: `seed 0` at global scope, then `irs random 1, 2147483000`.
+  - **A `deltap`/`deltapi` tap shorter than one block (ksmps/sr: 0.67 ms at 32 / 48 kHz) reads samples `delayw`
+    hasn't written yet** (the taps run before the write each k-cycle): stale buffer contents, heard as grit. murmur's
+    ear delays (0.12-0.65 ms) made each placed word's far ear gritty on hardware (L/R coherence 0.2-0.4 instead
+    of ~1); `vdelay` (sample by sample) fixed it. hex and cauldron's `TimeFilter` taps reach under a block only at
+    the shortest time (time x 0.43 with time >= 0.8 ms); veil's OctUp only in its windows' first 0.2 ms (silent).
   - **A 24 kHz table read at 48 kHz mirrors its top octave just above 12 kHz** (cubic interpolation barely touches
     it): murmur's sibilants whistled at 12.5-14 kHz, -13 dB under the voice, audible on hardware. Low-pass the
     source at ~10.5 kHz and filter the output steeply (four `butlp` at 10.5 kHz), or store the table at 48 kHz.

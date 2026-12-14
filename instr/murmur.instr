@@ -1448,9 +1448,10 @@ kFL table kvb + 36, giVS
 kFR table kvb + 37, giVS
 kitd table kvb + 38, giVS
 kcut table kvb + 39, giVS
-aD delayr 0.003
-aF deltapi max(kitd, 1 / sr)
-delayw aV
+; (vdelay, not delayr/deltapi/delayw: in this UDO, run once a voice, the taps didn't read their own line and
+; the far ear came out as grit; heard on hardware 2026-12-14)
+adl interp kitd * 1000
+aF vdelay aV, adl, 3
 aF tone aF, kcut
 xout kNL * aV + kFL * aF, kNR * aV + kFR * aF
 endop

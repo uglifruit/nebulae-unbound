@@ -413,6 +413,17 @@ def sc_space():
     sides = np.array(sides)
     check("noon, dark words: each from one place (some left, some right, some in front)",
           np.sum(sides > 3) >= 2 and np.sum(sides < -3) >= 2, " ".join("%+.0f" % v for v in sides[:14]))
+    # each placed word's far ear is its near ear delayed and shadowed: coherent with it (grit was 0.2-0.4)
+    from scipy.signal import coherence
+    coh = []
+    for k in range(len(w) - 1):
+        y = seg(d["x"], w[k, 0] + 0.03, min(w[k + 1, 0], w[k, 0] + 0.5))
+        if len(y) < 4096 or abs(db(rms(y[:, 0])) - db(rms(y[:, 1]))) < 3:
+            continue
+        f, c = coherence(y[:, 0], y[:, 1], fs=SR, nperseg=1024)
+        coh.append(float(np.mean(c[(f > 200) & (f < 4000)])))
+    check("a placed word's far ear is a clean copy (coherence 200 Hz-4 kHz, most words over 0.9)",
+          len(coh) >= 5 and np.median(coh) > 0.9, "median %.2f over %d words" % (np.median(coh) if coh else 0, len(coh)))
     r1 = run("space10", 12, base(gkoverlap=1.0, gkloopstart=0.5, gkspeed=0.55))
     r0 = run("space5", 12, base(gkoverlap=0.5, gkloopstart=0.5, gkspeed=0.55))
 
@@ -497,6 +508,17 @@ def sc_cpu():
     print("  ratios: " + "; ".join("%s %s" % (k, " ".join("%.2f" % x for x in v)) for k, v in rats.items()))
     check("CPU within 1.5x the factory looper (%s)" % ", ".join("%s %.2fx" % kv for kv in rat.items()),
           max(rat.values()) < 1.5, "")
+
+
+def render609(name, secs, auto, al=ALTS):
+    bank = os.environ.get("MURMUR_BANK609", os.path.join(OUT, "bank609"))
+    files = [os.path.join(bank, "murmur_1_voice.wav"), os.path.join(bank, "murmur_1_data.wav")]
+    csd = make(name, secs, auto, al, bank, extra=lambda s: s.replace('gSwords = "%s/"' % bank.rstrip("/"), 'gSwords = ""'))
+    out = os.path.join(OUT, name + ".wav")
+    env = dict(os.environ, CS609_MEM="512", CS609_FILES=",".join(files + [os.path.join(OUT, "dummy.wav")]))
+    subprocess.run(["node", os.path.join(ROOT, "tools", "run_csound609.js"), csd, str(secs), out], env=env,
+                   capture_output=True, text=True, errors="replace")
+    return out
 
 
 def sc_m609():

@@ -90,7 +90,8 @@ Nebulae can't see a patched jack: Speed's centre stands in), a held CHARM (gate 
   3.7/7.1/11.3 ms left, 4.3/7.9/12.7 ms right): flat in each ear, decorrelated between them (white-noise corr ~0,
   speech -0.14). The first version (both ears + a side part of 8 taps added left / taken right) made each ear a
   32 dB comb: the owner heard her "metallic" on hardware (2026-12-14). Places: 6 (front, a bit off, off, well off, hard, at the ear),
-  each a side amount, an ear delay (0.12-0.65 ms) and a far-ear shadow (1-pole, 9 kHz to 1.5 kHz); five zones
+  each a side amount, an ear delay (0.12-0.65 ms, by `vdelay`: a `deltapi` tap under one block read stale
+  samples and the far ear came out gritty, heard on hardware) and a far-ear shadow (1-pole, 9 kHz to 1.5 kHz); five zones
   (front, near left/right, far left/right) with runs of 1-4 words, crossing sides favoured, the zone before
   disfavoured. Space at 0 = the plain mono sum; past noon `reverbsc`.
 - **Out**: four `butlp` at 10.5 kHz (8 poles), level, `tanh`. The bank is read at 48 kHz by cubic interpolation,
