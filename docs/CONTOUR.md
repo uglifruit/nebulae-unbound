@@ -45,6 +45,9 @@ except scope (the owner chose everything, Phase 4 included). Rows marked *(mine)
 | 23 | *(mine)* **Defaults**: Start 0.6, Size 0.35, Density 0.75, Window Pluck, Overlap 0.2, Blend A alone; alt: major, two octaves, half-step notes, length 7, a little weighting, a small room | — |
 
 ## Engine notes
+- **2026-12-14:** the Neo-Riemannian harmony step had its loops inside an `if/else` block (the 6.09 rule says no;
+  the 6.09 check never reached that zone). Rewritten with labels; the harmony scenario is unchanged (90 / 96 / 96
+  changes) and the zone runs clean in 6.09.
 - **Instruments:** 1 launcher; 10 controls, clock (drip's: averaged period, PLL, single-tap re-align, glide back on
   loss; ticks only on a new whole step, so a phase pulled back never re-ticks), chaos, input; 20 the sequencer
   (harmony tables rebuilt only when their key changes, capture, restore, the tick loop over three tracks); 30

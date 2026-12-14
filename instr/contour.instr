@@ -997,67 +997,70 @@ nosnd:
     $U(h1'21)
     $U(h2'22)
     if kh1 >= 0.1 + 0.9 * kpz kgoto trnx
-    if khz == 1 then
-        kdia2 = (gkScl <= 5 ? 1 : 0)
-        kbp2 table min(gkScl, 5), giBpos
-        kmo = gkMo
-        kup = (kh2 < 0.5 + (kmo > 0 ? -1 : (kmo < 0 ? 1 : 0)) * 0.15 * min(abs(kmo), 3) ? 1 : -1)
-        kmo = kmo + kup
-        kmo = (kdia2 == 1 ? min(max(kmo, -kbp2), 5 - kbp2) : kmo)
-        gkMo = kmo
-    elseif khz == 2 then
-        kfo = gkFo
-        kup = (kh2 < 0.5 + (kfo > 0 ? -1 : (kfo < 0 ? 1 : 0)) * 0.15 * abs(kfo) ? 1 : -1)
-        gkFo = min(max(kfo + kup, -3), 3)
-    else
-        ; Neo-Riemannian: a move from the allowed set (more with the zone's position), weighted home
-        knm = (kpz < 0.4 ? 5 : (kpz < 0.75 ? 11 : 13))
-        kwt = 0
-        kmv = 0
-        nrl1:
-            kcr = gkCr
-            kcq = gkCq
-            kcode table kmv, giNR
-            kop = 0
-            nrop:
-                ko = kcode - 4 * floor(kcode / 4)
-                kcode = floor(kcode / 4)
-                if ko == 0 kgoto nrsk
-                if ko == 1 then
-                    kcq = 1 - kcq
-                elseif ko == 2 then
-                    kcr = (kcq == 1 ? kcr + 8 : kcr + 4)
-                    kcq = 1 - kcq
-                else
-                    kcr = (kcq == 1 ? kcr + 3 : kcr + 9)
-                    kcq = 1 - kcq
-                endif
-                kcr = kcr - 12 * floor(kcr / 12)
-            nrsk:
-                kop = kop + 1
-            if kop < 3 kgoto nrop
-            kfd table kcr, giF5
-            kwm = 1 / (1 + 0.6 * max(0, kfd - 2))
-            kNw[kmv] = kwm
-            kNc[kmv] = kcr + 12 * kcq
-            kwt = kwt + kwm
-            kmv = kmv + 1
-        if kmv < knm kgoto nrl1
-        kpick = kh2 * kwt
-        kmv = 0
-        kacc = 0
-        nrl2:
-            kwm = kNw[kmv]
-            kacc = kacc + kwm
-            if kacc >= kpick kgoto nrgot
-            kmv = kmv + 1
-        if kmv < knm - 1 kgoto nrl2
-        nrgot:
-        kcc = kNc[kmv]
-        gkCq = (kcc >= 12 ? 1 : 0)
-        gkCr = kcc - 12 * gkCq
-        kkeyp = -1
-    endif
+    ; (no loop inside an if/then block: the three zones are reached with kgoto)
+    if khz != 1 kgoto hsfif
+    kdia2 = (gkScl <= 5 ? 1 : 0)
+    kbp2 table min(gkScl, 5), giBpos
+    kmo = gkMo
+    kup = (kh2 < 0.5 + (kmo > 0 ? -1 : (kmo < 0 ? 1 : 0)) * 0.15 * min(abs(kmo), 3) ? 1 : -1)
+    kmo = kmo + kup
+    kmo = (kdia2 == 1 ? min(max(kmo, -kbp2), 5 - kbp2) : kmo)
+    gkMo = kmo
+    kgoto trnx
+hsfif:
+    if khz != 2 kgoto hsnr
+    kfo = gkFo
+    kup = (kh2 < 0.5 + (kfo > 0 ? -1 : (kfo < 0 ? 1 : 0)) * 0.15 * abs(kfo) ? 1 : -1)
+    gkFo = min(max(kfo + kup, -3), 3)
+    kgoto trnx
+hsnr:
+    ; Neo-Riemannian: a move from the allowed set (more with the zone's position), weighted home
+    knm = (kpz < 0.4 ? 5 : (kpz < 0.75 ? 11 : 13))
+    kwt = 0
+    kmv = 0
+    nrl1:
+        kcr = gkCr
+        kcq = gkCq
+        kcode table kmv, giNR
+        kop = 0
+        nrop:
+            ko = kcode - 4 * floor(kcode / 4)
+            kcode = floor(kcode / 4)
+            if ko == 0 kgoto nrsk
+            if ko == 1 then
+                kcq = 1 - kcq
+            elseif ko == 2 then
+                kcr = (kcq == 1 ? kcr + 8 : kcr + 4)
+                kcq = 1 - kcq
+            else
+                kcr = (kcq == 1 ? kcr + 3 : kcr + 9)
+                kcq = 1 - kcq
+            endif
+            kcr = kcr - 12 * floor(kcr / 12)
+        nrsk:
+            kop = kop + 1
+        if kop < 3 kgoto nrop
+        kfd table kcr, giF5
+        kwm = 1 / (1 + 0.6 * max(0, kfd - 2))
+        kNw[kmv] = kwm
+        kNc[kmv] = kcr + 12 * kcq
+        kwt = kwt + kwm
+        kmv = kmv + 1
+    if kmv < knm kgoto nrl1
+    kpick = kh2 * kwt
+    kmv = 0
+    kacc = 0
+    nrl2:
+        kwm = kNw[kmv]
+        kacc = kacc + kwm
+        if kacc >= kpick kgoto nrgot
+        kmv = kmv + 1
+    if kmv < knm - 1 kgoto nrl2
+    nrgot:
+    kcc = kNc[kmv]
+    gkCq = (kcc >= 12 ? 1 : 0)
+    gkCr = kcc - 12 * gkCq
+    kkeyp = -1
 trnx:
     ktr = ktr + 1
 if ktr < 3 kgoto trl
