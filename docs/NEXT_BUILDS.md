@@ -208,6 +208,15 @@ file brings the status up to date and gives you the build queue.
   - Hardware 2026-12-14: Pitch dead with Blend left (by design, as the original; guide made explicit); "metallic"
     = the wrap's tapped side part (a 32 dB comb per ear) -> allpass decorrelation; "a high pitched noise with a
     word" = the 24 kHz bank's sibilants mirrored to 12.5-14 kHz -> bank low-passed at 10.5 kHz + 8-pole output.
+- **2026-12-14: mimic** (Csound, `instr/mimic.instr`, docs/MIMIC.md): the owner asked what contour's buffer holds
+  before anything is written (zeros = the root), wanted a clean start and Record to capture Pitch's movement against
+  the clock, a phrase that loops or retriggers, any length. Two walk-through rounds; a separate instrument; contour's
+  parts assembled in verbatim. Tests `tools/mimic_sim.py` 25/25 + `m609`; CPU 0.7x. Stick `032_mimic` (after
+  ricochet and murmur, built in another session meanwhile: page 7, white blinking slowly, Record; Pearls moves to File). Built while the owner was away; awaiting hardware.
+  - Found on the way: the firmware's Pitch (jack + encoder summed, a 0.3-semitone settle gate, octave snaps, ~5 ms
+    polling: see docs/MIMIC.md); an instrument can't light LEDs (only Qu-Bit's looper gets the end-of-loop on Reset);
+    "a clock" must mean steady pulses or two hand presses lock it; a new take / an undo must take effect on the next
+    block. contour's Neo-Riemannian step had loops inside an if/else: rewritten with labels, re-tested (6.18 + 6.09).
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
   table for now.**
