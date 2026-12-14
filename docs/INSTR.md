@@ -120,8 +120,11 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
   - **A `deltap`/`deltapi` tap shorter than one block (ksmps/sr: 0.67 ms at 32 / 48 kHz) reads samples `delayw`
     hasn't written yet** (the taps run before the write each k-cycle): stale buffer contents, heard as grit. murmur's
     ear delays (0.12-0.65 ms) made each placed word's far ear gritty on hardware (L/R coherence 0.2-0.4 instead
-    of ~1); `vdelay` (sample by sample) fixed it. hex and cauldron's `TimeFilter` taps reach under a block only at
-    the shortest time (time x 0.43 with time >= 0.8 ms); veil's OctUp only in its windows' first 0.2 ms (silent).
+    of ~1); `vdelay` (sample by sample) fixed it. hex and cauldron's `TimeFilter` had the same at the short end
+    of Time (taps at time x 0.43, time >= 0.8 ms; the feedback tap shortened by its phase compensation): in hex a
+    burst came back as a -41 dB ghost 6 s later (the 6 s line's far end). Fixed 2026-12-14: the feedback tap is
+    held to a block + 1 sample, the output taps are `vdelay` after the write. veil's OctUp reaches under a block
+    only in its windows' first 0.2 ms, where the window is silent: left as it is.
   - **A 24 kHz table read at 48 kHz mirrors its top octave just above 12 kHz** (cubic interpolation barely touches
     it): murmur's sibilants whistled at 12.5-14 kHz, -13 dB under the voice, audible on hardware. Low-pass the
     source at ~10.5 kHz and filter the output steeply (four `butlp` at 10.5 kHz), or store the table at 48 kHz.

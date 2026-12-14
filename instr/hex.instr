@@ -82,10 +82,12 @@ kph_lp = taninv2(krt / 0.6, 1 - krt * krt)
 kwhp = min(max((kf0 / kabsorb - 0.6) / 0.6, 0), 1)
 kwlp = min(max((kfl / kf0 - 0.6) / 0.6, 0), 1)
 kcomp = (kph_hp * kwhp - kph_lp * kwlp) / (6.2831853 * kf0) - (kinc - 1) * 0.5 / sr
+; (a deltapi tap shorter than one block reads samples delayw hasn't written yet: stale ones, from the line's far
+; end. The feedback tap must read before the write, so it stays at least a block and a sample; the two output taps
+; are taken after the write by vdelay, exact at any length. Before 2026-12-14 the short end of Time read stale.)
+atf limit atime + kcomp, (ksmps + 1) / sr, 6
 adl delayr 6
-at1 deltapi atime + kcomp
-at2 deltapi atime * 0.707
-at3 deltapi atime * 0.43
+at1 deltapi atf
 anz noise knz, 0
 afbk = tanh((at1 + anz) * kdecay * 1.12) / 1.12
 afi = ain + afbk
@@ -93,6 +95,8 @@ afi zdf_2pole afi, afilt, 0.6
 afi buthp afi, kabsorb
 afi fold afi, kinc
 delayw afi
+at2 vdelay afi, atime * 707, 6000
+at3 vdelay afi, atime * 430, 6000
 aout = at1 * 0.62 + at2 * 0.3 + at3 * 0.2
 krm rms aout, 8
 kint downsamp aout
