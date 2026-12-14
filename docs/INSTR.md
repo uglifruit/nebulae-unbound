@@ -117,6 +117,12 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
     the loop: tanh(u) halved the ring time. Saturate with headroom, 8·tanh(u/8) (flutter).
   - **`date` isn't in 6.09/6.11**, and `prints` with a string argument doesn't compile in 6.09 (murmur). For a
     per-load seed: `seed 0` at global scope, then `irs random 1, 2147483000`.
+  - **A 24 kHz table read at 48 kHz mirrors its top octave just above 12 kHz** (cubic interpolation barely touches
+    it): murmur's sibilants whistled at 12.5-14 kHz, -13 dB under the voice, audible on hardware. Low-pass the
+    source at ~10.5 kHz and filter the output steeply (four `butlp` at 10.5 kHz), or store the table at 48 kHz.
+  - **Stereo width from a few delay taps (L = W + S, R = W - S) is a deep comb in each ear** (32 dB in murmur's
+    first version): it sounds metallic. A different allpass chain per ear (`alpass`, g ~0.5, 4-13 ms) keeps each
+    ear flat. (`alpass` takes a ring time: g = 0.5 needs rvt = 9.97 x the loop time.)
   - **Sample-accurate grains without setksmps 1** (murmur): schedule at k-rate with fractional start times, render
     each grain player at a-rate as `aN = gaRamp + (block start - grain start)` (`gaRamp tablera` of a 0..31 table,
     as drip), windows by `limit` + `tablei`, samples by `table3kt` (k-rate table number). 16 players + 4

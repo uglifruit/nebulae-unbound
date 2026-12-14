@@ -204,8 +204,10 @@ file brings the status up to date and gives you the build queue.
   Tests `tools/murmur_sim.py` (the WSL murmur venv) + `m609`; CPU 0.45-0.85x. Stick `031_murmur` + `words/`.
   Awaiting hardware.
   - Found on the way: `date` isn't in 6.09/6.11 and `prints` won't take a string in 6.09; PSOLA vowels land a
-    synthesis period late (start half a period early); a tapped side part leans towards one ear by the signal's
-    autocorrelation (alternate its sign); float32 WAVs are exact data tables through GEN -1.
+    synthesis period late (start half a period early); float32 WAVs are exact data tables through GEN -1.
+  - Hardware 2026-12-14: Pitch dead with Blend left (by design, as the original; guide made explicit); "metallic"
+    = the wrap's tapped side part (a 32 dB comb per ear) -> allpass decorrelation; "a high pitched noise with a
+    word" = the 24 kHz bank's sibilants mirrored to 12.5-14 kHz -> bank low-passed at 10.5 kHz + 8-pole output.
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
   table for now.**

@@ -4,6 +4,7 @@
 Run in WSL with the murmur venv (kokoro-onnx, librosa, soundfile, scipy, cmudict):
   ~/murmur_venv/bin/python tools/murmur_bank.py --bank 1 --voice bf_emma --lang en-gb --out firmware/dist/stage_murmur/words
   ... --from-dir DIR      read DIR/<word>.wav instead of rendering (your own recordings: any rate, mono or stereo)
+  ... --refilter          only apply the anti-image low-pass to an existing bank's voice file
 
 Output (the stick's words/ folder, mirrored to /home/alarm/words by firmware uf2_10):
   murmur_<bank>_voice.wav  24 kHz mono 16-bit: every word back to back (a 64-sample gap between)
@@ -89,6 +90,28 @@ def read_dir(words, d):
             y = librosa.resample(y, orig_sr=sr, target_sr=SR)
         out[w] = y.astype(np.float32)
     return out
+
+
+def antiimage(y):
+    """Zero-phase low-pass at 10.5 kHz (255-tap FIR, both ways): murmur reads the bank at 48 kHz with cubic
+    interpolation, and a 24 kHz bank's content near 12 kHz mirrors to just above it (sibilants whistled at 12.5-14
+    kHz). Zero phase: the pitch marks stay where they are."""
+    from scipy.signal import firwin, filtfilt
+    h = firwin(255, 10500, fs=SR, window=("kaiser", 8.0))
+    pad = np.concatenate([np.zeros(300, y.dtype), y, np.zeros(300, y.dtype)])
+    return filtfilt(h, [1.0], pad)[300:-300]
+
+
+def refilter(stem):
+    """Apply antiimage() to an existing bank's voice file, word by word (the analysis is unchanged)."""
+    import soundfile as sf
+    B = json.load(open(stem + "_bank.json"))
+    V, sr = sf.read(stem + "_voice.wav", dtype="float32")
+    for w in B["words"]:
+        a, n = w["start"], w["n"]
+        V[a:a + n] = antiimage(V[a:a + n].astype(np.float64)).astype(np.float32)
+    sf.write(stem + "_voice.wav", np.clip(V, -1, 1), SR, subtype="PCM_16")
+    print("refiltered", stem + "_voice.wav", len(B["words"]), "words")
 
 
 def trim(y):
@@ -237,7 +260,11 @@ def main():
     ap.add_argument("--from-dir")
     ap.add_argument("--out", required=True)
     ap.add_argument("--limit", type=int, default=0, help="only the first n words of each topic (a quick test bank)")
+    ap.add_argument("--refilter", action="store_true", help="only re-filter the bank in --out (antiimage)")
     a = ap.parse_args()
+    if a.refilter:
+        refilter(os.path.join(a.out, f"murmur_{a.bank}"))
+        return
     import cmudict, soundfile as sf
     cmu = cmudict.dict()
     words, dropped = vocabulary(cmu)
@@ -268,7 +295,7 @@ def main():
         g = 0.12 / max(an["vrms"], 1e-4)
         if np.abs(y).max() * g > 0.95:
             g = 0.95 / np.abs(y).max()
-        an["y"] = (y * g).astype(np.float32)
+        an["y"] = antiimage(y * g).astype(np.float32)
         an["word"], an["topic"] = w, t
         an["rhyme"] = rhyme_part(cmu[w][0])
         recs.append(an)

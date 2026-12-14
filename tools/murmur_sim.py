@@ -560,6 +560,53 @@ def sc_couplet():
           "%d of %d (%s)" % (len(hit), len(can), ", ".join("%s/%s" % (B["words"][a]["word"], B["words"][b]["word"]) for a, b in hit[:6])))
 
 
+def image_db(x, flo=12500):
+    """worst and median 20 ms frame ratio of flo-20 kHz to 2-11 kHz (the 24 kHz bank's mirror images)."""
+    y = x.mean(axis=1) if x.ndim == 2 else x
+    fr = 960
+    f = np.fft.rfftfreq(fr, 1 / SR)
+    hi, lo, r = (f > flo) & (f < 20000), (f > 2000) & (f < 11000), []
+    for k in range(0, len(y) - fr, fr // 2):
+        z = y[k:k + fr]
+        if rms(z) < 0.01:
+            continue
+        s = np.abs(np.fft.rfft(z * np.hanning(fr))) ** 2
+        r.append(10 * math.log10(max(s[hi].sum() / max(s[lo].sum(), 1e-20), 1e-20)))
+    return (max(r), float(np.median(r))) if r else (-99, -99)
+
+
+def third_oct(y):
+    sp = np.abs(np.fft.rfft(y * np.hanning(len(y)))) ** 2
+    f = np.fft.rfftfreq(len(y), 1 / SR)
+    out = []
+    c = 125.0
+    while c < 8000:
+        m = (f >= c / 2 ** (1 / 6)) & (f < c * 2 ** (1 / 6))
+        out.append(10 * math.log10(max(sp[m].sum(), 1e-30)))
+        c *= 2 ** (1 / 3)
+    return np.array(out)
+
+
+def sc_clean():
+    print("clean (no whistle above 12 kHz; the wrap doesn't colour an ear)")
+    worst = []
+    # (Throat left reads the bank 1.37x faster: her sibilants really move up to ~14 kHz, and the mirror to ~18 kHz)
+    for name, kw, flo in (("clean_def", {}, 12500), ("clean_throat", dict(gkwindow=0, gkblend=0.8), 16500),
+                          ("clean_sib", dict(gkloopstart=0.45), 12500)):
+        r = run(name, 12, base(**kw))
+        w, m = image_db(seg(r["x"], 1, 12), flo)
+        worst.append(w)
+        print("    %s: images worst %.1f dB, median %.1f dB" % (name, w, m))
+    check("the 24 kHz bank's mirror images stay 38 dB under the voice", max(worst) < -38, " ".join("%.1f" % v for v in worst))
+    d = run("clean_dry", 12, base(gkoverlap=0, gkloopstart=0, gkloopsize=0.1))
+    s = run("clean_wrap", 12, base(gkoverlap=0.5, gkloopstart=0, gkloopsize=0.1))
+    ref = third_oct(seg(d["x"], 1, 12)[:, 0])
+    dev = [third_oct(seg(s["x"], 1, 12)[:, ch]) - ref for ch in (0, 1)]
+    rip = [float(np.max(v - np.median(v)) - np.min(v - np.median(v))) for v in dev]
+    check("sweet words all round: each ear within 6 dB of the dry voice per third octave (125 Hz-8 kHz)",
+          max(rip) < 6, "left %.1f dB, right %.1f dB" % tuple(rip))
+
+
 def sc_banks():
     print("banks (File: the next bank; held 1 s: the first)")
     two = os.path.join(OUT, "two_banks")
@@ -632,7 +679,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     make_inputs()
     want = sys.argv[1:] or ["smoke", "say", "pitch", "own", "hold", "throat", "line", "space", "pulse", "ears",
-                            "couplet", "banks", "alt", "sweep", "determ"]
+                            "couplet", "clean", "banks", "alt", "sweep", "determ"]
     for w in want:
         globals()["sc_" + w]()
     print("\n%d/%d passed" % (sum(RESULTS), len(RESULTS)))

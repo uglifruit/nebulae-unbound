@@ -40,7 +40,8 @@ Nebulae can't see a patched jack: Speed's centre stands in), a held CHARM (gate 
   are dropped (17 were replaced). Rhyme family = the phonemes from the last stressed vowel (CMU).
 - Voice: Kokoro-82M ONNX (`kokoro-onnx`, models in WSL `~/murmur_models`, renders cached in `~/murmur_cache/<voice>`),
   one word per render, 24 kHz. Trimmed (3 % envelope threshold, 10/20 ms pads, 3 ms fades) and levelled (the main
-  vowel's RMS to 0.12, peaks under 0.95). `--from-dir` reads recordings (`<word>.wav`, any rate) instead.
+  vowel's RMS to 0.12, peaks under 0.95), then low-passed at 10.5 kHz (255-tap Kaiser FIR, zero phase: the marks
+  stay put; `--refilter` applies it to an existing bank). `--from-dir` reads recordings (`<word>.wav`, any rate).
 - Analysis: pYIN (librosa, 75-500 Hz, 5 ms hop); **pitch marks** one per period on the stronger polarity's peaks of a
   900 Hz low-passed copy, searched within 0.75-1.25 periods of the last; unvoiced stretches every 4 ms. Main vowel =
   the voiced run with the most energy; its onset/end = the first/last mark at 30 % of its peak RMS (on, v1); the
@@ -85,13 +86,17 @@ Nebulae can't see a patched jack: Speed's centre stands in), a held CHARM (gate 
   context is untouched meanwhile, so she resumes exactly where she was. The pace's random gap uses stream 2 so
   the line can't move her talk on (a bug the `line` test caught).
 - **Places**: foulness f = smoothstep(0.1..0.9) of the topic's place on Temper; sweet share cos(f pi/2) to the
-  wrap, dark share sin(f pi/2) to a place. Wrap = both ears + a side part (8 taps, 0.4-9 ms, gains summing to 0,
-  added left / taken right); its sign alternates word by word, since speech's own correlation at the first tap
-  otherwise leaned every sweet word 1.5 dB right. Places: 6 (front, a bit off, off, well off, hard, at the ear),
+  wrap, dark share sin(f pi/2) to a place. Wrap = each ear its own chain of three Schroeder allpasses (g 0.5;
+  3.7/7.1/11.3 ms left, 4.3/7.9/12.7 ms right): flat in each ear, decorrelated between them (white-noise corr ~0,
+  speech -0.14). The first version (both ears + a side part of 8 taps added left / taken right) made each ear a
+  32 dB comb: the owner heard her "metallic" on hardware (2026-12-14). Places: 6 (front, a bit off, off, well off, hard, at the ear),
   each a side amount, an ear delay (0.12-0.65 ms) and a far-ear shadow (1-pole, 9 kHz to 1.5 kHz); five zones
   (front, near left/right, far left/right) with runs of 1-4 words, crossing sides favoured, the zone before
   disfavoured. Space at 0 = the plain mono sum; past noon `reverbsc`.
-- **Out**: an 11 kHz `butlp` (the 24 kHz bank's images), level, `tanh`.
+- **Out**: four `butlp` at 10.5 kHz (8 poles), level, `tanh`. The bank is read at 48 kHz by cubic interpolation,
+  so its content near 12 kHz mirrors just above it: sibilants whistled at 12.5-14 kHz, -13 dB under the voice
+  (-7 dB with Throat left), heard on hardware as "a high pitched noise with a word". With the bank's own 10.5 kHz
+  low-pass and the 8 poles: -42 dB worst, -59 dB median (`clean` test).
 - **Ears**: rms 120 Hz vs 6 Hz followers, onset when fast > 2.2 x slow + 0.002 and above -40 dB, 60 ms apart.
 - **Pulse**: talking (any voice between its vowel's landing and v1), 2 ms low at a new vowel; dark words only
   (topics 20+); sentence ends (10 ms at the last word's vowel).
@@ -104,5 +109,7 @@ the 120-word test bank). Results are in the commit message.
 - `date` doesn't exist in 6.09/6.11; `seed 0` + `random` gives a per-load seed. `prints` with a string argument
   doesn't compile in 6.09.
 - PSOLA's vowel lands on the next synthesis period: start half a target period early.
-- A side part made of taps leans the image towards one ear by the signal's own autocorrelation at the tap delays;
-  alternate its sign per event (or use allpasses).
+- A side part made of a few taps (L = W + S, R = W - S) is a deep comb in each ear (32 dB here): metallic. Decorrelate
+  with a different allpass chain per ear instead (flat in each ear).
+- A 24 kHz table read at 48 kHz mirrors its top octave just above 12 kHz: low-pass the source below ~10.5 kHz and
+  filter the output steeply, or store it at 48 kHz.

@@ -1143,9 +1143,6 @@ kgf = sqrt((1 - kpa) / 2) * kgp * (kplace == 5 ? 0.5 : 1)
 kgn = (kplace == 0 ? kgp * 0.7071 : kgn)
 kgf = (kplace == 0 ? kgp * 0.7071 : kgf)
 tablew kgw, kvb + 33, giVS
-kwsg init 1
-kwsg = -kwsg
-tablew kwsg, kvb + 44, giVS                      ; (the wrap's side part: its sign alternates word by word)
 tablew (kside < 0 ? kgn : (kplace == 0 ? kgf : 0)), kvb + 34, giVS
 tablew (kside > 0 ? kgn : (kplace == 0 ? kgf : 0)), kvb + 35, giVS
 tablew (kside > 0 && kplace > 0 ? kgf : 0), kvb + 36, giVS
@@ -1494,41 +1491,37 @@ kg1 table 64 + 33, giVS
 kg2 table 128 + 33, giVS
 kg3 table 192 + 33, giVS
 aW = kg0 * aV0 + kg1 * aV1 + kg2 * aV2 + kg3 * aV3
-ks0 table 44, giVS
-ks1 table 64 + 44, giVS
-ks2 table 128 + 44, giVS
-ks3 table 192 + 44, giVS
-aWs = ks0 * kg0 * aV0 + ks1 * kg1 * aV1 + ks2 * kg2 * aV2 + ks3 * kg3 * aV3
 aL0, aR0 MmPlace aV0, 0
 aL1, aR1 MmPlace aV1, 1
 aL2, aR2 MmPlace aV2, 2
 aL3, aR3 MmPlace aV3, 3
 aPL = aL0 + aL1 + aL2 + aL3
 aPR = aR0 + aR1 + aR2 + aR3
-; the wrap: in both ears, and a side part (eight taps) added left and taken right
-aWd delayr 0.01
-aS1 deltap 0.00043
-aS2 deltap 0.0009
-aS3 deltap 0.0016
-aS4 deltap 0.0027
-aS5 deltap 0.0041
-aS6 deltap 0.0058
-aS7 deltap 0.0079
-aS8 deltap 0.0093
-delayw aWs
-aSide = -0.14 * aS1 + 0.11 * aS2 - 0.12 * aS3 + 0.10 * aS4 - 0.09 * aS5 + 0.08 * aS6 - 0.07 * aS7 + 0.13 * aS8
-aSide *= 1.3                                     ; (the taps sum to 0: no side at the lowest notes, so both ears even)
+; the wrap: each ear its own chain of three allpasses (g 0.5, 3.7-12.7 ms): the ears hear the words differently
+; (all round you) while each ear's spectrum stays flat (a tapped side part made each ear a comb: metallic)
+aWl alpass aW, 0.0037 * 9.966, 0.0037
+aWl alpass aWl, 0.0071 * 9.966, 0.0071
+aWl alpass aWl, 0.0113 * 9.966, 0.0113
+aWr alpass aW, 0.0043 * 9.966, 0.0043
+aWr alpass aWr, 0.0079 * 9.966, 0.0079
+aWr alpass aWr, 0.0127 * 9.966, 0.0127
 aDry = (aV0 + aV1 + aV2 + aV3) * 0.7071
-aL = (1 - kpl) * aDry + kpl * (0.6 * aW + aSide + aPL)
-aR = (1 - kpl) * aDry + kpl * (0.6 * aW - aSide + aPR)
+aL = (1 - kpl) * aDry + kpl * (0.72 * aWl + aPL)
+aR = (1 - kpl) * aDry + kpl * (0.72 * aWr + aPR)
 if kroom > 0.001 then
     arL, arR reverbsc aL * kroom, aR * kroom, 0.6 + 0.25 * kroom, 7000
     aL = aL + 0.6 * kroom * arL
     aR = aR + 0.6 * kroom * arR
 endif
-; the bank's 24 kHz images, the level (alt Blend), a soft limit
-aL butlp aL, 11000
-aR butlp aR, 11000
+; the bank's 24 kHz images (8 poles at 10.5 kHz; the bank itself stops there), the level (alt Blend), a soft limit
+aL butlp aL, 10500
+aL butlp aL, 10500
+aL butlp aL, 10500
+aL butlp aL, 10500
+aR butlp aR, 10500
+aR butlp aR, 10500
+aR butlp aR, 10500
+aR butlp aR, 10500
 klv = gkLvl * 1.6
 outs tanh(aL * klv), tanh(aR * klv)
 kgoto done
