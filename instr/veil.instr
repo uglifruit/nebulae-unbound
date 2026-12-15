@@ -25,9 +25,10 @@ blend_alt,0.5
 pitch_alt,0
 nebconfigend
 
-; veil.instr - a drone voice and FX: six algorithms with the same four timbre knobs, slow motion, a diffuse space
-; with shimmer (in the spirit of a multi-algorithm drone voice). NebulaePD. Designed with the owner 2026-11-15
-; (6 algorithms, Speed drifts + Reset randomises, Source processes the input, Overlap space + Record shimmer);
+; veil.instr - a drone voice and FX: fourteen algorithms in two banks with the same four timbre knobs, slow
+; motion, a diffuse space with shimmer (in the spirit of a multi-algorithm drone voice). NebulaePD. Designed with
+; the owner 2026-11-15 (6 algorithms, Speed drifts + Reset randomises, Source processes the input, Overlap space +
+; Record shimmer); bank 2 added 2026-12-15 (the owner's picks from the drone voice's new algorithms, plus metal);
 ; the rest is in docs/VEIL.md. MIT.
 ;
 ; Pitch    the note, 1V/oct (click = C2)
@@ -44,13 +45,18 @@ nebconfigend
 ; Source   process the input instead of the oscillators: the same overtones, formant, spread and cross-mod, then
 ;          the space (latching, LED on)
 ; Record   shimmer: an octave-up feedback in the space (latching, LED on)
-; File     algorithm: 1 swarm (morphing wavetables) -> 2 choir (vowel formants) -> 3 overtone stack ->
-;          4 FM pair -> 5 ring (two groups and their product) -> 6 resonant noise
+; File     algorithm. A tap = the next algorithm in this bank; held 1 s = the other bank (each bank remembers
+;          where it was left). Bank 1: 1 swarm (morphing wavetables) -> 2 choir (vowel formants) ->
+;          3 overtone stack -> 4 FM pair -> 5 ring (two groups and their product) -> 6 resonant noise.
+;          Bank 2: 1 chord (diatonic chords) -> 2 partials (in/harmonic) -> 3 phase scan (a 0 Hz carrier) ->
+;          4 drive (a driven sine through notches) -> 5 comb swarm -> 6 grains (a pitch-shifting grain delay) ->
+;          7 dispersor (coupled sines through allpasses) -> 8 metal (a frequency-shifted feedback delay)
 ; alt (hold Source): Start = stereo width, Size = motion depth, Density = randomise range, Window = space size,
 ;   Overlap = shimmer amount, Blend = output level (+-12 dB), Speed = input gain (Nebulae's own)
 ;
-; Instruments: 10 control (algorithm, motion), 21 .. 26 the algorithms (only the current one runs; a switch
-; fades the old one out), 28 the input chain (Source), 30 the space, shimmer and out.
+; Instruments: 10 control (algorithm, motion), 21 .. 26 bank 1's algorithms, 41 .. 48 bank 2's (only the
+; current one runs; a switch fades the old one out), 28 the input chain (Source), 30 the space, shimmer and out.
+; gkAlg: 0 .. 5 = bank 1, 6 .. 13 = bank 2.
 
 giSin ftgen 0, 0, 4096, 10, 1
 ; the waves, band-limited to 48 harmonics (GEN30 from raw shapes): enough top for the formant to find at C2
@@ -65,6 +71,19 @@ giWaves ftgen 0, 0, 8, -2, giSin, giTri, giSaw, giSqr, giBel, giBel, giBel, giBe
 giMorph ftgen 0, 0, 4096, 10, 1
 ; vowel formants (a e i o u): F1 F2 F3, levels
 giVow ftgen 0, 0, 32, -2, 800, 1150, 2900, 400, 1600, 2700, 270, 2300, 3000, 450, 800, 2830, 325, 700, 2530, 325, 700, 2530
+; bank 2: each algorithm morphs its own table (two can run at once while one fades out)
+giMorC ftgen 0, 0, 4096, 10, 1
+giMorP ftgen 0, 0, 4096, 10, 1
+giMorG ftgen 0, 0, 4096, 10, 1
+giMorM ftgen 0, 0, 4096, 10, 1
+; chord: the major scale in semitones over three octaves (degree d's chord = steps d, d+2, d+4, d+6)
+giMaj ftgen 0, 0, 32, -2, 0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26, 28, 29, 31, 33, 35
+; partials: each partial's fixed offset when pushed inharmonic (the fundamental stays)
+giOff ftgen 0, 0, 16, -2, 0, 0.31, 0.42, -0.18, 0.47, -0.27, 0.39, -0.12, 0.44, -0.36, 0.22, -0.48, 0.33
+; phase scan: the second modulator's interval, held on just ratios (1, 5/4, 4/3, 3/2, 5/3, 2) with glides between
+giRat ftgen 0, 0, 1024, -7, 1, 134, 1, 44, 1.25, 134, 1.25, 44, 1.3333, 134, 1.3333, 44, 1.5, 134, 1.5, 44, 1.6667, 134, 1.6667, 44, 2, 134, 2
+; dispersor: the sine cluster's ratio sets (harmonic, fifths, octaves, bell, square roots), the last repeated
+giClu ftgen 0, 0, 32, -2, 1, 2, 3, 4, 1, 1.5, 2, 3, 0.5, 1, 2, 4, 1, 2.76, 5.4, 8.93, 1, 1.414, 2.236, 3.162, 1, 1.414, 2.236, 3.162
 gkAlg init 0
 gkT init 0.35
 gkF init 0.45
@@ -122,12 +141,41 @@ endin
 
 instr 10
 ; ---- the algorithm (File), the motion (Speed), randomise (Reset), hold (Freeze)
-kfl trigger gkfilestate, 0.5, 0
-if kfl == 1 then
-    gkAlg = (gkAlg + 1) % 6
-    kn active 21 + gkAlg
+; File: a tap (on release) = the next algorithm in this bank; held 1 s = the other bank, where it was left
+kt timeinsts
+kfs = (gkfilestate > 0.5 ? 1 : 0)
+kfp init 0
+kdown init 0
+kfired init 0
+kbank init 0
+kpos1 init 0
+kpos2 init 0
+knew = -1
+if kfs == 1 && kfp == 0 then
+    kdown = kt
+    kfired = 0
+endif
+if kfs == 1 && kfired == 0 && kt - kdown >= 1 then
+    kfired = 1
+    kbank = 1 - kbank
+    knew = (kbank == 0 ? kpos1 : 6 + kpos2)
+endif
+if kfs == 0 && kfp == 1 && kfired == 0 then
+    if kbank == 0 then
+        kpos1 = (kpos1 + 1) % 6
+        knew = kpos1
+    else
+        kpos2 = (kpos2 + 1) % 8
+        knew = 6 + kpos2
+    endif
+endif
+kfp = kfs
+if knew >= 0 then
+    gkAlg = knew
+    kins = (knew < 6 ? 21 + knew : 35 + knew)
+    kn active kins
     if kn == 0 then
-        event "i", 21 + gkAlg, 0, -1
+        event "i", kins, 0, -1
     endif
 endif
 kfz = (gkfreeze > 0.5 ? 1 : 0)
@@ -398,6 +446,369 @@ aL = aM + (aL - aM) * kw
 aR = aM + (aR - aM) * kw
 gaVL = gaVL + aL * kg
 gaVR = gaVR + aR * kg
+endin
+
+; ======== bank 2 (added 2026-12-15): our own versions of the owner's picks from the drone voice's second bank,
+; plus metal. The same four knobs: Start = overtones, Size = formant, Density = spread, Window = cross-mod; where an
+; algorithm reads a knob differently, its comment (and the guide) says so.
+
+instr 41
+; ---- bank 2, 1 chord: four voices on the chords of the note's major key. Overtones = which chord (I ii iii IV
+; V vi vii, each held across most of its zone and crossfaded at the edges; V .. vii sit an octave down, so every
+; chord stays near the note), Formant = the common formant, Spread = detune and the voices fanned out in stereo,
+; Cross-mod = the wave shape (sine > triangle > saw > square)
+kg AlgGain 6
+$ALGEND(6)
+ftmorf gkX * 3, giWaves, giMorC
+kf0 = gkF0
+kd = gkT * 6.999
+ka = int(kd)
+kfr = kd - ka
+kb = (ka < 6 ? ka + 1 : 6)
+kx = (kfr > 0.7 ? (kfr - 0.7) / 0.3 : 0)
+kx = kx * kx * (3 - 2 * kx)
+koa = (ka >= 4 ? 12 : 0)
+kob = (kb >= 4 ? 12 : 0)
+kdt = gkS * 0.25                                ; semitones
+#define CV(J'P) #
+kna$J. table ka + $J. * 2, giMaj
+knb$J. table kb + $J. * 2, giMaj
+aa$J. oscili 0.15 * (1 - kx), kf0 * pow(2, (kna$J. - koa + ($P.) * kdt) / 12), giMorC
+ab$J. oscili 0.15 * kx, kf0 * pow(2, (knb$J. - kob + ($P.) * kdt) / 12), giMorC
+a$J. = aa$J. + ab$J.
+#
+$CV(0'-1)
+$CV(1'0.33)
+$CV(2'-0.33)
+$CV(3'1)
+ksp = gkS * 0.8
+aL = a0 * (1 + ksp) + a1 * (1 + ksp * 0.33) + a2 * (1 - ksp * 0.33) + a3 * (1 - ksp)
+aR = a0 * (1 - ksp) + a1 * (1 - ksp * 0.33) + a2 * (1 + ksp * 0.33) + a3 * (1 + ksp)
+kw = gkloopstart_alt
+aM = (aL + aR) * 0.5
+aL = aM + (aL - aM) * kw
+aR = aM + (aR - aM) * kw
+aL Formant aL, gkF
+aR Formant aR, gkF
+gaVL = gaVL + aL * kg * 1.9
+gaVR = gaVR + aR * kg * 1.9
+endin
+
+instr 42
+; ---- bank 2, 2 partials: twelve sine partials. Overtones = which cluster of partials is loudest (a bump from
+; the 1st to the 12th), Formant = the common formant, Spread = the partials' spacing: inharmonic (each pushed off
+; by its own amount, and stretched) <- harmonic at noon -> the even ones fade (odd only, hollow), Cross-mod = each
+; partial phase-modulates the next. Reset also re-rolls each partial's own level
+kg AlgGain 7
+$ALGEND(7)
+kf0 = gkF0
+kh = 1 + gkT * 11
+kinh = (gkS < 0.5 ? (0.5 - gkS) * 2 : 0)
+kodd = (gkS > 0.5 ? (gkS - 0.5) * 2 : 0)
+kpm = gkX * gkX * 0.6
+kstr = 1 + kinh * 0.15
+krs trigger gkreset, 0.5, 0
+aprev init 0
+#define PT(N'E) #
+kv$N. init 1
+if krs == 1 then
+    kv$N. random 0.3, 1
+endif
+kvg$N. portk kv$N., 0.4
+ko$N. table $N. - 1, giOff
+kfp$N. = kf0 * (pow($N., kstr) + kinh * ko$N. * 0.8)
+kc$N. = exp(-(($N. - kh) * ($N. - kh)) / 5) * (1 - $E. * kodd) * kvg$N. * (kfp$N. < 16000 ? 1 : 0)
+ap$N. phasor kfp$N.
+a$N. tablei ap$N. + aprev * kpm, giSin, 1, 0, 1
+aprev = a$N.
+#
+$PT(1'0)
+$PT(2'1)
+$PT(3'0)
+$PT(4'1)
+$PT(5'0)
+$PT(6'1)
+$PT(7'0)
+$PT(8'1)
+$PT(9'0)
+$PT(10'1)
+$PT(11'0)
+$PT(12'1)
+ksum = kc1 + kc2 + kc3 + kc4 + kc5 + kc6 + kc7 + kc8 + kc9 + kc10 + kc11 + kc12
+kn = 0.45 / max(ksum, 0.4)
+aO = a1 * kc1 + a3 * kc3 + a5 * kc5 + a7 * kc7 + a9 * kc9 + a11 * kc11
+aE = a2 * kc2 + a4 * kc4 + a6 * kc6 + a8 * kc8 + a10 * kc10 + a12 * kc12
+aL = (aO + aE * 0.6) * kn
+aR = (aO * 0.6 + aE) * kn
+kw = gkloopstart_alt
+aM = (aL + aR) * 0.5
+aL = aM + (aL - aM) * kw
+aR = aM + (aR - aM) * kw
+aL Formant aL, gkF
+aR Formant aR, gkF
+gaVL = gaVL + aL * kg * 1.0
+gaVR = gaVR + aR * kg * 1.0
+endin
+
+instr 43
+; ---- bank 2, 3 phase scan: a wavetable carrier at 0 Hz, read only by its phase, which two sines on the note
+; push back and forth. Overtones = the carrier's wave (sine > triangle > saw > square > bell), Formant = the common
+; formant, Spread = the second modulator's interval (unison, 5/4, 4/3, 3/2, 5/3, octave, held on each), Cross-mod =
+; the modulation depth (a near-sine, then folding timbres). The second modulator is a quarter cycle apart on the two
+; sides (not opposite: that cancelled its sidebands in mono)
+kg AlgGain 8
+$ALGEND(8)
+ftmorf gkT * 4, giWaves, giMorP
+kf0 = gkF0
+krt table gkS, giRat, 1
+kdp = 0.03 + gkX * gkX * 1.2                    ; the depth, in cycles of the carrier
+knm = 1 / min(6.283 * kdp, 1)                  ; (at a small depth the output is small: brought up)
+am1 oscili kdp, kf0, giSin
+am2 oscili kdp * 0.5, kf0 * krt, giSin
+am3 oscili kdp * 0.5, kf0 * krt, giSin, 0.25
+aL tablei 0.5 + am1 + am2, giMorP, 1, 0, 1
+aR tablei 0.5 + am1 + am3, giMorP, 1, 0, 1
+aL = aL * knm
+aR = aR * knm
+kw = gkloopstart_alt
+aM = (aL + aR) * 0.5
+aL = aM + (aL - aM) * kw
+aR = aM + (aR - aM) * kw
+aL Formant aL, gkF
+aR Formant aR, gkF
+gaVL = gaVL + aL * kg * 0.8
+gaVR = gaVR + aR * kg * 0.8
+endin
+
+instr 44
+; ---- bank 2, 4 drive: a sine and its twin, overdriven, then a stack of four notches. Overtones = where the
+; notches sit (from 2x the note up 4.5 octaves: they carve through the drive's harmonics), Formant = the common
+; formant, Spread = the twin's detune (up on one side, down on the other: beating, rough), Cross-mod = the drive
+; (clean -> clipped, the twin phase-modulating the sine), and past three quarters a half-wave rectifier comes in
+kg AlgGain 9
+$ALGEND(9)
+kf0 = gkF0
+kdrv = 1 + gkX * gkX * 24
+kpm = gkX * 0.15
+krc = (gkX > 0.75 ? (gkX - 0.75) * 4 : 0)
+atL oscili 0.6, kf0 * pow(2, gkS * 50 / 1200), giSin
+atR oscili 0.6, kf0 * pow(2, -gkS * 50 / 1200), giSin
+ap phasor kf0
+asL tablei ap + atL * kpm, giSin, 1, 0, 1
+asR tablei ap + atR * kpm, giSin, 1, 0, 1
+aL = tanh((asL + atL) * kdrv) / sqrt(min(kdrv, 4))
+aR = tanh((asR + atR) * kdrv) / sqrt(min(kdrv, 4))
+aL = aL * (1 - krc) + ((aL + abs(aL)) - 0.5) * krc
+aR = aR * (1 - krc) + ((aR + abs(aR)) - 0.5) * krc
+kn1 = min(kf0 * pow(2, 1 + gkT * 4.5), 15000)
+kn2 = min(kn1 * 1.5, 15000)
+kn3 = min(kn1 * 2.25, 15000)
+kn4 = min(kn1 * 3.375, 15000)
+#define NT(C) #
+a$C. butbr a$C., kn1, kn1 * 0.2
+a$C. butbr a$C., kn2, kn2 * 0.2
+a$C. butbr a$C., kn3, kn3 * 0.2
+a$C. butbr a$C., kn4, kn4 * 0.2
+#
+$NT(L)
+$NT(R)
+kw = gkloopstart_alt
+aM = (aL + aR) * 0.5
+aL = aM + (aL - aM) * kw
+aR = aM + (aR - aM) * kw
+aL Formant aL, gkF
+aR Formant aR, gkF
+gaVL = gaVL + aL * kg * 0.85
+gaVR = gaVR + aR * kg * 0.85
+endin
+
+instr 45
+; ---- bank 2, 5 comb swarm: no oscillators. Noise through a filterbank cluster rings six combs tuned to the
+; note's first six harmonics. Overtones = where the filterbank sits (2x the note up 5 octaves: which combs ring),
+; Formant = the common formant, Spread = the combs detuned from harmonic (to +-40 cents), Cross-mod = the combs'
+; feedback (noisy resonance -> ringing, saturated drone)
+kg AlgGain 10
+$ALGEND(10)
+kf0 = gkF0
+an noise 0.5, 0
+kc1 = min(kf0 * pow(2, 1 + gkT * 5), 12000)
+kc2 = min(kc1 * 1.5, 14000)
+kc3 = min(kc1 * 2.25, 15000)
+ab1 reson an, kc1, kc1 * 0.25, 2
+ab2 reson an, kc2, kc2 * 0.25, 2
+ab3 reson an, kc3, kc3 * 0.25, 2
+kfb = 0.55 + 0.44 * sqrt(gkX)
+aex = (ab1 + ab2 * 0.7 + ab3 * 0.5) * (1 - kfb) * 3
+; wguide1 adds a sample to its loop (docs/INSTR.md): ask for the frequency that leaves the loop one period long
+#define CB(N'D) #
+kcf$N. = min(kf0 * $N. * pow(2, $D. * gkS * 40 / 1200), 6000)
+ac$N. wguide1 aex, 1 / (1 / kcf$N. - 1 / sr), 10000, kfb
+#
+$CB(1'0)
+$CB(2'0.7)
+$CB(3'-0.6)
+$CB(4'1)
+$CB(5'-1)
+$CB(6'0.4)
+aL = ac1 + ac3 + ac5 + (ac2 + ac4 + ac6) * 0.5
+aR = ac2 + ac4 + ac6 + (ac1 + ac3 + ac5) * 0.5
+aL = tanh(aL * 1.5) / 1.5
+aR = tanh(aR * 1.5) / 1.5
+kw = gkloopstart_alt
+aM = (aL + aR) * 0.5
+aL = aM + (aL - aM) * kw
+aR = aM + (aR - aM) * kw
+aL Formant aL, gkF
+aR Formant aR, gkF
+gaVL = gaVL + aL * kg * 0.2
+gaVR = gaVR + aR * kg * 0.2
+endin
+
+instr 46
+; ---- bank 2, 6 grains: four voices on a morphing wavetable through a pitch-shifting grain delay (a fifth up on
+; one side, an octave up on the other, each fed into the other, so the shifts climb as they repeat). Overtones =
+; the wave (sine > triangle > saw > square > bell), Formant = the common formant, Spread = the voices' detune,
+; Cross-mod = the grain delay (dry -> a dense climbing cloud: its level, feedback and the grains' jitter)
+kg AlgGain 11
+$ALGEND(11)
+ftmorf gkT * 4, giWaves, giMorG
+kf0 = gkF0
+kspr = gkS * 30
+a1 oscili 0.18, kf0 * pow(2, -kspr / 1200), giMorG
+a2 oscili 0.18, kf0 * pow(2, kspr / 1200), giMorG
+a3 oscili 0.12, kf0 * 2 * pow(2, -kspr * 0.5 / 1200), giMorG
+a4 oscili 0.12, kf0 * 0.5 * pow(2, kspr * 0.5 / 1200), giMorG
+aiL = a1 + a3 + a4 * 0.6
+aiR = a2 + a4 + a3 * 0.6
+kgx = gkX
+kfb = 0.7 * kgx
+kjL randi 0.0015 * kgx, 1.3                   ; (the jitter's slope bends the pitch: kept within ~0.4 %)
+kjR randi 0.0015 * kgx, 1.1
+; the grain: a whole number of groups of four periods of the note (about 100 ms, at most 0.6 s). A Doppler
+; shifter's crossfaded windows put its output on a grid of twice the window rate: an 80 ms grain moved C2's fifth
+; to 102.9 Hz instead of 98.1. Pitch-synchronous, every shifted harmonic lands exactly
+kwin = min(4 * max(1, int(kf0 * 0.025 + 0.5)) / kf0, 0.6)
+agL init 0
+agR init 0
+; a grain stream: two crossfaded taps sweeping (a Doppler shifter at ratio R) behind a delay of B seconds; every
+; tap is longer than a block (docs/INSTR.md), and the line is fed by the input and the other side's stream
+#define GS(C'R'B'O) #
+ap$C. phasor (1 - $R.) / kwin
+aq$C. wrap ap$C. + 0.5, 0, 1
+abf$C. delayr 1
+ad$C.1 deltapi $B. + ap$C. * kwin + kj$C.
+ad$C.2 deltapi $B. + aq$C. * kwin + kj$C.
+ag$C. = ad$C.1 * sin(ap$C. * 3.14159) + ad$C.2 * sin(aq$C. * 3.14159)
+afb$C. tone ag$O., 5000
+delayw ai$C. + tanh(afb$C. * kfb)
+#
+$GS(L'1.5'0.15'R)
+$GS(R'2'0.21'L)
+aL = aiL * (1 - 0.5 * kgx) + agL * kgx * 0.9
+aR = aiR * (1 - 0.5 * kgx) + agR * kgx * 0.9
+kw = gkloopstart_alt
+aM = (aL + aR) * 0.5
+aL = aM + (aL - aM) * kw
+aR = aM + (aR - aM) * kw
+aL Formant aL, gkF
+aR Formant aR, gkF
+gaVL = gaVL + aL * kg * 2.8
+gaVR = gaVR + aR * kg * 2.8
+endin
+
+instr 47
+; ---- bank 2, 7 dispersor: four sines coupled in a ring (each phase-modulates the next; at the top, chaotic
+; frequency modulation too) through a chain of allpasses mixed with the dry sound: smeared, chirping notches.
+; Overtones = the sines' ratios (harmonic > fifths > octaves > bell > square roots), Formant = the dispersor's
+; frequency (100 Hz .. 6.4 kHz, in place of the common formant), Spread = the two sides' dispersors pulled apart,
+; Cross-mod = the coupling
+kg AlgGain 12
+$ALGEND(12)
+kf0 = gkF0
+kcs = gkT * 3.999
+kci = int(kcs)
+kcf = kcs - kci
+kpm = gkX * gkX * 0.5
+kxf = (gkX > 0.6 ? (gkX - 0.6) * 2 : 0)
+aprev init 0
+#define DS(N) #
+kra$N. table kci * 4 + $N. - 1, giClu
+krb$N. table kci * 4 + $N. + 3, giClu
+kr$N. = kra$N. + (krb$N. - kra$N.) * kcf
+ap$N. phasor kf0 * kr$N. * exp(aprev * kxf)
+a$N. tablei ap$N. + aprev * kpm, giSin, 1, 0, 1
+aprev = a$N.
+#
+$DS(1)
+$DS(2)
+$DS(3)
+$DS(4)
+ad = (a1 + a2 * 0.7 + a3 * 0.5 + a4 * 0.35) * 0.3
+kdf = 100 * pow(2, gkF * 6)
+kdL = min(kdf * pow(2, -gkS), 9000)
+kdR = min(kdf * pow(2, gkS), 9000)
+apL phaser1 ad, kdL, 16, 0.6
+apR phaser1 ad, kdR, 16, 0.6
+aL = ad + apL
+aR = ad + apR
+kw = gkloopstart_alt
+aM = (aL + aR) * 0.5
+aL = aM + (aL - aM) * kw
+aR = aM + (aR - aM) * kw
+gaVL = gaVL + aL * kg * 0.28
+gaVR = gaVR + aR * kg * 0.28
+endin
+
+instr 48
+; ---- bank 2, 8 metal: four voices on a morphing wavetable into a short multi-tap delay whose feedback runs
+; through a frequency shifter: metallic, spiralling repeats. Overtones = the wave (sine > triangle > saw > square >
+; bell), Formant = the common formant, Spread = the shift (0 = plain pitched echoes; up to 40 Hz, up on one side and
+; down on the other: the repeats spiral apart, slow beating at first, then clangorous), Cross-mod = the feedback (dry -> a dense metallic ring)
+kg AlgGain 13
+$ALGEND(13)
+ftmorf gkT * 4, giWaves, giMorM
+kf0 = gkF0
+a1 oscili 0.18, kf0 * pow(2, -6 / 1200), giMorM
+a2 oscili 0.18, kf0 * pow(2, 6 / 1200), giMorM
+a3 oscili 0.1, kf0 * 2, giMorM
+a4 oscili 0.12, kf0 * 0.5, giMorM
+aiL = a1 + a3 + a4
+aiR = a2 + a3 + a4
+ksh = gkS * gkS * 40
+kfb = 0.85 * gkX
+asL init 0
+asR init 0
+acs oscili 1, ksh, giSin, 0.25
+asn oscili 1, ksh, giSin
+; each side's line, fed by its input and the other side's shifted repeats (taps 23-41 ms: longer than a block)
+abL delayr 0.1
+at1 deltapi 0.0231
+at2 deltapi 0.0377
+delayw aiL + asR * kfb
+abR delayr 0.1
+at3 deltapi 0.0297
+at4 deltapi 0.0411
+delayw aiR + asL * kfb
+arL = (at1 + at2 * 0.7) * 0.6
+arR = (at3 + at4 * 0.7) * 0.6
+ahr, ahi hilbert arL
+asL = ahr * acs - ahi * asn                     ; shifted up
+ahr2, ahi2 hilbert arR
+asR = ahr2 * acs + ahi2 * asn                   ; shifted down
+asL tone asL, 7000
+asR tone asR, 7000
+asL = tanh(asL)
+asR = tanh(asR)
+aL = aiL * (1 - 0.4 * gkX) + asL * gkX * 1.2  ; (the repeats heard through the shifter: even the first is shifted)
+aR = aiR * (1 - 0.4 * gkX) + asR * gkX * 1.2
+kw = gkloopstart_alt
+aM = (aL + aR) * 0.5
+aL = aM + (aL - aM) * kw
+aR = aM + (aR - aM) * kw
+aL Formant aL, gkF
+aR Formant aR, gkF
+gaVL = gaVL + aL * kg * 2.8
+gaVR = gaVR + aR * kg * 2.8
 endin
 
 instr 28

@@ -217,6 +217,14 @@ file brings the status up to date and gives you the build queue.
     polling: see docs/MIMIC.md); an instrument can't light LEDs (only Qu-Bit's looper gets the end-of-loop on Reset);
     "a clock" must mean steady pulses or two hand presses lock it; a new take / an undo must take effect on the next
     block. contour's Neo-Riemannian step had loops inside an if/else: rewritten with labels, re-tested (6.18 + 6.09).
+- **2026-12-15: veil bank 2** (Csound, `instr/veil.instr`, docs/VEIL.md "Bank 2"): the owner asked for more
+  algorithms now that the Vhikk X has a second bank (firmware 0006). They picked seven of its nine (chord scan,
+  in/harmonic partials, 0 Hz carrier, drive + notches, comb swarm, grains, dispersor) and two banks on File (a tap
+  = next in the bank, held 1 s = the other bank, each bank keeps its place). "Any good ideas are worth adding":
+  metal (a frequency-shifted feedback delay) is ours. Bank 1 unchanged. Tests `tools/veil_sim.py` 33/33 + m609 +
+  m609b; CPU 0.59x. Same stick file (`015_veil`); awaiting hardware.
+  - Found on the way: a Doppler shifter's output sits on a grid of twice its window rate (grains made
+    pitch-synchronous); opposite modulation on L and R cancels in mono (both in docs/INSTR.md).
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
   table for now.**

@@ -341,22 +341,33 @@ def parse(text):
     seen_h1 = False
     about_open = False
     heading = ""
+    section = ""        # the last level-1/2 heading (a level-3 heading stays inside it)
+    values_from = None
     for b in bl:
         if about_open and b[0] == "ul":       # "...share the same four timbre knobs:" + its bullets
             data["about"] += " " + "; ".join(plain(t).rstrip(";.,") for _, t in b[1]) + "."
         about_open = False
         if b[0] == "table":
-            # a numbered table under "... (File)" lists the states File steps through: file.values
-            m = re.search(r"\((\w+)\)$", heading)
+            # a numbered table under "... (File)" lists the states File steps through: file.values. Several
+            # numbered tables under one "(File)" section's subheadings (veil's "### Bank 1", "### Bank 2") are
+            # joined in order: the states File reaches, first bank first
+            m = re.search(r"\((\w+)\)$", heading) or re.search(r"\((\w+)\)$", section)
             if m and NAMES.get(m.group(1).lower()) and b[2] and all(r and r[0].strip().isdigit() for r in b[2]):
                 names = [short(re.split(r":", plain(r[1]))[0], []) for r in b[2] if len(r) > 1]
-                data["extra"].setdefault(("main", NAMES[m.group(1).lower()], "values"), ", ".join(names))
+                key = ("main", NAMES[m.group(1).lower()], "values")
+                if key not in data["extra"]:
+                    data["extra"][key] = ", ".join(names)
+                    values_from = section
+                elif values_from == section and not re.search(r"\((\w+)\)$", heading):
+                    data["extra"][key] += ", " + ", ".join(names)
         if b[0] == "h":
             if b[1] == 1 and not seen_h1:
                 data["title"] = plain(b[2])
                 seen_h1 = True
             alt_ctx = is_alt_heading(b[2])
             heading = plain(b[2])
+            if b[1] <= 2:
+                section = heading
         elif b[0] == "p" and re.match(r"^\*\*[^*]+:?\*\*:?$", b[1].strip()):
             alt_ctx = is_alt_heading(b[1])               # a bold line as a heading: "**Alt layer (hold Source):**"
             heading = plain(b[1])

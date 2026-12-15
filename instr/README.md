@@ -17,7 +17,7 @@ recipes: [`docs/INSTR.md`](../docs/INSTR.md).
 | `radiate.instr` | A stereo filter of four resonant peaks (after the Make Noise QPAS) | [17e_radiate](../docs/manual/17e_radiate.md) | [RADIATE](../docs/RADIATE.md) | `tools/radiate_sim.py` |
 | `gurdy.instr` | A hurdy-gurdy | [17f_gurdy](../docs/manual/17f_gurdy.md) | [GURDY](../docs/GURDY.md) | `tools/gurdy_sim.py` |
 | `plates.instr` | An eight-voice touch drone (after the SOMA Lyra-8) | [17g_plates](../docs/manual/17g_plates.md) | [PLATES](../docs/PLATES.md) | `tools/plates_sim.py` |
-| `veil.instr` | A drone voice with six algorithms (after the Forge TME Vhikk X) | [17h_veil](../docs/manual/17h_veil.md) | [VEIL](../docs/VEIL.md) | `tools/veil_sim.py` |
+| `veil.instr` | A drone voice with fourteen algorithms in two banks (after the Forge TME Vhikk X) | [17h_veil](../docs/manual/17h_veil.md) | [VEIL](../docs/VEIL.md) | `tools/veil_sim.py` |
 | `register.instr` | Shift-register noise (after the Hikari Monos) | [17i_register](../docs/manual/17i_register.md) | [REGISTER](../docs/REGISTER.md) | `tools/register_sim.py` |
 | `hex.instr` | Tones into a time/filter core (after the Make Noise Strega) | [17ia_hex](../docs/manual/17ia_hex.md) | [HEX_CAULDRON](../docs/HEX_CAULDRON.md) | `tools/hex_sim.py` |
 | `cauldron.instr` | Your input into the same core (after the Make Noise Bruxa) | [17ib_cauldron](../docs/manual/17ib_cauldron.md) | [HEX_CAULDRON](../docs/HEX_CAULDRON.md) | `tools/cauldron_sim.py` |

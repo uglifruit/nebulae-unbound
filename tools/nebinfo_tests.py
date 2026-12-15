@@ -76,7 +76,8 @@ class TestContent(unittest.TestCase):
         self.assertEqual(m["alt"]["start"][0], "Stereo width")
         self.assertEqual(m["extra_alt"]["blend.default"], "0 dB")
         self.assertEqual(m["extra_main"]["freeze.led"], "on = held")
-        self.assertEqual(m["extra_main"]["file.values"], "Swarm, Choir, Overtone stack, FM pair, Ring, Resonant noise")
+        self.assertEqual(m["extra_main"]["file.values"], "Swarm, Choir, Overtone stack, FM pair, Ring, Resonant noise, "
+                         "Chord, Partials, Phase scan, Drive, Comb swarm, Grains, Dispersor, Metal")   # two banks
         self.assertTrue(m["about"].endswith("Window = cross-mod."), m["about"])
         self.assertNotIn(";;", m["about"])
         self.assertTrue(load("tangle")["extra_main"]["file.values"].startswith("Classic, Stereo"))

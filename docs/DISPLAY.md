@@ -228,7 +228,7 @@ corrects one point it missed (§2.2).
 - **Built:** 59 instruments, two files each, generated from the guides by `python tools/nebinfo.py`. The format,
   the lookup and the commands are in [`display/README.md`](../display/README.md).
   - `<key>.map.txt`: a label and a description for every knob and button, main and alt, plus `.default`, `.led`
-    and `.values` (File's states, e.g. veil's six algorithms).
+    and `.values` (File's states, e.g. an instrument's algorithms).
   - `<key>.help.txt`: the guide as plain text.
 - **Format:** plain `name = value` text, so the owner can edit it, it's tolerant of mistakes, and the standard
   library reads it (no JSON). Reader: `display/infofiles.py`, Python 2/3.

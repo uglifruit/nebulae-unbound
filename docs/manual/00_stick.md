@@ -69,7 +69,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **radiate** | Csound | A stereo filter of four resonant peaks (after the Make Noise QPAS) |
 | **gurdy** | Csound | A hurdy-gurdy (after the medieval instrument) |
 | **plates** | Csound | An eight-voice drone you touch into life (after the SOMA Lyra-8) |
-| **veil** | Csound | A drone voice with six algorithms (after the Forge TME Vhikk X) |
+| **veil** | Csound | A drone voice with fourteen algorithms in two banks (after the Forge TME Vhikk X) |
 | **register** | Csound | Shift-register noise (after the Hikari Monos) |
 | **hex** | Csound | A tonic spilled into a time/filter experiment (after the Make Noise Strega) |
 | **cauldron** | Csound | Your sound poured into a time/filter experiment (after the Make Noise Bruxa) |

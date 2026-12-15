@@ -57,7 +57,7 @@ with incoming audio". They picked the first four.
 | ★ | **radiate**: **built 2026-11-15** (`instr/radiate.instr`, docs/RADIATE.md; the owner's own idea, after QPAS) | A stereo filter of four resonant peaks: Radiate, shapes, smile, self-oscillation, pings, FM from the right input | Csound / M |
 | ★ | **gurdy**: **built 2026-11-15** (`instr/gurdy.instr`, docs/GURDY.md; the owner's idea) | A hurdy-gurdy: bowed drones, crank on Speed, melody on Start, the buzzing dog | Csound / M |
 | ★ | **plates**: **built 2026-11-15** (`instr/plates.instr`, docs/PLATES.md; after the Lyra-8) | Eight voices in pairs, touched in on buttons/gates, neighbour FM, hyper LFO, delay, distortion | Csound / M |
-| ★ | **veil**: **built 2026-11-15** (`instr/veil.instr`, docs/VEIL.md; after the Vhikk X) | Six drone algorithms on the same overtone/formant/spread/cross-mod knobs, drift, randomise, space, shimmer | Csound / M-L |
+| ★ | **veil**: **built 2026-11-15** (`instr/veil.instr`, docs/VEIL.md; after the Vhikk X) | Fourteen drone algorithms in two banks (bank 2 added 2026-12-15 from the Vhikk X's second bank) on the same overtone/formant/spread/cross-mod knobs, drift, randomise, space, shimmer | Csound / M-L |
 | ★ | **register**: **built 2026-11-15** (`instr/register.instr`, docs/REGISTER.md; after the Hikari Monos) | Shift-register noise clocked by Pitch, locked loops, dividers, a Korg 35 filter the register can step | Csound / M |
 | ★ | **hex**: **built 2026-11-15** (`instr/hex.instr`; after the Make Noise Strega) | Tones poured into a clocked time/filter experiment, agitated | Csound / M |
 | ★ | **cauldron**: **built 2026-11-15** (`instr/cauldron.instr`; after the Make Noise Bruxa) | The same experiment as an input effect, Time on 1V/oct, self-patches | Csound / M |

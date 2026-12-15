@@ -149,6 +149,15 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
   - Pitch tests of restruck notes: a long spectrum of notes struck with unrelated phases is a comb of lines at the
     restrike rate, and its peak can sit 10 cents off: measure each strike on its own (`contour_sim.py voices`). An
     evolving cycle (contour's oscillator) needs an autocorrelation period, not a spectral peak.
+  - **A Doppler pitch shifter (two crossfaded `deltapi` taps sweeping across a window) puts its output on a grid
+    of twice the window rate**, not at ratio x input: it's the input plus multiples of that spacing, weighted
+    round the target. veil's grains had 80 ms windows, so a 12.5 Hz grid: a C2 fifth came out at 102.9 Hz instead
+    of 98.1 (at 100 Hz the target is on the grid, so the first test passed). Make the window a whole number of
+    groups of a few periods of the note (veil: 4m / f0, about 100 ms), and every shifted harmonic lands
+    exactly. A random wobble on the tap position bends the pitch by its slope (12 ms at 3 Hz = 6 %) (2026-12-15).
+  - **Opposite modulation on the two channels cancels in mono**: L = f(c + m), R = f(c − m) flips the sign of
+    every odd-order sideband of m, so they vanish from L + R (and from the tests, which sum the channels). Offset
+    the second channel's modulator in phase instead (veil's phase scan, 2026-12-15).
   - `run_csound609.js`: `CS609_MEM=512` for big tables, `CS609_FILES=a.wav,…` to load audio files; there is no live
     input, and `printks` prints only once in that build.
 

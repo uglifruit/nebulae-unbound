@@ -62,12 +62,12 @@ name = veil
 nickname = VEIL                     the title on screen: display/nicknames.txt (yours), else the name
 engine = Csound                     Csound | Pd | SuperCollider
 bank = user                         factory | user | puredata | supercollider
-title = veil: a drone voice with six algorithms, formants, overtones and motion
+title = veil: a drone voice with fourteen algorithms, formants, overtones and motion
 about = A Csound drone voice and effect. ...
 
 [main]
 start = OVERTONES | Overtones: the timbre scan (see the table)
-file = ALGORITHM | Next algorithm (six go round); the old one fades out
+file = ALGORITHM | A tap: the next algorithm in this bank (bank 1 has six, bank 2 eight); the old one fades out
 file.values = Swarm, Choir, Overtone stack, FM pair, Ring, Resonant noise
 freeze = HOLD | Hold: the motion and the glide stop exactly where they are
 freeze.led = on = held
