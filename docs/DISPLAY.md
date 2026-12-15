@@ -28,9 +28,20 @@ corrects one point it missed (§2.2).
 - **Parts:** `display/` on the stick (program, fonts, help/map files from `tools/nebinfo.py`, `nicknames.txt`,
   `start.sh`); firmware `displaysender.py` (status OSC to 127.0.0.1:3100, starts the display at boot);
   `sc/14_display.scd` restarts it.
+- **Without the stick (firmware uf2_11, built 2026-12-15, awaiting install):**
+  - `stickfolders.TREES` mirrors the stick's `display/` to `/home/alarm/display/` at each load with the stick in
+    (the whole tree, every file type, no `__pycache__`/`.pyc`; only changed files are copied; files gone from the
+    stick are removed; one summary line in `neb_log.txt`).
+  - `displaysender.launch()` runs at every load, stick or not. It uses the stick's `display/` when there is one (as
+    uf2_6-10). Otherwise it uses the card's copy, at most once per boot, since nothing can change without the
+    stick. The card copy's report goes to the stick if one is in, otherwise to `/dev/shm/display_report.txt`.
+  - `start.sh` takes `SRC=` and `OUT=`. `14_display` falls back to the card's copy too.
+  - Before this, the display needed the stick at every power-on: it ran only from a RAM copy, and the launcher was
+    only reached with the stick mounted. Once started, it never read the stick.
 - **Rules kept:** patch-agnostic (no instrument changed, §5.5); lowest priority on its own core (measured 0.3–1.1 %
-  of one core); nothing written to the SD card; the firmware imports the sender guarded, so it can't stop the module;
-  `display = 0` turns it off.
+  of one core); the program writes nothing to the SD card while it runs (uf2_11's mirror of `display/`, 1.5 MB, is
+  written only at a load and only when files changed); the firmware imports the sender guarded, so it can't stop
+  the module; `display = 0` turns it off.
 - **Not done:** a touchscreen (pages could switch by touch), a control-history visualiser, the factory instruments'
   file names on File, the CV-output bridge (§9).
 - The sections below are the feasibility study (2026-12-08) and the build log, kept as written.

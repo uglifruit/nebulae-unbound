@@ -65,7 +65,7 @@ class FileLoader(object):
             lines.extend(csplugins.install_from_usb())
             lines.extend(stickfolders.copy_from_usb())      # uf2_4: radio/ -> /home/alarm/radio
             try:
-                lines.extend(displaysender.launch_from_usb())  # uf2_6: start the companion display (once per boot)
+                lines.extend(displaysender.launch(True))  # uf2_6: start the companion display (once per boot)
             except Exception:
                 pass
             for line in lines:
@@ -81,6 +81,11 @@ class FileLoader(object):
             self.umount()
         else:
             self.launch_bootled(0)
+            try:
+                for line in displaysender.launch(False):    # uf2_11: the card's copy of display/ (once per boot)
+                    print "uf2: " + line
+            except Exception:
+                pass
         if self.led_process is not None:
             # Kill Boot LED
             self.led_process.kill()

@@ -10,6 +10,38 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-15: uf2_11, the companion display without the stick** (the owner asked why the HDMI display needs
+the stick; option B of four). Not installed yet.
+- **What changes for the player:**
+  - Every instrument load with the stick in copies the stick's `display/` folder to the card
+    (`/home/alarm/display/`, 1.5 MB, only the files that changed).
+  - From then on the display starts at power-on with or without the stick, with the same labels, help and
+    nicknames.
+  - With the stick in nothing changes: its `display/` is used first, as before.
+- **Files changed** (compared file by file with uf2_10):
+  - `stickfolders.py`: `TREES` and `mirror_tree`, a whole-folder mirror with subfolders and any file type, but no
+    `__pycache__`, `.pyc`, hidden files or leftover `.part` files; files and empty folders gone from the stick are
+    removed; one summary line ("display/: copied 140 files");
+  - `displaysender.py`: `launch()` uses the stick's copy if there is one, else `launch_from_card()` (at most once
+    per boot; it passes `USB=/dev/shm SRC=/home/alarm/display OUT=<report>`, so a `start.sh` from before uf2_11
+    fails harmlessly in RAM);
+  - `fileloader.py`: `launch(True)` with the stick, `launch(False)` in the no-stick branch, both guarded;
+  - the VERSION line.
+- **Also changed (on the stick, not in the firmware):** `display/start.sh` (honours `SRC=` and `OUT=`, logs the
+  source) and `sc/14_display.scd` (falls back to the card's copy).
+- **Install:** `firmware/dist/v2_1_2_uf2_11/neb_update.zip` to the stick root, together with the new `display/`
+  folder and `14_display.scd`. Unplug every CV/gate cable, power on, wait for the update LEDs and the reboot.
+  `neb_log.txt`: "Firmware updated to: v2_1_2_uf2_11". It includes uf2_9 and uf2_10. Revert: uf2_10's zip (the
+  card's `display/` copy is then simply unused).
+- **Test:**
+  1. Screen on, then power on with the stick in and load anything. `neb_log.txt` gets "uf2: display/: copied N
+     files" once.
+  2. Power off, take the stick out, power on (screen first) and load anything: the display comes up, with labels.
+- **Tests:** 128 logic (10 new: `TestStickFolders` ×3 display, `TestDisplayLaunchCard` ×7), 15 build,
+  `tools/display_launcher_test.sh` 22/22 (6 new: the card copy), `tools/py2check.sh` (Python 2.7.18) 43 files
+  clean, and the new mirror and launcher run under Python 2.7.18 (qemu).
+- `neb_update.zip` sha256 `79e456de1afa8b1ff92241244cfc267d785a7362a9ca8c72ee09863e58915628`.
+
 **Built 2026-12-13: uf2_10, the stick's `words/` folder** (for murmur, Csound 031: its word banks). Not installed
 yet. uf2_9 plus one more entry in `stickfolders.FOLDERS`: the stick's `words/` is mirrored to `/home/alarm/words/`
 exactly as `radio/` is (new or changed audio files copied at an instrument load, files gone from the stick removed,

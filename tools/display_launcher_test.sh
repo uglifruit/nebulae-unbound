@@ -67,6 +67,22 @@ echo "def broken(:" > $T/usb/display/nd_broken.py
 FAKE=$T PATH=$T/bin:$PATH USB=$T/usb D=$T/shm/nebdisplay TV=$T/bin/tvservice WAIT=0 sh "$REPO/display/start.sh" >/dev/null
 check $R PY2_FAILED "compile failure reported"
 
+# 5. uf2_11: the card's copy, no stick (SRC and OUT as displaysender.launch_from_card passes them)
+rm $T/usb/display/nd_broken.py
+mkdir -p $T/card
+cp -r "$REPO/display" $T/card/display
+rm -rf $T/shm/nebdisplay $T/usb
+mkdir -p $T/empty
+FAKE=$T PATH=$T/bin:$PATH USB=$T/empty SRC=$T/card/display OUT=$T/shm/display_report.txt D=$T/shm/nebdisplay     TV=$T/bin/tvservice M=0 WAIT=0 sh "$REPO/display/start.sh"
+code=$?
+[ $code = 0 ] && echo "ok   card copy: exit 0" || { echo "FAIL card copy: exit $code"; fail=1; }
+R=$T/shm/display_report.txt
+check $R "source $T/card/display" "card copy: source reported"
+check $R COPY_OK "card copy: copied to RAM"
+check $R START_OK "card copy: started"
+[ -f $T/shm/nebdisplay/info/veil.map.txt ] && echo "ok   card copy: info files" || { echo "FAIL info"; fail=1; }
+[ -z "$(ls -A $T/empty)" ] && echo "ok   card copy: nothing written where USB points" || { echo "FAIL wrote to USB"; fail=1; }
+
 rm -rf $T
 [ $fail = 0 ] && echo "LAUNCHER TESTS OK" || echo "LAUNCHER TESTS FAILED"
 exit $fail

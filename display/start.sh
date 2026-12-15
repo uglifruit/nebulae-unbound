@@ -1,17 +1,19 @@
 #!/bin/sh
-# Companion display launcher (docs/DISPLAY.md). Run as root by sc/14_display.scd on the module, from a copy in
-# /dev/shm; M=1 means the caller mounted the stick (unmount it at the end).
-#   1. copies the stick's display/ folder to RAM (/dev/shm/nebdisplay): nothing is written to the SD card;
+# Companion display launcher (docs/DISPLAY.md). Run as root by the firmware (uf2_6+, displaysender.py) or by
+# sc/14_display.scd on the module, from a copy in /dev/shm; M=1 means the caller mounted the stick (unmount it at
+# the end).
+#   1. copies the display folder to RAM (/dev/shm/nebdisplay): the stick's display/, or (uf2_11, SRC=) the card's
+#      copy in /home/alarm/display/ when the stick has none; the program itself writes nothing to the SD card;
 #   2. compiles every .py with the module's python2 (the PC can't test Python 2.7);
-#   3. writes a report on the screen, touch and system to display_report.txt on the stick (appended each run,
-#      with the previous run's display log, which includes its CPU use per minute);
+#   3. writes a report on the screen, touch and system to display_report.txt on the stick, or wherever OUT= says
+#      (appended each run, with the previous run's display log, which includes its CPU use per minute);
 #   4. starts nebdisplay as its own systemd unit: lowest priority (Nice=19, CPUSchedulingPolicy=idle) on core 3,
 #      memory capped, restarted if it crashes. It keeps running when you switch instruments, until a power-off.
 # Exit 0 = the display is running.
 USB=${USB:-/mnt/memory}                    # (overridable for tools/display_launcher_test.sh)
-SRC=$USB/display
+SRC=${SRC:-$USB/display}                   # the folder to run (uf2_11: the card's copy without the stick)
 D=${D:-/dev/shm/nebdisplay}
-OUT=$USB/display_report.txt
+OUT=${OUT:-$USB/display_report.txt}
 TV=${TV:-/opt/vc/bin/tvservice}
 ok=0
 {
@@ -22,6 +24,7 @@ if [ -f $D/log.txt ]; then
     tail -n 40 $D/log.txt
 fi
 rm -rf $D.new
+echo "source $SRC"
 if cp -r $SRC $D.new && rm -rf $D && mv $D.new $D; then echo "COPY_OK $(du -sh $D | cut -f1)"; else echo COPY_FAILED; fi
 echo "--- python2 compile"
 if python2 -m py_compile $D/*.py; then echo PY2_OK; else echo PY2_FAILED; fi

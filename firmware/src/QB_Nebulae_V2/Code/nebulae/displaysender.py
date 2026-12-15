@@ -19,9 +19,14 @@
 # file access), sends the messages that changed, and all of them once a second. One sendto, non-blocking; nobody
 # listening costs nothing. Every error is swallowed: the display can never stop the module.
 #
-# Starting it: launch_from_usb() runs at each instrument load while the stick is mounted (fileloader.reload). If
-# the stick has display/start.sh and the display isn't running, it runs that script (copies display/ to RAM,
-# starts it with systemd-run at the lowest priority; display/start.sh). neb_options.txt display = 0 turns both off.
+# Starting it: launch() runs at each instrument load (fileloader.reload), stick or no stick. If the display isn't
+# running, it runs display/start.sh (copies the display folder to RAM, starts it with systemd-run at the lowest
+# priority):
+#   - the stick's display/, when the stick is in and has one (launch_from_usb: as uf2_6-10, tried at every load);
+#   - otherwise the card's copy, /home/alarm/display/ (uf2_11: stickfolders mirrors the stick's display/ there at each
+#     load), tried once per boot, as nothing can change without the stick. Its report goes to the stick if one is in,
+#     else to /dev/shm/display_report.txt.
+# neb_options.txt display = 0 turns it all off (the option itself is kept on the card).
 import os
 import socket
 import struct
@@ -36,6 +41,8 @@ PERIOD = 0.1
 REFRESH = 1.0
 HOLD = 1.0                 # pickupguide.HOLD: a knob moved this recently is "being turned"
 START_SH = "display/start.sh"
+CARD = "/home/alarm/display/"       # the card's copy (stickfolders.TREES, uf2_11)
+RAM_REPORT = "/dev/shm/display_report.txt"
 
 
 def _pad(data):
@@ -300,5 +307,46 @@ def launch_from_usb(usb="/mnt/memory/", enabled=None, run=subprocess.call, runni
         if code == 0:
             return ["display: started (display_report.txt on the stick)"]
         return ["display: did not start, exit %s (display_report.txt on the stick)" % code]
+    except Exception as e:
+        return ["display: launcher error %s" % e]
+
+
+_card_tried = [False]      # the card's copy: once per boot (per run of the firmware)
+
+
+def launch_from_card(card=CARD, report=RAM_REPORT, enabled=None, run=subprocess.call, running=None):
+    """No display/ on the stick (or no stick): start the card's copy if there is one and the display isn't running.
+    At most once per boot. Returns log lines (only when it tried). Never raises; bounded by timeout."""
+    try:
+        if _card_tried[0]:
+            return []
+        if enabled is None:
+            import nebopts
+            enabled = nebopts.get("display") >= 0.5
+        script = os.path.join(card, "start.sh")
+        if not enabled or not os.path.isfile(script):
+            return []
+        _card_tried[0] = True
+        if (running if running is not None else is_running(run)):
+            return []
+        # USB=/dev/shm: a start.sh from before uf2_11 ignores SRC and OUT, so it fails harmlessly in RAM
+        sh = ("cp '%s' /dev/shm/nd_start.sh && USB=/dev/shm SRC='%s' OUT='%s' M=0 WAIT=1 sh /dev/shm/nd_start.sh"
+              % (script, card.rstrip("/"), report))
+        with open(os.devnull, "w") as nul:
+            code = run(["timeout", "40", "sh", "-c", sh], stdout=nul, stderr=nul)
+        if code == 0:
+            return ["display: started from the card's copy (report: %s)" % report]
+        return ["display: the card's copy did not start, exit %s (report: %s)" % (code, report)]
+    except Exception as e:
+        return ["display: launcher error %s" % e]
+
+
+def launch(usb_mounted, usb="/mnt/memory/", card=CARD, enabled=None, run=subprocess.call, running=None):
+    """At each instrument load: the stick's display/ if it has one, else the card's copy. Never raises."""
+    try:
+        if usb_mounted and os.path.isfile(os.path.join(usb, START_SH)):
+            return launch_from_usb(usb, enabled, run, running)
+        report = os.path.join(usb, "display_report.txt") if usb_mounted else RAM_REPORT
+        return launch_from_card(card, report, enabled, run, running)
     except Exception as e:
         return ["display: launcher error %s" % e]

@@ -19,17 +19,27 @@ exactly as before without it.
 - **The display folder** in the stick's root, and **14_display** in the SuperCollider bank.
 - **Firmware uf2_8** (or later) for the live values.
   - With older firmware the screen shows the labels and the help only, and says "labels only".
+- **Firmware uf2_11** (or later) to use the screen **without the stick**.
+  - Each instrument load with the stick in copies the display folder to the module's card (only the files that
+    changed).
+  - From then on the screen starts at power-on with or without the stick, with the same labels, help and nicknames.
 
 ## Starting it
 - **With uf2_8 it starts by itself** at the first instrument load after power-on. That one load takes a few seconds
   longer, and `neb_log.txt` on the stick says "uf2: display: started".
+- **Without the stick (uf2_11):** it starts the same way, from the module's copy of the display folder.
+  - The copy is whatever the stick held the last time it was in for a load.
+  - New display files reach the module at the next load with the stick in.
 - **To restart it,** for example after copying new display files to the stick, load **14_display** (SuperCollider
   bank). Audio passes through it, and you hear:
   - **three high blips** = the display is running;
   - **one low tone** = it failed: `display_report.txt` on the stick says why.
 
-  Then load any instrument: the display follows it.
-- **To turn it off:** `display = 0` in `neb_options.txt` on the stick.
+  Then load any instrument: the display follows it. Without the stick, 14_display restarts the module's copy. Its
+  report can't be saved without the stick, so to find out why it failed, put the stick back in and load 14_display
+  again.
+- **To turn it off:** `display = 0` in `neb_options.txt` on the stick. The module remembers the setting after the
+  stick comes out.
 
 ## The knob page
 ```
@@ -98,7 +108,8 @@ what each instrument is modelled on. After a change the display's help files are
 ## What it costs
 - It runs as its own program at the **lowest priority** on a core of its own: the audio and the controls always come
   first. Measured on the module: **0.3–1.1 % of one core**.
-- It works from memory and writes nothing to the SD card. Power-off clears it.
+- It runs from memory and writes nothing to the SD card while it runs. Power-off clears it. The only thing on the
+  card is the copy of the display folder (1.5 MB), written at a load with the stick in, and only when a file changed.
 - If it fails, only the screen stops: the instrument carries on.
 
 ## If something's wrong

@@ -1435,6 +1435,53 @@ class TestStickFolders(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(self.home + "words")), ["murmur_1_data.wav", "murmur_1_voice.wav"])
         self.assertEqual(self.run_copy(), [])
 
+    def put_display(self, name, data="x", when=1600000000):
+        path = self.usb + "display/" + name
+        if not os.path.isdir(os.path.dirname(path)):
+            os.makedirs(os.path.dirname(path))
+        with open(path, "w") as f:
+            f.write(data)
+        os.utime(path, (when, when))
+
+    def card_tree(self):
+        return stickfolders.files_in(self.home + "display") if os.path.isdir(self.home + "display") else None
+
+    def test_display_mirrored_whole(self):
+        """uf2_11: display/ (a program) is mirrored whole: subfolders, any file type; one summary line."""
+        self.assertIn(("display", "display"), stickfolders.TREES)
+        for n in ("start.sh", "nebdisplay.py", "nicknames.txt", "fonts/bold22.bin", "info/veil.map.txt",
+                  "info/veil.help.txt", "__pycache__/nd_fb.cpython-311.pyc", "nd_fb.pyc", ".DS_Store"):
+            self.put_display(n)
+        self.assertEqual(self.run_copy(), ["display/: copied 6 files"])
+        self.assertEqual(self.card_tree(), ["nebdisplay.py", "nicknames.txt", "start.sh", "fonts/bold22.bin",
+                                            "info/veil.help.txt", "info/veil.map.txt"])
+        self.assertEqual(self.run_copy(), [])                                 # unchanged: nothing copied
+        self.put_display("info/veil.map.txt", "new", when=1700000000)
+        self.assertEqual(self.run_copy(), ["display/: copied 1 file"])
+        with open(self.home + "display/info/veil.map.txt") as f:
+            self.assertEqual(f.read(), "new")
+
+    def test_display_removals(self):
+        """Files gone from the stick's display/ go from the card, with folders left empty and cut-short copies."""
+        for n in ("start.sh", "fonts/a.bin", "info/x.map.txt"):
+            self.put_display(n)
+        self.run_copy()
+        open(self.home + "display/info/y.map.txt.part", "w").close()          # a copy cut short by a power-off
+        os.remove(self.usb + "display/fonts/a.bin")
+        os.remove(self.usb + "display/info/x.map.txt")
+        self.assertEqual(self.run_copy(), ["display/: removed 3 files"])
+        self.assertEqual(self.card_tree(), ["start.sh"])
+        self.assertEqual(sorted(os.listdir(self.home + "display")), ["start.sh"])
+        shutil.rmtree(self.usb + "display")                                   # no display/ on the stick: kept
+        self.assertEqual(self.run_copy(), [])
+        self.assertEqual(self.card_tree(), ["start.sh"])
+
+    def test_display_low_space(self):
+        self.put_display("start.sh", "x" * 1000)
+        log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 1500, min_free=1000)
+        self.assertEqual(len(log), 1)
+        self.assertIn("display/: NOT copied start.sh", log[0])
+
     def test_never_raises(self):
         self.put("a.wav", "a")
         open(self.d + "blocker", "w").close()             # home is a file: the copy cannot make its folder
@@ -1920,6 +1967,96 @@ class TestDisplayLaunch(unittest.TestCase):
 
     def test_option(self):
         self.assertEqual(nebopts.get("display", "/nonexistent"), 1.0)
+
+
+class TestDisplayLaunchCard(unittest.TestCase):
+    """uf2_11: without display/ on the stick (or without the stick) the card's copy starts, once per boot."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.usb = os.path.join(self.d, "usb") + "/"
+        self.card = os.path.join(self.d, "card") + "/"
+        os.makedirs(self.usb)
+        os.makedirs(self.card)
+        self.calls = []
+        displaysender._card_tried[0] = False
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+        displaysender._card_tried[0] = False
+
+    def run_(self, code):
+        def run(cmd, **kw):
+            self.calls.append(cmd)
+            return code
+        return run
+
+    def make(self, where):
+        if not os.path.isdir(os.path.join(where, "display")) and where == self.usb:
+            os.makedirs(os.path.join(where, "display"))
+        open(os.path.join(where, "display", "start.sh") if where == self.usb else
+             os.path.join(where, "start.sh"), "w").close()
+
+    def launch(self, mounted, code=0, running=False, enabled=True):
+        return displaysender.launch(mounted, self.usb, self.card, enabled, self.run_(code), running)
+
+    def test_stick_copy_first(self):
+        self.make(self.usb)
+        self.make(self.card)
+        lines = self.launch(True)
+        self.assertEqual(lines, ["display: started (display_report.txt on the stick)"])
+        self.assertIn(os.path.join(self.usb, "display/start.sh"), self.calls[0][-1])
+        self.assertFalse(displaysender._card_tried[0])
+
+    def test_no_stick_card_copy(self):
+        self.make(self.card)
+        lines = self.launch(False)
+        self.assertEqual(lines, ["display: started from the card's copy (report: /dev/shm/display_report.txt)"])
+        cmd = self.calls[0]
+        self.assertEqual(cmd[:2], ["timeout", "40"])
+        self.assertIn("cp '%sstart.sh' /dev/shm/nd_start.sh" % self.card, cmd[-1])
+        self.assertIn("SRC='%s'" % self.card.rstrip("/"), cmd[-1])
+        self.assertIn("USB=/dev/shm", cmd[-1])                 # an older start.sh fails in RAM, not on the card
+        self.assertIn("OUT='/dev/shm/display_report.txt'", cmd[-1])
+        self.assertIn("M=0", cmd[-1])
+
+    def test_stick_without_display_folder(self):
+        """A stick with no display/: the card's copy, and the report goes to the stick."""
+        self.make(self.card)
+        lines = self.launch(True)
+        self.assertIn("started from the card's copy", lines[0])
+        self.assertIn("OUT='%s'" % os.path.join(self.usb, "display_report.txt"), self.calls[0][-1])
+
+    def test_once_per_boot(self):
+        self.make(self.card)
+        self.assertIn("did not start, exit 1", self.launch(False, code=1)[0])
+        self.assertEqual(self.launch(False), [])               # nothing can change without the stick
+        self.assertEqual(len(self.calls), 1)
+        self.make(self.usb)                                    # the stick comes back: tried again from it
+        self.assertEqual(self.launch(True), ["display: started (display_report.txt on the stick)"])
+
+    def test_already_running_or_off_or_missing(self):
+        self.assertEqual(self.launch(False), [])               # no card copy
+        self.assertFalse(displaysender._card_tried[0])
+        self.make(self.card)
+        self.assertEqual(self.launch(False, enabled=False), [])
+        self.assertEqual(self.launch(False, running=True), [])
+        self.assertTrue(displaysender._card_tried[0])          # running: no need to ask systemd at every load
+        self.assertEqual(self.calls, [])
+
+    def test_never_raises(self):
+        self.make(self.card)
+        def boom(cmd, **kw):
+            raise OSError("no sh")
+        lines = displaysender.launch(False, self.usb, self.card, True, boom, False)
+        self.assertIn("launcher error", lines[0])
+
+    def test_fileloader_calls_it_both_ways(self):
+        with open(os.path.join(py2shim.SRC, "fileloader.py")) as f:
+            src = f.read()
+        self.assertIn("displaysender.launch(True)", src)
+        self.assertIn("displaysender.launch(False)", src)
+        self.assertNotIn("launch_from_usb()", src)
 
 
 class FakeClock(object):

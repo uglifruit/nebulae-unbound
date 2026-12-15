@@ -2,12 +2,14 @@
 
 The HDMI companion display ([`docs/DISPLAY.md`](../docs/DISPLAY.md)) shows the running instrument's knobs, buttons
 and guide. This folder goes on the stick as it is (`display/` in the stick root, without `__pycache__`), with
-`sc/14_display.scd` in the stick root: that SC patch runs `start.sh`, which copies the folder to RAM and starts
-`nebdisplay.py` (DISPLAY.md §7, D1 + D2). The firmware itself ignores the folder.
+`sc/14_display.scd` in the stick root. Firmware uf2_6+ runs `start.sh` at the first load after power-on (and
+`14_display` restarts it): it copies the folder to RAM and starts `nebdisplay.py` (DISPLAY.md §7). Firmware uf2_11
+also mirrors the folder to the card (`/home/alarm/display/`) at each load with the stick in, and starts that copy
+when the stick has none, so the display works without the stick.
 
 | File | What it is |
 |---|---|
-| `start.sh` | The launcher: copy to RAM, python2 check, report to `display_report.txt` on the stick, start at idle priority |
+| `start.sh` | The launcher: copy to RAM (the stick's folder, or `SRC=` the card's copy), python2 check, report to `display_report.txt` on the stick (or `OUT=`), start at idle priority |
 | `nebdisplay.py` | The display program (Python 2.7 + numpy on the module) |
 | `nd_fb.py`, `nd_font.py`, `nd_canvas.py`, `nd_pages.py`, `nd_status.py` | Its screen, fonts, drawing, pages, and what it listens to |
 | `infofiles.py` | Reads the help and mapping files below |
