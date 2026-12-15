@@ -40,6 +40,17 @@ Built 2026-11-14 **without a design walk-through** (the owner was away: "make au
 | full | everything moving for 70 s: rms 0.14, peak 0.92, no NaN, no clicks; CPU 0.79× the factory looper |
 | m609 | Csound 6.09.1: compiles; B from a 44.1 kHz file in tune (659.9 Hz) |
 
+## Hardware reports
+- **Freezes (the whole module).** First report before 2026-12-13, offline nothing reproduced (opcodes audited against
+  the 6.11 source, 6 × 180 s fuzz with the stick's files). Second on 2026-12-15 under fw uf2_11 (crash watch on): while
+  turning knobs, silence, controls dead, LEDs frozen; switched off after 30-60 s. Nothing reached the stick
+  (`neb_crash.txt` absent, neb_log ends at the 19:06:37 instrument load, no later boot). Frozen LEDs mean the app's
+  main loop stopped; the in-app watchdog (10 s) wrote nothing either, so the whole app was stuck (GIL held in a C
+  call, or the system itself), and the last resort (heartbeat stale 30 s, checked every 5 s, then journal and dmesg
+  before the stick) had no time. The instrument allocates only at init and has no k-rate loops. The owner chose to
+  wait for the next one and leave it hung **2 minutes or more** before switching off. If that still leaves nothing:
+  the black box (status to the SD card every few seconds, read back at the next boot) offered as uf2_12.
+
 ## Hardware questions
 - Levels: the cross makeup (+20 dB at full Overlap) with real material; the dry/wet default (full wet).
 - CPU on the module (two analyses, one `mincer`, one resynthesis).
