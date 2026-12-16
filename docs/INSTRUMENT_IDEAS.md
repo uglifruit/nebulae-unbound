@@ -98,7 +98,7 @@ owner (radio, infinity series, west-coast voice, bounce).**
 | | **rungler** (benjolis, blippoo) | Two oscillators, a shift register feeding their pitch, a twin-peak filter | SC / S-M |
 | | **turntable** (turntable, rpmate) | Platter inertia, brake/spin-up, scratching from CV on Start | Pd / S-M |
 | | **tape wear** (tapedeck) | Saturation, wow and flutter, hiss, dropouts, age | SC or Pd / S-M |
-| | **acid line** (acid-test) | A generative bassline with accents and slides into a diode ladder, clocked by Reset | SC / M |
+| | **acid line** (acid-test): **built 2026-12-16** (`sc/15_sc_acid.scd`, docs/SC_ACID.md), awaiting hardware | A generative bassline with accents and slides into a diode ladder, clocked by Reset | SC / M |
 | | **rotary speaker** (leslie) | Doppler and tremolo with rotor inertia | SC or Pd / S |
 
 ### norns, round 2 (2026-12-16): the owner's shortlist

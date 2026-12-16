@@ -105,6 +105,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **sc_radio** | SuperCollider | A radio whose stations are your files (a `radio` folder on the stick; firmware uf2_4) |
 | **sc_series** | SuperCollider | The infinity series: a canon that never ends |
 | **sc_west** | SuperCollider | A west-coast voice: folds, FM and a low-pass gate |
+| **sc_acid** | SuperCollider | A generative acid bassline: you play the squelch |
 | **999_fw_backup** | Csound | Utility: firmware backup and inventory (parked in `parked/`, see Utilities) |
 
 ## Also on the stick

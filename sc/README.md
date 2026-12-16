@@ -19,6 +19,7 @@ Then press a lit button. Expect about 5–10 s of silence while SuperCollider st
 | `11_sc_radio` | A radio whose stations are your files (the stick's `radio/` folder, firmware uf2_4; or root files named `radio_*`): a dial with static between, three bands, scan, seek, a live-input station, recorded stations (guide `docs/manual/19c_sc_radio.md`, design `docs/SC_RADIO.md`) | Files in `radio/` on the stick |
 | `12_sc_series` | Per Nørgård's infinity series as a canon: up to 4 voices at 1, ½, ¼, ⅛ speed that always fit; loop, inversion, retrograde, its own voices (guide `docs/manual/19d_sc_series.md`, design `docs/SC_SERIES.md`). Tests: `python tools/sc_series_tests.py` | Nothing (its own tempo), or a clock into Reset |
 | `13_sc_west` | A west-coast voice: FM oscillator, sine wavefolder, low-pass gate struck from Reset (guide `docs/manual/19e_sc_west.md`, design `docs/SC_WEST.md`). Tests: `python tools/sc_west_tests.py` | Reset (button or gate), or Freeze to hold it open |
+| `15_sc_acid` | A generative acid bassline: 16 steps of notes, rests, accents and slides through a 3-pole 303-style filter; you play the squelch, the line mutates until locked; File taps 17 scales, held = a new line (guide `docs/manual/19f_sc_acid.md`, design `docs/SC_ACID.md`). Tests: `python tools/sc_acid_tests.py` | Nothing (its own tempo), or a clock into Reset |
 | `14_display` | Utility, not an instrument: starts (or restarts) the HDMI companion display from the stick's `display/` folder; audio passes through. Firmware uf2_8 starts the display by itself, so this is only for a restart (`docs/manual/00_u_display.md`, `display/README.md`) | The `display/` folder on the stick |
 | `31-simple` | Technobear's example: a saw drone. **Loud: turn the output down first** | Nothing |
 
@@ -133,6 +134,13 @@ The full guide is in the manual (`docs/manual/19e_sc_west.md`), the design in `d
 Size = FM index, Density = folds, Overlap = decay, Window = shape, Blend = peak, Speed = drift/glide, Pitch = note;
 Reset = strike, Freeze = hold open, Record = auto-strike, Source = the input through the folder and gate. Tests:
 `python tools/sc_west_tests.py`, `python tools/sc_osc_tests.py sc/13_sc_west.scd`.
+
+## 15_sc_acid: a generative acid bassline
+The full guide is in the manual (`docs/manual/19f_sc_acid.md`), the design in `docs/SC_ACID.md`. Start = cutoff,
+Size = resonance, Density = env mod, Overlap = decay, Window = accent, Blend = drive, Speed = tempo, Pitch = transpose;
+Reset = clock, Freeze = lock (unlit: it mutates), File tap = next scale / held = new line, Record = previous line,
+Source = the input through the filter; alt = rests, slides, accents, octave jumps, length, saw/square. Tests:
+`python tools/sc_acid_tests.py`, `python tools/sc_osc_tests.py sc/15_sc_acid.scd`.
 
 ## How they were tested
 `python tools/sc_nrt_tests.py` renders each patch in SuperCollider 3.10.4, the module's version, on the PC, with
