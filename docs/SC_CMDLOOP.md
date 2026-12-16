@@ -31,5 +31,7 @@ sequencers: **ideas only**, no code. Guide: `docs/manual/19i_sc_cmdloop.md`. Pat
 and its pools, bypass, the mappings, each command's slice, the step length, Freeze and the dice. **nrt (8)**: on a
 loop of 16 tones: play, half, double, reverse, transpose, repeat (9 re-attacks in 0.5 s), short fades, the glide.
 **buttons**: a file, a grab at the bar line (1.99 s), File held = the grab, the first-second guard. **live**:
-sc_pattern's clock test (the same code as sc_series). `python tools/sc_osc_tests.py sc/18_sc_cmdloop.scd`: 2
+sc_pattern's clock test (the same code as sc_series): on 2026-12-16 the PC's sender scattered pulses by
+32-54 ms, so it wasn't judged; a forced run passed every order check (one step per pulse, carries on, restart, no
+flam), steps p95 14.8 ms against a sender off by up to 37 ms. `python tools/sc_osc_tests.py sc/18_sc_cmdloop.scd`: 2
 controls. CPU on the PC 1.1 %.
