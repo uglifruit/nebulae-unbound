@@ -51,6 +51,18 @@ Built 2026-11-14 **without a design walk-through** (the owner was away: "make au
   wait for the next one and leave it hung **2 minutes or more** before switching off. If that still leaves nothing:
   the black box (status to the SD card every few seconds, read back at the next boot) offered as uf2_12.
 
+- **Crashes: found and fixed 2026-12-16.** Under uf2_11 the crash watch caught five crashes in a row
+  (`neb_crash.txt`): each time Csound segfaulted ("Csound tidy up: Segmentation fault") 39.1-39.3 s after morph's
+  orchestra loaded, and the restart went straight back into morph. Cause: the rolling recorder's `tablewa`. In
+  Csound 6.11 it keeps its own write position and wraps it with the table's bit mask, which is only right for a
+  power-of-two table; the 30 s tables (1,440,000 samples) were written past their end from 30 s on, into Csound's
+  heap, and the damage crashed the module a few seconds later. Reproduced on the module's own Csound 6.11 under
+  qemu (`firmware/dist/morph611/`): "double free" / "free(): invalid pointer" at exit after 32 s and 70 s (with
+  all 35 stick files or one), clean at 6 s and with `tablewa` removed (the other suspects, `mincer`, `pvsvoc`,
+  `pvscale`, `reverbsc`, each removed in turn, still corrupted). **Fix:** the buffers are 2^21 samples (43.7 s);
+  50 s on 6.11 under qemu: clean. Very likely the earlier freezes too (the same heap damage hitting the engine
+  rather than killing it). To test on hardware: morph for several minutes.
+
 ## Hardware questions
 - Levels: the cross makeup (+20 dB at full Overlap) with real material; the dry/wet default (full wet).
 - CPU on the module (two analyses, one `mincer`, one resynthesis).

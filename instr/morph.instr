@@ -48,8 +48,13 @@ nebconfigend
 ;
 ; Instruments: 1 = controls, B's pointer, rolling recorder of A (always on); 90 = the spectral chain and output.
 
-giCapMax = 30                        ; seconds each rolling buffer holds
-giCapN = giCapMax * sr
+; The rolling buffers are a power of two long (2^21 = 43.7 s at 48 kHz). Csound 6.11's tablewa ignores the position
+; it is given and wraps its own with the table's bit mask, which is only right for a power-of-two table: with the
+; first size (30 s = 1,440,000) it wrote on past the table's end from 30 s on, into Csound's heap, and the module
+; segfaulted about 39 s after morph loaded (2026-12-15/16, five crashes in neb_crash.txt; reproduced on the module's
+; own 6.11 under qemu: "double free" at exit after 32 s, clean without tablewa or before 30 s).
+giCapN = 2097152
+giCapMax = giCapN / sr               ; seconds each rolling buffer holds
 giCap0 ftgen 0, 0, giCapN, 7, 0, giCapN, 0
 giCap1 ftgen 0, 0, giCapN, 7, 0, giCapN, 0
 giFFT = 2048

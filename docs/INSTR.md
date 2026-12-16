@@ -194,7 +194,17 @@ VERSION block without the mandatory/reversion lines.
 - `mincer` takes its table with `FTnp2Find` and **doesn't check for NULL** (a missing table = a segfault), and wraps
   its read position one table length per loop pass (a huge time pointer = a very long k-cycle).
 - `pvscale` loops only with `keepform` 1/2 (cepstrum iteration); `pvsvoc`, `pvsmorph`, `pvsmooth`, `pvsanal`,
-  `pvsynth` (fmod phase) have no data-dependent loops. `tablewa` wraps its own position every sample.
+  `pvsynth` (fmod phase) have no data-dependent loops.
+- **`tablewa` (6.11, `OOps/ugtabs.c` `table_wa`) is only safe on a power-of-two table.** It ignores the kstart you
+  pass (it keeps its own position from init) and wraps that position with `pos &= lenmask`, which is wrong for any
+  other length: morph's 30 s tables (1,440,000) were written past their end from 30 s on, corrupting Csound's heap,
+  and the module segfaulted about 39 s after morph loaded (2026-12-16, read from the five reports in neb_crash.txt;
+  reproduced with the module's own 6.11 under qemu: "double free" at exit after 32 s). Use 2^n table sizes with
+  `tablewa`. (The 2026-12-12 reading here, "wraps its own position every sample", missed the mask.)
+- **The module's Csound 6.11 runs on the PC** under qemu-arm-static: `~/cs611root` (WSL) holds `/usr/bin/csound`,
+  `libcsound64.so.6.0` and the plugins out of the SD image, plus their libraries (`tools/armroot.py`). Run with
+  `OPCODE6DIR64` pointing at an empty folder (with the image's plugins, `csound --version` hangs): about 20× slower
+  than real time. Scripts: `firmware/dist/cs611_*.sh`; morph's case: `firmware/dist/morph611/`.
 - With `--realtime` (the module's setting) `csoundPerformKsmps` takes **no API lock**, control-channel writes are
   lock-free and `csoundGetCurrentTimeSamples` is a plain read: a stuck Csound engine does not by itself freeze
   the Python control loop.
