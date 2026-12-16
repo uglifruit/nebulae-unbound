@@ -1435,6 +1435,18 @@ class TestStickFolders(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(self.home + "words")), ["murmur_1_data.wav", "murmur_1_voice.wav"])
         self.assertEqual(self.run_copy(), [])
 
+    def test_records_folder_mirrored_too(self):
+        """uf2_12: records/ (the turntable's records) is mirrored the same way, beside radio/ and words/."""
+        self.assertIn(("records", "records"), stickfolders.FOLDERS)
+        os.makedirs(self.usb + "records")
+        for n in ("break.wav", "notes.txt"):
+            with open(self.usb + "records/" + n, "w") as f:
+                f.write(n)
+        log = self.run_copy()
+        self.assertEqual(log, ["records/: copied break.wav"])
+        self.assertEqual(os.listdir(self.home + "records"), ["break.wav"])
+        self.assertEqual(self.run_copy(), [])
+
     def put_display(self, name, data="x", when=1600000000):
         path = self.usb + "display/" + name
         if not os.path.isdir(os.path.dirname(path)):

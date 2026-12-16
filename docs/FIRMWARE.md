@@ -10,8 +10,20 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-16: uf2_12, the stick's `records/` folder** (for sc_turntable, SC 16: the owner asked for the
+records to have their own folder rather than the stick's root, which every Csound instrument loads whole).
+uf2_11 plus one more entry in `stickfolders.FOLDERS`: the stick's `records/` is mirrored to `/home/alarm/records/`
+exactly as `radio/` and `words/` are. Files changed (compared file by file with uf2_11's archive): `stickfolders.py`,
+the VERSION line. Tests: 129 logic (1 new: `test_records_folder_mirrored_too`), 15 build, `tools/py2check.sh`
+(Python 2.7.18) 43 files clean, crashwatch 20/20.
+- **Install:** `firmware/dist/v2_1_2_uf2_12/neb_update.zip` to the stick root, unplug every CV/gate cable, power on,
+  wait for the update LEDs and the reboot. `neb_log.txt`: "Firmware updated to: v2_1_2_uf2_12". Revert: uf2_11's zip.
+- **Test:** a `records/` folder with a WAV on the stick; load anything: `neb_log.txt` gets "uf2: records/: copied
+  <file>"; load `16_sc_turntable`: the record is on the platter.
+- `neb_update.zip` sha256 `33892af061aa313d969edb3ff3193eaa9063233dfbf3aee43fad8b1a5386e708`.
+
 **Built 2026-12-15: uf2_11, the companion display without the stick** (the owner asked why the HDMI display needs
-the stick; option B of four). Not installed yet.
+the stick; option B of four). **Installed** (the stick's `neb_log.txt` shows VERSION v2_1_2_uf2_11 at boot).
 - **What changes for the player:**
   - Every instrument load with the stick in copies the stick's `display/` folder to the card
     (`/home/alarm/display/`, 1.5 MB, only the files that changed).

@@ -59,6 +59,7 @@ sc_snap = SCALE SNAP
 sc_radio = RADIO
 sc_series = INFINITY SERIES
 sc_acid = ACID LINE
+sc_turntable = TURNTABLE
 mimic = PHRASE RECORDER
 sc_west = WEST COAST
 

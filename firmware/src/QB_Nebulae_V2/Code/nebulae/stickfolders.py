@@ -3,7 +3,8 @@
 # The stock loader copies only the audio files in the stick's root (to /home/alarm/audio, where every Csound
 # instrument loads them all into memory). An instrument with its own set of files keeps them in a stick folder
 # instead: radio/ -> /home/alarm/radio/ (sc/11_sc_radio's stations); uf2_10: words/ -> /home/alarm/words/ (murmur's
-# word banks, which no other instrument should load).
+# word banks, which no other instrument should load); uf2_12: records/ -> /home/alarm/records/ (sc/16_sc_turntable's
+# records, kept out of the root so the Csound instruments don't load them).
 # uf2_11: display/ -> /home/alarm/display/ (the companion display, docs/DISPLAY.md), so it starts without the stick.
 # That one is a program, so it is mirrored whole (TREES: every file, subfolders too, but no __pycache__, .pyc or
 # hidden files) and its log is one summary line, not a line per file.
@@ -19,7 +20,7 @@ import shutil
 
 USB = "/mnt/memory/"
 HOME = "/home/alarm/"
-FOLDERS = [("radio", "radio"), ("words", "words")]      # (stick folder, folder under /home/alarm)
+FOLDERS = [("radio", "radio"), ("words", "words"), ("records", "records")]   # (stick folder, under /home/alarm)
 TREES = [("display", "display")]                        # mirrored whole (uf2_11)
 AUDIO = (".wav", ".aif", ".aiff", ".flac")
 MIN_FREE = 300 * 1024 * 1024
