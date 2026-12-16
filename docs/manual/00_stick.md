@@ -107,6 +107,8 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **sc_west** | SuperCollider | A west-coast voice: folds, FM and a low-pass gate |
 | **sc_acid** | SuperCollider | A generative acid bassline: you play the squelch |
 | **sc_turntable** | SuperCollider | A deck to scratch: your records (a `records` folder on the stick; firmware uf2_12) |
+| **sc_tapedeck** | SuperCollider | A tape machine for your input, with a loop that wears away |
+| **sc_cmdloop** | SuperCollider | A looper played by a sequence of commands |
 | **999_fw_backup** | Csound | Utility: firmware backup and inventory (parked in `parked/`, see Utilities) |
 
 ## Also on the stick
@@ -115,7 +117,7 @@ These are files the firmware or the instruments need:
 - `csound_plugins/` (Pearls);
 - `bt_keyboard/` (the storyteller);
 - `radio/` (sc_radio's stations: any WAV, AIFF or FLAC files);
-- `records/` (sc_turntable's records: any WAV, AIFF or FLAC files; firmware uf2_12);
+- `records/` (sc_turntable's records and sc_cmdloop's files: any WAV, AIFF or FLAC files; firmware uf2_12);
 - `neb_fwbackup/` (the firmware backup: **keep it**, the revert to stock uses it);
 - the `.wav` and `.flac` sounds (the loopers, Realms and ReconetC play them);
 - the community instruments' own manuals (`avalon.pdf`, `mars_affects.pdf`, `realms.pdf` and others).

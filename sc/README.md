@@ -21,6 +21,8 @@ Then press a lit button. Expect about 5–10 s of silence while SuperCollider st
 | `13_sc_west` | A west-coast voice: FM oscillator, sine wavefolder, low-pass gate struck from Reset (guide `docs/manual/19e_sc_west.md`, design `docs/SC_WEST.md`). Tests: `python tools/sc_west_tests.py` | Reset (button or gate), or Freeze to hold it open |
 | `15_sc_acid` | A generative acid bassline: 16 steps of notes, rests, accents and slides through a 3-pole 303-style filter; you play the squelch, the line mutates until locked; File taps 17 scales, held = a new line (guide `docs/manual/19f_sc_acid.md`, design `docs/SC_ACID.md`). Tests: `python tools/sc_acid_tests.py` | Nothing (its own tempo), or a clock into Reset |
 | `16_sc_turntable` | A turntable to scratch: records from the stick's `records/` folder (firmware uf2_12) or a dubplate cut from your input; a motor with inertia, your hand on Start, scratch patterns on Reset, locked grooves, needle drop, filter and crossfader (guide `docs/manual/19g_sc_turntable.md`, design `docs/SC_TURNTABLE.md`). Tests: `python tools/sc_turntable_tests.py` | Files in `records/` on the stick, or Record |
+| `17_sc_tapedeck` | A tape machine for your input (drive, wow, flutter, age, hiss, dropouts, five tape types), tape stop/start on Freeze, and a loop that wears on every pass (guide `docs/manual/19h_sc_tapedeck.md`, design `docs/SC_TAPEDECK.md`). Tests: `python tools/sc_tapedeck_tests.py` | Audio in; press Freeze to run |
+| `18_sc_cmdloop` | A looper played by commands: 16 slices a bar, a command per step (play, reverse, half, double, skip, repeat, back, hold, mute) from 16 programs + mutation, always on the grid; grabs your input or plays files from `records/` (guide `docs/manual/19i_sc_cmdloop.md`, design `docs/SC_CMDLOOP.md`). Tests: `python tools/sc_cmdloop_tests.py` | Files in `records/`, or Record; a clock into Reset |
 | `14_display` | Utility, not an instrument: starts (or restarts) the HDMI companion display from the stick's `display/` folder; audio passes through. Firmware uf2_8 starts the display by itself, so this is only for a restart (`docs/manual/00_u_display.md`, `display/README.md`) | The `display/` folder on the stick |
 | `31-simple` | Technobear's example: a saw drone. **Loud: turn the output down first** | Nothing |
 
@@ -149,6 +151,16 @@ Start = the hand, Speed = scratch pattern, Pitch = pitch, Size = motor torque, D
 Window = filter, Blend = crossfader; Freeze = motor, File = next record / held = dubplate, Record = cut a dubplate,
 Source = needle drop, Reset = a pattern. Records: the stick's `records/` folder (firmware uf2_12). Tests:
 `python tools/sc_turntable_tests.py`, `python tools/sc_osc_tests.py sc/16_sc_turntable.scd`.
+
+## 17_sc_tapedeck: a tape machine with a wearing loop
+Guide `docs/manual/19h_sc_tapedeck.md`, design `docs/SC_TAPEDECK.md`. Start = drive, Size = wow, Density = flutter,
+Overlap = wear, Window = age, Blend = input/loop, Pitch = loop speed, Speed = motor; Freeze = run/stop, Record = loop,
+File = tape type, Reset = glitch, Source = overdub. Tests: `python tools/sc_tapedeck_tests.py`.
+
+## 18_sc_cmdloop: a looper played by commands
+Guide `docs/manual/19i_sc_cmdloop.md`, design `docs/SC_CMDLOOP.md`. Start = program, Density = mutation, Size = step,
+Overlap = repeat size, Window = transitions, Blend = mix, Pitch = transpose, Speed = tempo; Reset = clock, Record =
+grab, File = next file / held = last grab, Freeze = lock, Source = bypass. Tests: `python tools/sc_cmdloop_tests.py`.
 
 ## How they were tested
 `python tools/sc_nrt_tests.py` renders each patch in SuperCollider 3.10.4, the module's version, on the PC, with

@@ -111,8 +111,8 @@ covered: rungler (tangle), chaotic melody (contour), speech (murmur), chords (ve
 |---|---|---|
 | **acid line** (acid-test) | A generative bassline with accents and slides into a squelchy ladder filter, clocked by Reset | SC or Csound / M |
 | **turntable** (turntable, rpmate): **built 2026-12-16** (`sc/16_sc_turntable.scd`, docs/SC_TURNTABLE.md; SC, not Pd; records in a stick `records/` folder, fw uf2_12), awaiting hardware | Platter inertia, brake and spin-up, scratching from CV on Start | Pd / S–M |
-| **tape deck** (tapedeck) | Saturation, wow and flutter, hiss, dropouts, age (more than cauldron's wow & flutter button) | SC or Pd / S–M |
-| **command looper** (the softcut sequencers) | A looper played by a clocked sequence of commands: reverse, half, double, skip, repeat, restart; Start picks the program, Density mutates it | Pd / S–M |
+| **tape deck** (tapedeck): **built 2026-12-16** (`sc/17_sc_tapedeck.scd`, docs/SC_TAPEDECK.md; SC), awaiting hardware | Saturation, wow and flutter, hiss, dropouts, age (more than cauldron's wow & flutter button) | SC or Pd / S–M |
+| **command looper** (the softcut sequencers): **built 2026-12-16** (`sc/18_sc_cmdloop.scd`, docs/SC_CMDLOOP.md; SC), awaiting hardware | A looper played by a clocked sequence of commands: reverse, half, double, skip, repeat, restart; Start picks the program, Density mutates it | Pd / S–M |
 | **tabla** (tambla) | A modelled tabla in proper cycles (teental 16, rupak 7, jhaptaal 10); Reset = a tihai landing on sam; the bayan bends | Csound / M |
 | **multisample player** (timber, mx.samples) | A stick folder of instrument samples played chromatically on V/oct, round robin, velocity from a knob or CV (firmware stickfolders already mirrors folders) | Pd or Csound / M (+ firmware folder entry) |
 

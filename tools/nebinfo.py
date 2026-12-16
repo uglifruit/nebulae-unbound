@@ -101,6 +101,8 @@ INSTRUMENTS = [
     ("sc_west", "SuperCollider", "supercollider", M + "19e_sc_west.md", ""),
     ("sc_acid", "SuperCollider", "supercollider", M + "19f_sc_acid.md", ""),
     ("sc_turntable", "SuperCollider", "supercollider", M + "19g_sc_turntable.md", ""),
+    ("sc_tapedeck", "SuperCollider", "supercollider", M + "19h_sc_tapedeck.md", ""),
+    ("sc_cmdloop", "SuperCollider", "supercollider", M + "19i_sc_cmdloop.md", ""),
 ]
 
 NAMES = {c: c for c in nebinfo.CONTROLS}

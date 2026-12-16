@@ -60,6 +60,8 @@ sc_radio = RADIO
 sc_series = INFINITY SERIES
 sc_acid = ACID LINE
 sc_turntable = TURNTABLE
+sc_tapedeck = TAPE DECK
+sc_cmdloop = COMMAND LOOPER
 mimic = PHRASE RECORDER
 sc_west = WEST COAST
 
