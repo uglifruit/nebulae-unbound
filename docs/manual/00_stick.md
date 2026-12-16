@@ -85,6 +85,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **contour** | Csound | Melodic contours from correlation and deviation, captured, steered, varied and re-harmonised; three tracks, six voices, a waveform at the top (after the Stochastic Instruments Strange-R) |
 | **flutter** | Csound | Two resonant filters that ping each other: rhythm, melody and timbre from the same coupled resonators (after Meng Qi's Wing Pinger) |
 | **mimic** | Csound | Records a phrase from Pitch, loops or retriggers it, and reshapes it with contour's tools (after the Stochastic Instruments Strange-R, through contour) |
+| **tabla** | Csound | A tabla that keeps taal: six taals, fills and tihais, tuned to your Sa |
 | **ricochet** | Csound | Four bounds/bounce oscillators whose bounds are their neighbours: collisions, beating, grains, paradox waves, a Pulse out from the network (after Peter Blasser's Fourses) |
 | **murmur** | Csound | A voice that speaks a word per gate, each linked to the last, sweet to dark; its vowels on your beat, sung onto your note (after daylight noise's sweet nothings; needs firmware uf2_10 and the words folder) |
 | **Pearls** | Csound | Mutable Instruments Beads, ported |

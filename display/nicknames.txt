@@ -63,6 +63,7 @@ sc_turntable = TURNTABLE
 sc_tapedeck = TAPE DECK
 sc_cmdloop = COMMAND LOOPER
 mimic = PHRASE RECORDER
+tabla = TABLA
 sc_west = WEST COAST
 
 # --- Qu-Bit's factory instruments ---

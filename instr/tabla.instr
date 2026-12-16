@@ -1,0 +1,446 @@
+nebconfigbegin
+ksmps,32
+-B,2048
+-b,512
+sr,48000
+freeze,latching,rising
+reset,triggered,rising
+source,latching,falling
+file,incremental,falling
+record,triggered,rising
+speed,0.5
+pitch,0.6
+start,0.3
+size,0.4
+density,0.3
+window,0.5
+overlap,0.4
+blend,0.25
+start_alt,0
+size_alt,0
+density_alt,0
+window_alt,0
+overlap_alt,0
+blend_alt,0
+pitch_alt,0
+nebconfigend
+
+; tabla.instr - a tabla that keeps taal: the theka of six taals, with fills and tihais, on modal drums.
+; NebulaePD. Designed with the owner 2026-12-16 (seven walk-through steps, all recommended options; docs/TABLA.md).
+; After the norns script tambla (ideas only, no code). MIT.
+;
+; Reset    clock: one pulse = one beat (matra). No clock = its own tempo (Speed); a pause, then a clock = sam
+; File     next taal (from the next sam): teental 16, jhaptaal 10, rupak 7, ektaal 12, keherwa 8, dadra 6
+; Record   tihai: a phrase three times, its last stroke on the next sam (or the one after, if it can't fit)
+; Freeze   hold: the same cycle repeats exactly (lit); unlit it improvises
+; Source   to sam: free-running, the cycle starts again now; clocked, the next pulse is sam
+; Start    variation: plain theka -> fills often
+; Density  laya of the fills: 2 -> 3 -> 4 strokes a beat
+; Size     bayan bend (gamak): none -> deep swoops
+; Overlap  ring: open, ringing -> dry, choked
+; Window   stroke: soft fingertips -> hard, bright
+; Blend    room: dry -> a hall
+; Pitch    the dayan's Sa, 1V/oct (click = C#3); the bayan follows at half the interval
+; Speed    tempo with no clock: 40 .. 240 beats a minute
+; alt (hold Source), each 0 = default: Start = sam accent, Size = bayan level, Density = swing,
+;   Overlap = humanise, Window = stereo (dayan right, bayan left -> mono), Blend = your input mixed in
+;
+; Instruments: 1 launcher; 10 clock + sequencer; 30 a dayan stroke; 31 a bayan stroke; 90 output.
+
+seed 0
+giLog init 0                                 ; 1 = a line per beat (the tests)
+
+; ---- bols: 0 rest, 1 Dha, 2 Dhin, 3 Dhi, 4 Na/Ta, 5 Tin, 6 Tun, 7 Te/Ti (closed), 8 Re/Ra (closed), 9 Ge,
+;      10 Ka/Ke/Kat (closed bayan). Each = a dayan stroke (1 Na, 2 Tin, 3 Tun, 4 Te, 5 Re) and a bayan stroke
+;      (1 Ge, 2 Ka). Khali (the "empty" part of a cycle) turns open bayan into closed: Dha -> Ta, Dhin -> Tin ...
+giBD ftgen 0, 0, -11, -2, 0, 1, 2, 3, 1, 2, 3, 4, 5, 0, 0
+giBB ftgen 0, 0, -11, -2, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 2
+giKhali ftgen 0, 0, -11, -2, 0, 4, 5, 5, 4, 5, 6, 7, 8, 10, 10
+
+; ---- taals: beats; then per beat (n, bol1 .. bol4) and a khali flag. Index taal * 80 + beat * 5 + j
+giBeats ftgen 0, 0, -6, -2, 16, 10, 7, 12, 8, 6
+giThk ftgen 0, 0, -480, -2, \
+ 1,1,0,0,0, 1,2,0,0,0, 1,2,0,0,0, 1,1,0,0,0, 1,1,0,0,0, 1,2,0,0,0, 1,2,0,0,0, 1,1,0,0,0, \
+ 1,1,0,0,0, 1,5,0,0,0, 1,5,0,0,0, 1,4,0,0,0, 1,4,0,0,0, 1,2,0,0,0, 1,2,0,0,0, 1,1,0,0,0, \
+ 1,3,0,0,0, 1,4,0,0,0, 1,3,0,0,0, 1,3,0,0,0, 1,4,0,0,0, 1,7,0,0,0, 1,4,0,0,0, 1,3,0,0,0, \
+ 1,3,0,0,0, 1,4,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, \
+ 1,5,0,0,0, 1,5,0,0,0, 1,4,0,0,0, 1,3,0,0,0, 1,4,0,0,0, 1,3,0,0,0, 1,4,0,0,0, 0,0,0,0,0, \
+ 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, \
+ 1,2,0,0,0, 1,2,0,0,0, 2,1,9,0,0, 4,7,8,10,4, 1,6,0,0,0, 1,4,0,0,0, 1,10,0,0,0, 1,4,0,0,0, \
+ 2,1,9,0,0, 4,7,8,10,4, 1,3,0,0,0, 1,4,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, \
+ 1,1,0,0,0, 1,9,0,0,0, 1,4,0,0,0, 1,7,0,0,0, 1,4,0,0,0, 1,10,0,0,0, 1,3,0,0,0, 1,4,0,0,0, \
+ 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, \
+ 1,1,0,0,0, 1,3,0,0,0, 1,4,0,0,0, 1,1,0,0,0, 1,7,0,0,0, 1,4,0,0,0, 0,0,0,0,0, 0,0,0,0,0, \
+ 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0
+; khali beats (fills there use closed bayan strokes). Index taal * 16 + beat
+giKh ftgen 0, 0, -96, -2, \
+ 0,0,0,0, 0,0,0,0, 1,1,1,1, 0,0,0,0, \
+ 0,0,0,0, 0,1,1,0, 0,0,0,0, 0,0,0,0, \
+ 1,1,1,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, \
+ 0,0,1,1, 0,0,1,1, 0,0,0,0, 0,0,0,0, \
+ 0,0,0,0, 1,1,1,1, 0,0,0,0, 0,0,0,0, \
+ 0,0,0,1, 1,1,0,0, 0,0,0,0, 0,0,0,0
+
+; ---- fill phrases, by laya: 2x (8 phrases), 3x (6), 4x (8)
+giF2 ftgen 0, 0, -16, -2, 1,9, 7,4, 4,4, 1,1, 7,7, 9,4, 3,4, 10,4
+giF3 ftgen 0, 0, -18, -2, 1,9,4, 7,8,10, 1,7,4, 4,1,9, 5,4,10, 1,1,9
+giF4 ftgen 0, 0, -32, -2, 7,8,10,4, 1,9,4,9, 4,10,7,8, 1,7,7,1, 9,4,1,9, 4,9,7,4, 1,9,7,8, 10,4,7,8
+
+; ---- tihais: m strokes, gap (quarter beats), then (bol, time in quarter beats) for one phrase. 20 values each.
+; Third phrase's last stroke lands on sam: the tihai lasts 3 * tm + 2 * gap quarter beats (tm = the last time)
+giTih ftgen 0, 0, -80, -2, \
+ 5, 4,  7,0, 8,1, 10,2, 4,3, 1,4, 0,0, 0,0, 0,0, 0,0, \
+ 7, 1,  1,0, 9,1, 7,2, 8,3, 10,4, 4,5, 1,6, 0,0, 0,0, \
+ 3, 2,  1,0, 4,2, 1,4, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, \
+ 6, 2,  1,0, 9,1, 4,2, 1,4, 7,5, 1,6, 0,0, 0,0, 0,0
+
+giGD init 12.5                               ; mode gains: about 0.45 peak at the defaults (level tests)
+giGB init 12.5
+gaD init 0
+gaB init 0
+gkChD init 0                                  ; choke counters: a closed stroke damps the drum's ringing
+gkChB init 0
+
+; one stroke: bol kb at kdelay seconds, velocity kv, khali flag kkh
+opcode Bol, 0, kkkk
+kb, kdel, kv, kkh xin
+if kb <= 0 kgoto done
+kbb = kb
+if kkh == 1 then
+    kbb table kb, giKhali
+endif
+kds table kbb, giBD
+kbs table kbb, giBB
+if kds > 0 then
+    event "i", 30, kdel, 3, kds, kv
+endif
+if kbs > 0 then
+    event "i", 31, kdel, 3, kbs, kv
+endif
+done:
+endop
+
+; ---- one stroke of the beat at position kpos (0..1 of the beat): swing, humanise, then the Bol
+#define STROKE #
+    ksw = (abs(kpos - 0.5) < 0.01 ? gkdensity_alt * 0.16 : (abs(kpos - 0.25) < 0.01 || abs(kpos - 0.75) < 0.01 ? gkdensity_alt * 0.08 : 0))
+    khj random -1, 1
+    khv random -1, 1
+    khd = gkoverlap_alt * gkoverlap_alt
+    kdel0 = (kpos + ksw) * kbper + khj * khd * 0.015
+    kdel0 = (kdel0 < 0 ? 0 : kdel0)
+    kv = 0.75 * (kpos == 0 ? kacc : 0.85) * (1 + khv * khd * 0.3)
+    Bol kb, kdel0, kv, kkh
+#
+
+instr 1
+event_i "i", 10, 0, -1
+event_i "i", 90, 0, -1
+endin
+
+instr 10
+kdt = ksmps / sr
+kt timeinsts
+; ---- clock: pulses 40 ms .. 4 s apart, averaged when steady; else Speed's tempo
+krs trigger gkreset, 0.5, 0
+klast init -100
+kper init 0.6
+knp init 0
+kbeat = 0
+kgapstart = 0
+if krs == 1 then
+    kd = kt - klast
+    if kd > 0.04 && kd < 4 then
+        kper = (abs(kd / kper - 1) < 0.06 ? kper * 0.7 + kd * 0.3 : kd)
+        knp = 2
+    else
+        knp = 1
+        kgapstart = 1
+    endif
+    klast = kt
+endif
+kclk = (knp >= 1 && kt - klast < 2.5 * kper + 0.05 && kt - klast < 4 ? 1 : 0)
+kbpm = 40 * pow(6, min(max(gkspeed, 0), 1))
+kfper = 60 / kbpm
+kph init 0
+kfirst init 1
+ktosam init 0
+ksrc init -1
+if ksrc != -1 && gksource != ksrc then
+    ktosam = 1
+endif
+ksrc = gksource
+if kclk == 1 then
+    if krs == 1 then
+        kbeat = 1
+        kph = 0
+    endif
+    kbper = kper
+else
+    kph = kph + kdt / kfper
+    if kph >= 1 || kfirst == 1 then
+        kph = (kph >= 1 ? kph - 1 : 0)
+        kbeat = 1
+    endif
+    if ktosam == 1 then
+        kph = 0
+        kbeat = 1
+    endif
+    kbper = kfper
+endif
+; ---- state
+ktaal init 0
+knext init 0
+kfs init 0
+kfst trigger gkfilestate, 0.5, 0
+if kfst == 1 && kt > 1 then
+    knext = (knext + 1) % 6
+endif
+kidx init -1
+kabs init -1
+kFill[] init 16
+kPh[] init 16
+ktih init 0
+ktid init 0
+ktgt init 0
+ktot init 0
+ktm init 0
+ktihreq trigger gkrecord, 0.5, 0
+if ktihreq == 1 && kt > 1 then
+    ktih = 2                                   ; requested: placed at the next beat
+endif
+if kbeat == 0 kgoto nobeat
+; ---- a beat
+kidx = kidx + 1
+kabs = kabs + 1
+knb table ktaal, giBeats
+if kgapstart == 1 || ktosam == 1 || kidx >= knb then
+    kidx = 0
+endif
+ktosam = 0
+if kidx == 0 then
+    ktaal = knext
+    knb table ktaal, giBeats
+endif
+; a new cycle plan at sam (unless Freeze): per beat a fill (laya 2/3/4) or not, and which phrase
+if kidx != 0 || gkfreeze > 0.5 kgoto planned
+kpv = gkloopstart * gkloopstart * 0.85
+kq = 0
+plan:
+    kFill[kq] = 0
+    kr1 random 0, 1
+    if kq > 0 && kq < knb - 1 && kr1 < kpv then
+        kr2 random 0, 1
+        kdn = gkdensity
+        kw2 = (1 - kdn) * (1 - kdn)
+        kw4 = kdn * kdn
+        kw3 = 1 - kw2 - kw4
+        kl = (kr2 < kw2 ? 2 : (kr2 < kw2 + kw3 ? 3 : 4))
+        kFill[kq] = kl
+        kr3 random 0, 1
+        kPh[kq] = kr3
+    endif
+    kq += 1
+    if kq < 16 kgoto plan
+planned:
+; a tihai request: aim at the next sam it fits before (or the one after)
+if ktih != 2 kgoto tihset
+kbl = knb - kidx                                ; beats from this one to the next sam
+kr4 random 0, 3.999
+ktid = int(kr4)
+kti = ktid * 20
+km table kti, giTih
+kgp table kti + 1, giTih
+ktm table kti + 2 + (km - 1) * 2 + 1, giTih
+ktot = 3 * ktm + 2 * kgp
+ktgt = kabs + kbl
+if ktot > (kbl - 1) * 4 then
+    ktgt = ktgt + knb
+endif
+ktih = 1
+tihset:
+; ---- this beat's strokes
+kacc = (kidx == 0 ? 1.3 + 0.6 * gkloopstart_alt : 1)
+kkh table ktaal * 16 + kidx, giKh
+kdl = ktgt - kabs                               ; beats to the tihai's sam
+if ktih == 1 && kdl > 0 && kdl * 4 <= ktot + 3 kgoto tihbeat
+kFl = kFill[kidx]
+if kFl > 0 kgoto fillbeat
+; the theka
+kbase = ktaal * 80 + kidx * 5
+kn table kbase, giThk
+kj = 0
+thk:
+    kb table kbase + 1 + kj, giThk
+    kpos = kj / max(kn, 1)
+    $STROKE.
+    kj += 1
+    if kj < kn kgoto thk
+kgoto beatdone
+fillbeat:
+kpr = kPh[kidx]
+kj = 0
+fl:
+    if kFl == 2 then
+        kpi = int(kpr * 7.999)
+        kb table kpi * 2 + kj, giF2
+    elseif kFl == 3 then
+        kpi = int(kpr * 5.999)
+        kb table kpi * 3 + kj, giF3
+    else
+        kpi = int(kpr * 7.999)
+        kb table kpi * 4 + kj, giF4
+    endif
+    kpos = kj / kFl
+    $STROKE.
+    kj += 1
+    if kj < kFl kgoto fl
+kgoto beatdone
+tihbeat:
+; tihai strokes whose time (quarter beats before its sam) falls in this beat; its last stroke is the sam's own
+kti = ktid * 20
+km table kti, giTih
+kgp table kti + 1, giTih
+kw0 = ktot - kdl * 4                            ; this beat's start, in the tihai's time
+kp = 0
+tph:
+    kq = 0
+    tst:
+        kb table kti + 2 + kq * 2, giTih
+        ktq table kti + 2 + kq * 2 + 1, giTih
+        ktt = kp * (ktm + kgp) + ktq
+        if ktt >= kw0 && ktt < kw0 + 4 && ktt < ktot then
+            kpos = (ktt - kw0) / 4
+            $STROKE.
+        endif
+        kq += 1
+        if kq < km kgoto tst
+    kp += 1
+    if kp < 3 kgoto tph
+beatdone:
+if giLog == 1 then
+    kfl0 = kFill[kidx]
+    ktf = (ktih == 1 && kdl > 0 && kdl * 4 <= ktot + 3 ? 1 : 0) + (ktih == 1 && kidx == 0 && kdl == 0 ? 2 : 0)
+    printf "TBL %d %d %d %d %d\n", kabs + 1, kabs, kidx, ktaal, kfl0, ktf
+endif
+if ktih == 1 && kdl <= 0 then
+    ktih = 0
+endif
+nobeat:
+kfirst = 0
+endin
+
+
+instr 30
+; a dayan stroke: p4 = 1 Na (rim), 2 Tin (open), 3 Tun (centre), 4 Te (closed), 5 Re (closed, light); p5 = velocity
+istk = p4
+ivel = p5
+ip = i(gkpitch)
+isa = 138.59 * pow(2, (ip - 0.6) * 5)          ; C#3 at the click, 1V/oct
+iring = i(gkoverlap)
+ihard = i(gkwindow)
+iclosed = (istk >= 4 ? 1 : 0)
+if iclosed == 1 then
+    gkChD init i(gkChD) + 1
+endif
+imy = i(gkChD)
+; modes: harmonic (the syahi), weights and ring times per stroke; ring scales 1 (open) .. 0.15 (dry)
+irs = 1 - 0.85 * iring
+iw1 = (istk == 1 ? 0.35 : (istk == 2 ? 0.8 : (istk == 3 ? 1.0 : 0.5)))
+iw2 = (istk == 1 ? 1.0 : (istk == 2 ? 0.6 : (istk == 3 ? 0.3 : 0.4)))
+iw3 = (istk == 1 ? 0.75 : (istk == 2 ? 0.4 : (istk == 3 ? 0.15 : 0.3)))
+iw4 = (istk == 1 ? 0.5 : (istk == 2 ? 0.2 : (istk == 3 ? 0.06 : 0.25)))
+iw5 = (istk == 1 ? 0.3 : (istk == 2 ? 0.1 : (istk == 3 ? 0.03 : 0.2)))
+it1 = (iclosed == 1 ? 0.07 : (istk == 3 ? 1.6 : (istk == 2 ? 1.2 : 0.7))) * irs
+it2 = (iclosed == 1 ? 0.05 : (istk == 1 ? 1.0 : 0.8)) * irs
+it3 = (iclosed == 1 ? 0.04 : 0.7) * irs
+it4 = (iclosed == 1 ? 0.03 : 0.5) * irs
+it5 = (iclosed == 1 ? 0.025 : 0.35) * irs
+it1 = (it1 < 0.02 ? 0.02 : it1)
+ilen = it1 * 1.6 + 0.05
+p3 = ilen
+; excitation: an impulse softened by the fingers (Window), and a click for the closed strokes
+aimp linseg 1, 1/sr, 0, ilen, 0
+icut = 1200 * pow(10, ihard)                    ; 1.2 kHz (soft) .. 12 kHz (hard)
+aex tone aimp, icut
+aex = aex * (sr / icut) * 0.12
+anz noise 1, 0
+aclk = anz * expseg:a(1, 0.006 + 0.01 * iclosed, 0.001) * (0.1 + 0.25 * iclosed) * (0.3 + ihard)
+aclk butbp aclk, isa * 6, isa * 4
+am1 mode aex, isa, 0.4549 * isa * it1
+am2 mode aex, isa * 2.003, 0.4549 * isa * 2.003 * it2
+am3 mode aex, isa * 3.008, 0.4549 * isa * 3.008 * it3
+am4 mode aex, isa * 4.015, 0.4549 * isa * 4.015 * it4
+am5 mode aex, isa * 5.03, 0.4549 * isa * 5.03 * it5
+asig = (am1 * iw1 / isa + am2 * iw2 / (isa * 2.003) + am3 * iw3 / (isa * 3.008) \
+     + am4 * iw4 / (isa * 4.015) + am5 * iw5 / (isa * 5.03)) * giGD * pow(isa / 138.59, 0.4) + aclk
+; a later closed stroke on this drum chokes the ring (25 ms)
+kch init 1
+if gkChD != imy then
+    kch = kch * 0.9
+endif
+asig = asig * ivel * a(kch)
+gaD = gaD + asig
+endin
+
+instr 31
+; a bayan stroke: p4 = 1 Ge (open, with the bend), 2 Ka (closed slap); p5 = velocity
+istk = p4
+ivel = p5
+ip = i(gkpitch)
+ifb = 92 * pow(2, (ip - 0.6) * 2.5)             ; follows Pitch at half the interval
+iring = i(gkoverlap)
+ibend = i(gkloopsize)
+ilev = 1 + i(gkloopsize_alt)
+iclosed = (istk == 2 ? 1 : 0)
+if iclosed == 1 then
+    gkChB init i(gkChB) + 1
+endif
+imy = i(gkChB)
+irs = 1 - 0.8 * iring
+it1 = (iclosed == 1 ? 0.06 : 1.1 * irs)
+it1 = (it1 < 0.05 ? 0.05 : it1)
+ilen = it1 * 1.6 + 0.08
+p3 = ilen
+; the gamak: the heel presses after the stroke, the pitch swoops up (0 .. 7 semitones) and back
+irb random 0.6, 1
+ksemi linseg 0, 0.03, 0, 0.12, ibend * 7 * irb, 0.45, ibend * 2.5 * irb, 1, 0
+kmul = (iclosed == 1 ? 1 : pow(2, ksemi / 12))
+aimp linseg 1, 1/sr, 0, ilen, 0
+aex tone aimp, 900
+aex = aex * (sr / 900) * 0.12
+anz noise 1, 0
+athd = anz * expseg:a(1, 0.02, 0.001) * (0.05 + 0.35 * iclosed)
+athd butlp athd, 600
+kf1 = ifb * kmul
+am1 mode aex, kf1, 0.4549 * ifb * it1
+am2 mode aex, kf1 * 1.59, 0.4549 * ifb * 1.59 * it1 * 0.5
+am3 mode aex, kf1 * 2.14, 0.4549 * ifb * 2.14 * it1 * 0.35
+am4 mode aex, kf1 * 2.65, 0.4549 * ifb * 2.65 * it1 * 0.25
+asig = (am1 / ifb + am2 * 0.35 / (ifb * 1.59) + am3 * 0.2 / (ifb * 2.14) + am4 * 0.12 / (ifb * 2.65)) * giGB * pow(ifb / 92, 0.4) + athd
+kch init 1
+if gkChB != imy then
+    kch = kch * 0.9
+endif
+asig = asig * ivel * ilev * a(kch)
+gaB = gaB + asig
+endin
+
+instr 90
+; the output: dayan right, bayan left (alt Window -> mono), the room (Blend), your input (alt Blend)
+ain1, ain2 inch 1, 2
+kwd = 1 - gkwindow_alt
+kpd = 0.5 + 0.25 * kwd
+kpb = 0.5 - 0.25 * kwd
+aL = gaD * sqrt(1 - kpd) + gaB * sqrt(1 - kpb)
+aR = gaD * sqrt(kpd) + gaB * sqrt(kpb)
+krm = gkblend * gkblend
+arL, arR reverbsc aL, aR, 0.78 + 0.15 * gkblend, 9000
+kin = gkblend_alt
+aoL = aL + arL * krm * 0.6 + ain1 * kin
+aoR = aR + arR * krm * 0.6 + ain2 * kin
+aoL clip aoL, 2, 0.95                         ; tanh above the knee: dense fills round off
+aoR clip aoR, 2, 0.95
+outs aoL, aoR
+gaD = 0
+gaB = 0
+endin
