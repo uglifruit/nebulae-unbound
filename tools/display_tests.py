@@ -448,6 +448,54 @@ class TestSource(unittest.TestCase):
                 self.assertIn("from __future__ import division", f.read(), path)
 
 
+class TestMode(unittest.TestCase):
+    """display/mode.txt: an HDMI mode for a screen whose preferred mode doesn't show or fit (off by default)."""
+
+    def write(self, text):
+        path = os.path.join(TMP, "mode.txt")
+        with open(path, "w") as f:
+            f.write(text)
+        return path
+
+    def test_shipped_file_is_off(self):
+        self.assertIsNone(nd_fb.read_mode_file(os.path.join(DISPLAY, "mode.txt")))
+
+    def test_read(self):
+        self.assertIsNone(nd_fb.read_mode_file(os.path.join(TMP, "none.txt")))
+        self.assertEqual(nd_fb.read_mode_file(self.write("# hi\n\ncea 04   # 720p\n")), "CEA 4")
+        self.assertEqual(nd_fb.read_mode_file(self.write("DMT 16\nCEA 4\n")), "DMT 16")    # the first line counts
+        for bad in ("preferred\n", "CEA\n", "CEA x\n", "HDMI 4\n", "CEA 4 5\n"):
+            self.assertIsNone(nd_fb.read_mode_file(self.write(bad)), bad)
+
+    def hdmi(self, status, mode, codes):
+        calls = []
+
+        def run(cmd):
+            calls.append(cmd[1:])
+            if cmd[1] == "-s":
+                return 0, status
+            return codes.get(cmd[1], 0), "ok"
+
+        class Me(object):
+            log = staticmethod(lambda m: None)
+        saved = nd_fb.run, nd_fb.read_mode_file, nd_fb.time.sleep
+        nd_fb.run, nd_fb.read_mode_file, nd_fb.time.sleep = run, (lambda: mode), (lambda t: None)
+        try:
+            woke = nd_fb.LinuxFB.hdmi_on(Me())
+        finally:
+            nd_fb.run, nd_fb.read_mode_file, nd_fb.time.sleep = saved
+        return woke, calls
+
+    def test_hdmi_on(self):
+        off = "state 0x120002 [TV is off]"
+        self.assertEqual(self.hdmi(off, None, {}), (True, [["-s"], ["-p"], ["-s"]]))            # preferred
+        self.assertEqual(self.hdmi(off, "CEA 4", {}), (True, [["-s"], ["-e", "CEA 4"], ["-s"]]))
+        self.assertEqual(self.hdmi(off, "CEA 99", {"-e": 255}),                                # refused
+                         (True, [["-s"], ["-e", "CEA 99"], ["-p"], ["-s"]]))
+        on = "state 0x12000a [HDMI CEA (4) RGB lim 16:9], 1280x720 @ 60.00Hz, progressive"
+        self.assertEqual(self.hdmi(on, "CEA 16", {}), (False, [["-s"]]))                       # a restart: kept
+
+
 def tearDownModule():
     shutil.rmtree(TMP, ignore_errors=True)
 

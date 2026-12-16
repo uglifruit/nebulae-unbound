@@ -16,6 +16,8 @@ exactly as before without it.
   - Choose a screen that works without any settings on the Pi. The Pi's display settings can't be changed on the
     Nebulae, so standard resolutions (720p, 1080p) are safest.
   - **Switch the screen on before the module.** The Pi only drives a screen it finds at power-on.
+  - **A screen that shows nothing, or a squashed picture** (some small 7" screens): choose another mode in
+    `display/mode.txt` (see "If something's wrong").
 - **The display folder** in the stick's root, and **14_display** in the SuperCollider bank.
 - **Firmware uf2_8** (or later) for the live values.
   - With older firmware the screen shows the labels and the help only, and says "labels only".
@@ -116,6 +118,7 @@ what each instrument is modelled on. After a change the display's help files are
 | You see | Try |
 |---|---|
 | Nothing on the screen | Switch the screen on, choose its HDMI input, then power the module again (the Pi only drives a screen it finds at power-on). Or load `14_display` and read `display_report.txt` |
+| Nothing on a screen that is on, or the picture squashed (some small 7" screens) | Ask for another mode. The modes your screen offers are listed in `display_report.txt` (load `14_display` once to write it). In `display/mode.txt` on the stick, remove the `#` in front of one example (`CEA 4`, 720p, suits most screens) or write your own. Load an instrument with the stick in, then power off and on: the mode is set only at power-on. If the screen stays black, put the `#` back the same way |
 | The picture inside a black border | Normal: the Pi leaves a margin |
 | "labels only" in the top line, rings empty | The firmware is older than uf2_6: install uf2_8 |
 | A knob shows a value you didn't set | It's held after a layer change: the ball shows where your knob is. Turn to it |

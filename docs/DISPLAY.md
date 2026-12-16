@@ -38,6 +38,13 @@ corrects one point it missed (§2.2).
   - `start.sh` takes `SRC=` and `OUT=`. `14_display` falls back to the card's copy too.
   - Before this, the display needed the stick at every power-on: it ran only from a RAM copy, and the launcher was
     only reached with the stick mounted. Once started, it never read the stick.
+- **HDMI mode (2026-12-16, from another developer whose 7" screen showed nothing in its preferred mode):**
+  `display/mode.txt` names a mode (`CEA 4`, `DMT 16`); `nd_fb.hdmi_on` asks for it with `tvservice -e` instead of
+  `-p`, and falls back to `-p` if `tvservice` refuses it. It's shipped with every line commented out, so the
+  default (the screen's preferred mode) is unchanged. It's read only while HDMI is off, so once per power-on: a
+  `14_display` restart keeps the current mode. *(To test)*: whether `tvservice -e` refuses a mode missing from the
+  screen's EDID, or forces it (a black screen; undo by commenting the line out again). The modes on offer are in
+  `display_report.txt` (`tvservice -m CEA/DMT`). It travels with `display/`, so uf2_11's card copy carries it.
 - **Rules kept:** patch-agnostic (no instrument changed, §5.5); lowest priority on its own core (measured 0.3–1.1 %
   of one core); the program writes nothing to the SD card while it runs (uf2_11's mirror of `display/`, 1.5 MB, is
   written only at a load and only when files changed); the firmware imports the sender guarded, so it can't stop

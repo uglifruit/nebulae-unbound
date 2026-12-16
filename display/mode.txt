@@ -1,0 +1,18 @@
+# HDMI mode for the companion display. Leave every line commented out to use the screen's own preferred mode
+# (the default: right for most TVs and monitors).
+#
+# If your screen shows nothing, or the picture is squashed or doesn't fit, ask for another mode here:
+#   1. find the modes your screen offers in display_report.txt on the stick (the "tvservice -m CEA" and
+#      "tvservice -m DMT" lists; load 14_display once to write it);
+#   2. remove the '#' in front of one line below (or write your own: CEA or DMT, then the mode number);
+#   3. load any instrument with the stick in, then power the module off and on (the mode is set only at power-on).
+# If the screen stays black, put the '#' back (the module keeps a copy of this folder: load an instrument with the
+# stick in, then power off and on).
+#
+# Examples:
+#   CEA 4    1280x720  60Hz 16:9  (720p: most screens, 7" panels included, take it)
+#   CEA 16   1920x1080 60Hz 16:9  (1080p)
+#   CEA 18   720x576   50Hz 16:9  (576p flagged 16:9: for a screen that shows 576p squashed as 4:3)
+#   DMT 16   1024x768  60Hz 4:3   (a PC mode: often shown without the edges cut off)
+#
+# CEA 4

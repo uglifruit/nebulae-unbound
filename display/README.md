@@ -16,6 +16,7 @@ when the stick has none, so the display works without the stick.
 | `fonts/` | Bitmap fonts made by `tools/display_fonts.py` from DejaVu (free licence, `fonts/LICENSE.txt`) |
 | `info/` | Help and mapping files, generated from the guides |
 | `nicknames.txt` | Yours: the titles on screen |
+| `mode.txt` | An HDMI mode for a screen whose preferred mode doesn't show or fit (`CEA 4`, `DMT 16`, …). Shipped with every line commented out = the screen's preferred mode. Read by `nd_fb.py` once per power-on (while HDMI is still off); a refused mode falls back to the preferred one |
 
 Tests: `python tools/display_tests.py`, and `tools/display_launcher_test.sh` in WSL.
 

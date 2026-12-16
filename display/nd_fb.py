@@ -1,8 +1,10 @@
 # Companion display: the screen. Python 2.7 (module) and 3 (PC tests), standard library + numpy 1.14.
 #
 # LinuxFB  the module's legacy firmware framebuffer /dev/fb0: switches HDMI back on (sys_opt.sh turns it off at
-#          boot), asks for a 1024x600 16-bit mode (the GPU scales it to whatever the screen is), mmaps it, and puts
-#          tty1 into graphics mode so the console stops drawing over it. Restores text mode on close.
+#          boot) in the screen's preferred mode, or in the mode display/mode.txt asks for (for a screen whose
+#          preferred mode doesn't show or fit; read once per power-on, while HDMI is still off), asks for a 1024x600
+#          16-bit mode (the GPU scales it to whatever the screen is), mmaps it, and puts tty1 into graphics mode so
+#          the console stops drawing over it. Restores text mode on close.
 # ArrayFB  the same interface on a numpy array (PC tests, any size).
 # Both take RGB565 rectangles from a 1024x600 back buffer: present(back, x, y, w, h). If the real mode isn't
 # 1024x600 (the request refused) the rectangle is scaled (nearest neighbour); 32-bit modes are converted.
@@ -11,6 +13,7 @@ from __future__ import division, print_function
 import os
 import struct
 import subprocess
+import time
 
 import numpy as np
 
@@ -23,6 +26,26 @@ KD_TEXT, KD_GRAPHICS = 0, 1
 VINFO = "40I"                      # struct fb_var_screeninfo: 40 x u32
 FINFO = "@16sLIIIIHHHILIIHHH"      # struct fb_fix_screeninfo (native alignment: 68 bytes on 32-bit ARM)
 TVSERVICE = "/opt/vc/bin/tvservice"
+
+
+MODE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mode.txt")
+
+
+def read_mode_file(path=MODE_FILE):
+    """The HDMI mode asked for in display/mode.txt as "CEA 4" / "DMT 16", or None (no file, "preferred", or
+    anything that isn't "CEA|DMT <number>"). '#' starts a comment; the first line that has text counts."""
+    try:
+        with open(path) as f:
+            for line in f:
+                line = line.split("#")[0].strip()
+                if line:
+                    parts = line.upper().split()
+                    if len(parts) == 2 and parts[0] in ("CEA", "DMT") and parts[1].isdigit():
+                        return "%s %s" % (parts[0], int(parts[1]))
+                    return None
+    except (IOError, OSError):
+        pass
+    return None
 
 
 def run(cmd):
@@ -124,12 +147,27 @@ class LinuxFB(ArrayFB):
             log("tty: graphics mode not set (%s)" % e)
 
     def hdmi_on(self):
-        """sys_opt.sh turns HDMI off at boot (tvservice -o): turn it back on. True if it was off."""
+        """sys_opt.sh turns HDMI off at boot (tvservice -o): turn it back on. True if it was off.
+        With a display/mode.txt ("CEA 4", "DMT 16") that mode is requested with tvservice -e; no file, an
+        unreadable one or a refused mode falls back to the screen's preferred mode (tvservice -p).
+        Only while HDMI is off (the first start after power-on): a restart (14_display) keeps the mode it has."""
         code, out = run([TVSERVICE, "-s"])
         self.log("tvservice -s: " + out)
         if code == 0 and ("TV is off" in out or "0x120002" in out):
-            code, out = run([TVSERVICE, "-p"])
-            self.log("tvservice -p: %s" % out)
+            done = False
+            want = read_mode_file()
+            if want:
+                code, out = run([TVSERVICE, "-e", want])
+                self.log('tvservice -e "%s": %s' % (want, out))
+                done = (code == 0)
+                if not done:
+                    self.log("mode %s refused, using the preferred mode" % want)
+            if not done:
+                code, out = run([TVSERVICE, "-p"])
+                self.log("tvservice -p: %s" % out)
+            time.sleep(0.5)
+            code, out = run([TVSERVICE, "-s"])
+            self.log("tvservice -s (now): " + out)
             return True
         return False
 
