@@ -23,7 +23,7 @@ Panel map
                                  pitch   = TRANSPOSE, 1V/oct (click C2)
 
  [record]  [file]   [source]  [reset]   [freeze]
-  PREVIOUS  SCALE/NEW INPUT    CLOCK     LOCK
+  PREVIOUS  NEW/SCALE INPUT    CLOCK     LOCK
 
 Controls
 --------
@@ -51,11 +51,11 @@ Controls
     itself: about one small change a bar (a note, a rest, an accent, a
     slide, an octave). The first step always stays the root; LED: on =
     locked
-- File tap (button or gate): The same line in the next scale: the notes keep
-    their places, so the shape stays and the flavour changes. 17 scales in
-    turn (below), then round to the first
-- File held 1 s: A brand-new line, in the scale you're on. The old one is
-    kept for Record
+- File tap (button or gate): A brand-new line, in the scale you're on. The
+    old one is kept for Record
+- File held 1 s: The same line in the next scale: the notes keep their
+    places, so the shape stays and the flavour changes. 17 scales in turn
+    (below), then round to the first; hold again for the next
 - Record (button or gate): Back to the previous line. Press again for the
     other one (a swap between the two); LED: changes on each swap
 - Source (button or gate): Your input through the filter instead of the
@@ -71,7 +71,10 @@ Every load starts on acid minor.
 Alt layer (hold Source)
 -----------------------
 
-- alt Start: Rests: more gaps in the line; Default: as generated
+- alt Start: Groove: straight 16ths (every step a note) → syncopated.
+    Turning it up adds rests, on the beats first and then the 8ths, so the
+    notes push onto the off-beats. The first step always plays; Default:
+    straight 16ths
 - alt Size: Slides: more notes glide into the next; Default: as generated
 - alt Density: Accents: more accented notes; Default: as generated
 - alt Overlap: Octave jumps: more of them, and past halfway some leap two
@@ -90,11 +93,12 @@ Quick start
 2. Turn Start (cutoff) and Size (resonance) together: that's the squelch.
    Density and Overlap shape each note's sweep; Window makes the accents
    bite.
-3. Hear a line you like? Press Freeze to lock it. Hold File for a new one;
+3. Hear a line you like? Press Freeze to lock it. Tap File for a new one;
    Record takes you back.
-4. Tap File to hear the same line in phrygian, harmonic minor, blues …
-5. Hold Source and turn alt Size up for more slides, alt Start for more
-   gaps.
+4. Hold File for a second to hear the same line in phrygian, harmonic minor,
+   blues …
+5. Hold Source and turn alt Size up for more slides, alt Start for a
+   syncopated groove.
 6. Turn Blend up for the distortion pedal, and patch a clock into Reset to
    lock it to your rack.
 

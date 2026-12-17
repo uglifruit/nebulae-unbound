@@ -16,12 +16,14 @@ into RLPFD (lpf18, the 3-pole TB-303-style filter), a filter envelope, the accen
   Window          ACCENT: how hard the accented notes hit
   Blend           DRIVE: clean -> a distortion pedal
   Freeze          lit = the line is locked; unlit = it slowly mutates (about one small change per bar)
-  File            tap = the same line in the next scale (17, wrapping); hold 1 s = a brand-new line
+  File            tap = a brand-new line; hold 1 s = the same line in the next scale (17, wrapping)
+                  (swapped round 2026-12-17, the owner's request: a new line is the move you make most)
   Record          back to the previous line (a swap: press again for the other)
   Source          your audio input through the filter instead of the oscillator (the line's envelopes squelch it)
-  alt (hold Source), each 0 = as generated (alt values reset to 0 at every load):
-    Start = rests, Size = slides, Density = accents, Overlap = octave jumps (up = more and wider),
-    Window = length 16 -> 1 steps, Blend = waveform saw -> square
+  alt (hold Source), alt values reset to 0 at every load:
+    Start = GROOVE: 0 = straight 16ths (no rests) -> up = rests, on the beats first, so the notes push onto the
+    off-beats (syncopated); Size = slides, Density = accents, Overlap = octave jumps (each 0 = as generated, up =
+    more and wider), Window = length 16 -> 1 steps, Blend = waveform saw -> square
 */
 ~neb = ();
 ~neb.name = \sc_acid;
@@ -78,7 +80,11 @@ into RLPFD (lpf18, the 3-pole TB-303-style filter), a filter envelope, the accen
 	l
 };
 ~thr = { |base, top, a| base + ((top - base) * a.clip(0, 1)) };
-~isRest = { |st| st[\rest] < ~thr.(0.22, 0.75, ~ctl[\start_alt]) };
+// GROOVE (alt Start, 2026-12-17): a step rests if its die is under groove x its place's weight: the beats (1, 5,
+// 9, 13) most, the 8ths less, the off-16ths least, so turning it up first takes notes off the beats and leaves
+// them pushing on the off-beats. 0 = straight 16ths. The first step never rests (its die is 1)
+~restW = { |i| var p = i % 4; if(p == 0, { 1.0 }, { if(p == 2, { 0.6 }, { 0.15 }) }) };
+~isRest = { |st, i| st[\rest] < (~ctl[\start_alt].clip(0, 1) * 1.2 * ~restW.(i)).min(0.92) };
 ~isSlide = { |st| st[\slide] < ~thr.(0.18, 0.75, ~ctl[\size_alt]) };
 ~isAcc = { |st| st[\acc] < ~thr.(0.28, 0.85, ~ctl[\density_alt]) };
 ~octOf = { |st|
@@ -105,11 +111,11 @@ into RLPFD (lpf18, the 3-pole TB-303-style filter), a filter envelope, the accen
 ~acidTick = { |dt = 0.125|
 	var len = ~len.(), i = ~k % len, st = ~line[i], nx = ~line[(i + 1) % len], ev, sl;
 	if(i == 0 and: { ~k == 0 }, { ~sliding = false });
-	if(~isRest.(st), {
+	if(~isRest.(st, i), {
 		ev = [\rest];
 		~sliding = false;
 	}, {
-		sl = ~isSlide.(st) and: { ~isRest.(nx).not };
+		sl = ~isSlide.(st) and: { ~isRest.(nx, (i + 1) % len).not };
 		ev = [if(~sliding, { \glide }, { \note }), ~midiOf.(st), ~isAcc.(st).binaryValue,
 			if(sl, { (dt * 1.3) + 0.01 }, { dt * 0.5 })];
 		~sliding = sl;
@@ -297,7 +303,7 @@ if(~nrtTest.isNil, {
 			if(~lastRec.notNil and: { v != ~lastRec } and: { ~settled.() }, { ~swapLine.() });
 			~lastRec = v;
 		}, '/neb/record', recvPort: 3000);
-		// File: a tap (released within 1 s) = next scale; held 1 s = a new line
+		// File: a tap (released within 1 s) = a new line; held 1 s = the next scale
 		~lastFile = 0;
 		~filePress = 0;
 		~fileHeld = false;
@@ -309,13 +315,13 @@ if(~nrtTest.isNil, {
 				~fileHeld = false;
 				~fileDown = true;
 				SystemClock.sched(1.0, {
-					if(~fileDown and: { ~filePress == id }, { ~fileHeld = true; ~freshLine.() });
+					if(~fileDown and: { ~filePress == id }, { ~fileHeld = true; ~nextScale.() });
 					nil
 				});
 			});
 			if((msg[1] < 0.5) and: { ~lastFile > 0.5 } and: { ~fileDown == true }, {
 				~fileDown = false;
-				if(~fileHeld.not, { ~nextScale.() });
+				if(~fileHeld.not, { ~freshLine.() });
 			});
 			~lastFile = msg[1];
 		}, '/neb/filestate', recvPort: 3000);

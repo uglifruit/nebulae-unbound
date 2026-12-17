@@ -18,7 +18,7 @@ looks after itself, slowly changing until you lock it. Clock it from your rack o
                                  pitch   = TRANSPOSE, 1V/oct (click C2)
 
  [record]  [file]   [source]  [reset]   [freeze]
-  PREVIOUS  SCALE/NEW INPUT    CLOCK     LOCK
+  PREVIOUS  NEW/SCALE INPUT    CLOCK     LOCK
 ```
 
 ## Controls
@@ -37,8 +37,8 @@ looks after itself, slowly changing until you lock it. Clock it from your rack o
 |---|---|---|
 | **Reset** (button or gate) | Clock: one pulse = one step (a 16th). The patch measures the clock and sends each step ahead, so steps land on the pulses despite SuperCollider's latency. No clock = its own tempo; a clock after a pause starts the line from step 1 | — |
 | **Freeze** (button or gate) | Lock the line. Unlit, the line slowly changes by itself: about one small change a bar (a note, a rest, an accent, a slide, an octave). The first step always stays the root | on = locked |
-| **File** tap (button or gate) | The same line in the next scale: the notes keep their places, so the shape stays and the flavour changes. 17 scales in turn (below), then round to the first | — |
-| **File** held 1 s | A brand-new line, in the scale you're on. The old one is kept for Record | — |
+| **File** tap (button or gate) | A brand-new line, in the scale you're on. The old one is kept for Record | — |
+| **File** held 1 s | The same line in the next scale: the notes keep their places, so the shape stays and the flavour changes. 17 scales in turn (below), then round to the first; hold again for the next | — |
 | **Record** (button or gate) | Back to the previous line. Press again for the other one (a swap between the two) | changes on each swap |
 | **Source** (button or gate) | Your input through the filter instead of the oscillator: the line's gate, envelopes and accents squelch whatever you patch in | on = input |
 
@@ -49,7 +49,7 @@ major pentatonic, locrian, whole tone, diminished, chromatic. Every load starts 
 ## Alt layer (hold Source)
 | Control | Does | Default |
 |---|---|---|
-| alt **Start** | Rests: more gaps in the line | as generated |
+| alt **Start** | Groove: straight 16ths (every step a note) → syncopated. Turning it up adds rests, on the beats first and then the 8ths, so the notes push onto the off-beats. The first step always plays | straight 16ths |
 | alt **Size** | Slides: more notes glide into the next | as generated |
 | alt **Density** | Accents: more accented notes | as generated |
 | alt **Overlap** | Octave jumps: more of them, and past halfway some leap two octaves | as generated |
@@ -63,9 +63,9 @@ the same line returns.
 1. Load `15_sc_acid` and wait for SuperCollider to start (5 to 10 s): a line is already playing at 120 BPM.
 2. Turn **Start** (cutoff) and **Size** (resonance) together: that's the squelch. **Density** and **Overlap** shape
    each note's sweep; **Window** makes the accents bite.
-3. Hear a line you like? Press **Freeze** to lock it. Hold **File** for a new one; **Record** takes you back.
-4. Tap **File** to hear the same line in phrygian, harmonic minor, blues …
-5. Hold **Source** and turn alt **Size** up for more slides, alt **Start** for more gaps.
+3. Hear a line you like? Press **Freeze** to lock it. Tap **File** for a new one; **Record** takes you back.
+4. Hold **File** for a second to hear the same line in phrygian, harmonic minor, blues …
+5. Hold **Source** and turn alt **Size** up for more slides, alt **Start** for a syncopated groove.
 6. Turn **Blend** up for the distortion pedal, and patch a clock into **Reset** to lock it to your rack.
 
 ## Notes

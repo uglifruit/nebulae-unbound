@@ -19,7 +19,7 @@ Then press a lit button. Expect about 5–10 s of silence while SuperCollider st
 | `11_sc_radio` | A radio whose stations are your files (the stick's `radio/` folder, firmware uf2_4; or root files named `radio_*`): a dial with static between, three bands, scan, seek, a live-input station, recorded stations (guide `docs/manual/19c_sc_radio.md`, design `docs/SC_RADIO.md`) | Files in `radio/` on the stick |
 | `12_sc_series` | Per Nørgård's infinity series as a canon: up to 4 voices at 1, ½, ¼, ⅛ speed that always fit; loop, inversion, retrograde, its own voices (guide `docs/manual/19d_sc_series.md`, design `docs/SC_SERIES.md`). Tests: `python tools/sc_series_tests.py` | Nothing (its own tempo), or a clock into Reset |
 | `13_sc_west` | A west-coast voice: FM oscillator, sine wavefolder, low-pass gate struck from Reset (guide `docs/manual/19e_sc_west.md`, design `docs/SC_WEST.md`). Tests: `python tools/sc_west_tests.py` | Reset (button or gate), or Freeze to hold it open |
-| `15_sc_acid` | A generative acid bassline: 16 steps of notes, rests, accents and slides through a 3-pole 303-style filter; you play the squelch, the line mutates until locked; File taps 17 scales, held = a new line (guide `docs/manual/19f_sc_acid.md`, design `docs/SC_ACID.md`). Tests: `python tools/sc_acid_tests.py` | Nothing (its own tempo), or a clock into Reset |
+| `15_sc_acid` | A generative acid bassline: 16 steps of notes, rests, accents and slides through a 3-pole 303-style filter; you play the squelch, the line mutates until locked; File tap = a new line, held = the next of 17 scales; alt Start = groove (straight 16ths -> syncopated) (guide `docs/manual/19f_sc_acid.md`, design `docs/SC_ACID.md`). Tests: `python tools/sc_acid_tests.py` | Nothing (its own tempo), or a clock into Reset |
 | `16_sc_turntable` | A turntable to scratch: records from the stick's `records/` folder (firmware uf2_12) or a dubplate cut from your input; a motor with inertia, your hand on Start, scratch patterns on Reset, locked grooves, needle drop, filter and crossfader (guide `docs/manual/19g_sc_turntable.md`, design `docs/SC_TURNTABLE.md`). Tests: `python tools/sc_turntable_tests.py` | Files in `records/` on the stick, or Record |
 | `17_sc_tapedeck` | A tape machine for your input (drive, wow, flutter, age, hiss, dropouts, five tape types), tape stop/start on Freeze, and a loop that wears on every pass (guide `docs/manual/19h_sc_tapedeck.md`, design `docs/SC_TAPEDECK.md`). Tests: `python tools/sc_tapedeck_tests.py` | Audio in; press Freeze to run |
 | `18_sc_cmdloop` | A looper played by commands: 16 slices a bar, a command per step (play, reverse, half, double, skip, repeat, back, hold, mute) from 16 programs + mutation, always on the grid; grabs your input or plays files from `records/` (guide `docs/manual/19i_sc_cmdloop.md`, design `docs/SC_CMDLOOP.md`). Tests: `python tools/sc_cmdloop_tests.py` | Files in `records/`, or Record; a clock into Reset |
@@ -141,8 +141,8 @@ Reset = strike, Freeze = hold open, Record = auto-strike, Source = the input thr
 ## 15_sc_acid: a generative acid bassline
 The full guide is in the manual (`docs/manual/19f_sc_acid.md`), the design in `docs/SC_ACID.md`. Start = cutoff,
 Size = resonance, Density = env mod, Overlap = decay, Window = accent, Blend = drive, Speed = tempo, Pitch = transpose;
-Reset = clock, Freeze = lock (unlit: it mutates), File tap = next scale / held = new line, Record = previous line,
-Source = the input through the filter; alt = rests, slides, accents, octave jumps, length, saw/square. Tests:
+Reset = clock, Freeze = lock (unlit: it mutates), File tap = new line / held = next scale, Record = previous line,
+Source = the input through the filter; alt = groove (straight -> syncopated), slides, accents, octave jumps, length, saw/square. Tests:
 `python tools/sc_acid_tests.py`, `python tools/sc_osc_tests.py sc/15_sc_acid.scd`.
 
 ## 16_sc_turntable: a deck to scratch

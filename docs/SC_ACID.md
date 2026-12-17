@@ -46,3 +46,13 @@ round 2") and said of the acid line "I like". After the norns script acid-test: 
 - **buttons:** File tap / hold, Record swaps, the first-second guard, through the firmware's OSC sender.
 - `python tools/sc_osc_tests.py sc/15_sc_acid.scd`: all 8 voice controls reach the synth.
 - CPU on the PC: 1.2 % (scsynth average).
+
+## Changed after the owner's first play (2026-12-17)
+- **File swapped round:** tap = a new line, held 1 s = the next scale (the owner: a new line is the move you make
+  most).
+- **GROOVE replaces "rests" on alt Start** (the owner asked for "how straight 16th note vs syncopated rests it is";
+  picked from three options): 0 (where it loads) = straight 16ths, no rests; up = a step rests when its die is under
+  groove x 1.2 x its place's weight (beats 1.0, 8ths 0.6, off-16ths 0.15; at most 0.92), so the rests fall on the
+  beats first and the notes push onto the off-beats. At 1/3: beats 44 %, 8ths 24 %, off-16ths 6 %; at full: 91 /
+  71 / 19 %. The first step never rests. Tests: four GROOVE checks in `[logic]` (29 checks), the buttons test for
+  the new File.

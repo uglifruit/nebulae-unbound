@@ -75,7 +75,7 @@ thisThread.randSeed = 11;
 ~nextScale.(); ~nextScale.();                    // phrygian
 ~d1 = ~line.collect { |st| st[\deg] }; ~n1 = ~notesOf.(~cycle.());
 ~say.((~d0 == ~d1) and: { ~n0.size == ~n1.size } and: { ~n0 != ~n1 } and: { ~scaleIdx == 2 },
-	"File tap x2: phrygian, the same line (same degrees and rhythm), other notes");
+	"File held x2: phrygian, the same line (same degrees and rhythm), other notes");
 16.do { ~nextScale.() };
 ~say.(~scaleIdx == 1, "the scales wrap round (17)");
 ~scaleIdx = 0;
@@ -96,14 +96,13 @@ thisThread.randSeed = 11;
 		var st = ~line[i];
 		tot = tot + 1;
 		switch(key,
-			\rest, { if(~isRest.(st), { n = n + 1 }) },
 			\slide, { if(~isSlide.(st), { n = n + 1 }) },
 			\acc, { if(~isAcc.(st), { n = n + 1 }) },
 			\oct, { var o = ~octOf.(st); if(o != 0, { n = n + 1 }); if(o.abs == 2, { two = two + 1 }) });
 	} };
 	[n / tot, two / tot]
 };
-[[\rest, \start_alt, 0.22, 0.75], [\slide, \size_alt, 0.18, 0.75], [\acc, \density_alt, 0.28, 0.85],
+[[\slide, \size_alt, 0.18, 0.75], [\acc, \density_alt, 0.28, 0.85],
 	[\oct, \overlap_alt, 0.2, 0.8]].do { |p|
 	var r0, r1;
 	~ctl[p[1]] = 0; r0 = ~rates.(p[0]);
@@ -116,6 +115,28 @@ thisThread.randSeed = 11;
 		~say.((r0[1] == 0) and: { r1[1] > 0.1 }, "octave jumps: only +-1 at 0, +-2 too at 1 (" ++ r1[1].round(0.01) ++ ")");
 	});
 };
+// GROOVE (alt Start): 0 = straight 16ths; up = rests, on the beats first, then the 8ths; the off-16ths stay notes
+~gr = { |g|
+	var r = [0, 0, 0], c = [0, 0, 0];
+	~ctl[\start_alt] = g;
+	thisThread.randSeed = 3;
+	300.do { ~line = ~newLine.(); (1..15).do { |i|
+		var cls = if(i % 4 == 0, 0, { if(i % 4 == 2, 1, 2) });
+		c[cls] = c[cls] + 1;
+		if(~isRest.(~line[i], i), { r[cls] = r[cls] + 1 });
+	} };
+	~ctl[\start_alt] = 0;
+	r / c
+};
+~g0 = ~gr.(0); ~g3 = ~gr.(1/3); ~g1 = ~gr.(1);
+~say.(~g0 == [0, 0, 0], "GROOVE 0: straight 16ths, no rests (" ++ ~g0.round(0.01) ++ ")");
+~say.((~g3[0] > 0.3) and: { ~g3[0] > ~g3[1] } and: { ~g3[1] > ~g3[2] } and: { ~g3[2] < 0.1 },
+	"GROOVE 1/3: rests on the beats > 8ths > off-16ths (" ++ ~g3.round(0.01) ++ ")");
+~say.((~g1[0] > 0.85) and: { ~g1[1] > 0.6 } and: { ~g1[2] < 0.25 },
+	"GROOVE 1: the beats rest, the off-16ths play: syncopated (" ++ ~g1.round(0.01) ++ ")");
+~ctl[\start_alt] = 1; thisThread.randSeed = 9; ~line = ~newLine.(); ~k = 0;
+~say.(~cycle.()[0][0] == \note, "GROOVE 1: the first step still plays (the root)");
+~ctl[\start_alt] = 0;
 thisThread.randSeed = 9; ~line = ~newLine.();
 ~e0 = ~cycle.();
 ~ctl[\start_alt] = 1; ~ctl[\size_alt] = 1; ~ctl[\density_alt] = 1; ~ctl[\overlap_alt] = 1; ~e1 = ~cycle.();
@@ -137,7 +158,7 @@ thisThread.randSeed = 21;
 ~line = Array.fill(16, { |i| ~mk.(0) });
 ~line[3] = ~mk.(4, 1.0, 0.0);                    // step 4 slides into step 5
 ~line[5] = ~mk.(2, 1.0, 0.0); ~line[6] = ~mk.(0, 0.0);   // step 6 slides into a rest (step 7)
-~c = ~cycle.();
+~ctl[\start_alt] = 1; ~c = ~cycle.(); ~ctl[\start_alt] = 0;    // (rests need GROOVE above 0)
 ~say.((~c[3][0] == \note) and: { ~c[3][3] > 0.125 } and: { ~c[4][0] == \glide } and: { ~c[4][1] == 36 },
 	"a slide: step 4 holds its gate past the step (" ++ ~c[3][3] ++ " s), step 5 glides (" ++ ~c[4] ++ ")");
 ~say.((~c[5][3] == 0.0625) and: { ~c[6][0] == \rest } and: { ~c[7][0] == \note },
@@ -147,7 +168,7 @@ thisThread.randSeed = 21;
 // new line, swap
 thisThread.randSeed = 4; ~line = ~newLine.(); ~prevLine = ~newLine.();
 ~l0 = ~line; ~freshLine.(); ~l1 = ~line;
-~say.((~l1 !== ~l0) and: { ~prevLine === ~l0 }, "File held: a new line, the old one kept");
+~say.((~l1 !== ~l0) and: { ~prevLine === ~l0 }, "File tap: a new line, the old one kept");
 ~swapLine.(); ~say.(~line === ~l0, "Record: back to the previous line");
 ~swapLine.(); ~say.(~line === ~l1, "Record again: the newer line");
 "ACIDTEST done".postln;
@@ -383,10 +404,10 @@ def sc_buttons():
     ev = [ln for ln in lines if ln.startswith("sc_acid ")]
     errs = [ln for ln in lines if "ERROR" in ln]
     check(not errs, f"no sclang errors ({errs[:2]})")
-    want = ["sc_acid scale 2 natural minor", "sc_acid new line", "sc_acid swap", "sc_acid swap",
-            "sc_acid scale 3 phrygian"]
-    check(ev == want, "edge in the first second ignored; tap = next scale; held = new line (no scale change); "
-                      "Record on, off = two swaps; tap = next scale: %s" % ev)
+    want = ["sc_acid new line", "sc_acid scale 2 natural minor", "sc_acid swap", "sc_acid swap",
+            "sc_acid new line"]
+    check(ev == want, "edge in the first second ignored; tap = a new line; held = the next scale (no new line); "
+                      "Record on, off = two swaps; tap = a new line: %s" % ev)
     cpu = [ln for ln in lines if ln.startswith("NEBTEST cpu")]
     print("  info " + (cpu[0] if cpu else "no CPU reading") + " (scsynth on the PC, %)")
 
