@@ -13,7 +13,7 @@ in the stick's `parked/` folder, where the selector doesn't see it. Before a fir
 root (the last instrument in the bank drops out of reach meanwhile), then move it back.
 
 ## Off the stick (since 2026-11-15)
-These did their job and were taken off. To use one again, copy it back to the stick root: `instr/bt_test.instr` as `bt_test.instr`, `patches/99_pitchlog.pd` as `ZZ_pitchlog.pd`, `sc/01_sctest.scd` and `sc/14_display.scd` as they are. (`14_display` came off on 2026-12-17: since firmware uf2_11 the display starts by itself, with or without the stick.)
+These did their job and were taken off. To use one again, copy it back to the stick root: `instr/bt_test.instr` as `bt_test.instr`, `patches/99_pitchlog.pd` as `ZZ_pitchlog.pd`, `sc/01_sctest.scd` and `sc/14_display.scd` as they are. (`14_display` came off on 2026-12-17: since firmware uf2_11 the display starts by itself, with or without the stick. It waits in the stick's `parked/` folder: move it to the root to use it.)
 
 | File | Bank | What it does | What you hear / get |
 |---|---|---|---|
