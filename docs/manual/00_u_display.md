@@ -18,7 +18,7 @@ exactly as before without it.
   - **Switch the screen on before the module.** The Pi only drives a screen it finds at power-on.
   - **A screen that shows nothing, or a squashed picture** (some small 7" screens): choose another mode in
     `display/mode.txt` (see "If something's wrong").
-- **The display folder** in the stick's root, and **14_display** in the SuperCollider bank.
+- **The display folder** in the stick's root.
 - **Firmware uf2_8** (or later) for the live values.
   - With older firmware the screen shows the labels and the help only, and says "labels only".
 - **Firmware uf2_11** (or later) to use the screen **without the stick**.
@@ -32,7 +32,9 @@ exactly as before without it.
 - **Without the stick (uf2_11):** it starts the same way, from the module's copy of the display folder.
   - The copy is whatever the stick held the last time it was in for a load.
   - New display files reach the module at the next load with the stick in.
-- **To restart it,** for example after copying new display files to the stick, load **14_display** (SuperCollider
+- **To restart it,** for example after copying new display files to the stick, power the module off and on. Or copy
+  `14_display.scd` back to the stick (it's kept off it now the display starts by itself; see Utilities) and load
+  **14_display** (SuperCollider
   bank). Audio passes through it, and you hear:
   - **three high blips** = the display is running;
   - **one low tone** = it failed: `display_report.txt` on the stick says why.
