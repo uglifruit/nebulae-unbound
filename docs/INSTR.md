@@ -143,6 +143,12 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
     Glide the frequency per sample: one 2 ms one-pole took 37-40 dB off, **two 1.5 ms one-poles in series** 60-70 dB
     (−116..−147 dBFS), still instant to the ear. Measure clicks against the local high-frequency floor, not with an
     absolute floor.
+  - **An output limiter that cuts at once and lets go slowly punches holes.** quartet's (cut in one control period,
+    0.4 s release, hard ceiling) turned every loud peak into a 6–20 dB drop for ~0.3 s, heard on hardware as "crops
+    out for a fraction of a second when I'm changing parameters" (2026-12-18). A peak follower with a 5 ms rise and a
+    0.15 s fall, easing the level at 3:1 above a threshold and leaving the tips to a `tanh`, leaves none. Test it
+    with every knob jumping at hand speed and the gain on a probe channel (`quartet_sim.py rough`), not with smooth
+    single-knob sweeps: those never reached it.
   - **`interp` ramps from the previous k-cycle's value**, so a gain clamp computed from this block's peak (`max_k`)
     still lets the block start at the old gain: a one-block spike of 4.5 into the limiter (contour's oscillator,
     when its cycle grew at once). When clamping, assign the a-rate gain directly instead of interpolating.

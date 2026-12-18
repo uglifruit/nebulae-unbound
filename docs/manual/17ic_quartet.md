@@ -85,5 +85,6 @@ Your input joins after the delay, into the bite.
 
 ## Notes
 - The mix is saturated before the filter, as on the original, so even sine voices carry a little grit.
-- A limiter at the output keeps chords and a runaway delay in range without clipping them.
+- A gentle level control at the output keeps chords and a runaway delay in range. It eases the level down rather
+  than cutting it, so turning knobs doesn't make the sound drop out.
 - CPU, measured offline: about half the factory granular looper, reverb included (less with all four voices on).

@@ -54,10 +54,22 @@ alone sounds bad too ("gritty fizz, weak and quiet"), Blend well up.
 - **Revoiced:**
   - mix saturation `tanh(×1.6)/1.2` → `tanh(×1.1)`;
   - the bite as in decision 6;
-  - ×2 makeup at the output, then a peak limiter (`max_k`, 0.4 s release, ceiling 0.85) before the `tanh` safety.
+  - ×2 makeup at the output, then a peak limiter (`max_k`, 0.4 s release, ceiling 0.85) before the `tanh` safety
+    (replaced 2026-12-18, below).
 - **Now:** the drone at −14.6 dBFS, within 3.3 dB over all of Blend; the four voices +4.4 dB over the drone at any
   Blend; the chord's off-harmonic share −18 / −13 / −7 dB at Blend 0 / 0.4 / 1. The bite still adds the 3rd harmonic
   > 15 dB to a C2 sine. CPU unchanged.
+- **2026-12-18, hardware: "works great, but occasionally crops out for a fraction of a second when I'm changing
+  parameters".**
+  - **Cause:** the output limiter. It cut at once (one control period) and let go with a 0.4 s release, so every
+    loud peak cut the whole sound 6–20 dB for about 0.3 s. The peaks came mostly from the delay past noon (its tap at
+    0.9–1.5), also the bite and resonance: in a logged run of every knob jumping at hand speed, the knob moved last
+    before each cut was spread over 12 controls. The synth itself never dropped out: no stage of the signal dips.
+  - **Fix (the owner's choice of three):** a peak follower that rises in 5 ms and falls in 0.15 s, easing the level
+    down at 3:1 above 0.6; the `tanh` rounds what still gets past.
+  - **Measured** (three 60 s runs of every knob jumping, pads, programs): sudden 6 dB cuts per minute 3 / 6 / 4 → 0;
+    the deepest cut −20.8 → −8.2 dB; 1.3 dB louder; the `tanh` past 1 on 1.2 % of samples (was 0).
+  - New scenario `rough` in `tools/quartet_sim.py` (30 s of the same; fails on the old limiter).
 - **Also fixed: hard sync (program 11) was silent.** `syncphasor` takes Hz and was given `kf / sr`, so the master
   ran at ~0.001 Hz. The old "every program differs" check passed on the silence; now every program must sound and
   hard sync must sit on the voice's harmonics.

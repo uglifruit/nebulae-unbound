@@ -19,6 +19,9 @@
   input     your input comes through (after the delay)
   reverb    alt Blend: a stereo reverb
   sweep     every control at its extremes for 60 s: bounded, no NaN; CPU against the factory granular looper
+  rough     every knob jumping at hand speed, pads and programs, 30 s: the level control leaves no holes (hardware
+            2026-12-18: "crops out for a fraction of a second when I'm changing parameters": the old limiter's 0.4 s
+            release after an instant cut)
   m609      Csound 6.09.1: compiles, voice 4 at C2
 Renders go to firmware/dist/quartet_sim/.
 """
@@ -306,6 +309,37 @@ def sc_sweep():
           "%.2fx, worst %.2fx" % (cpu / cpul, cpuw / cpul))
 
 
+def sc_rough():
+    print("rough (every knob jumping at hand speed; the level control's gain on a probe channel)")
+    src = open(INSTR).read()
+    probe = src.replace("outs tanh(aoL * ag), tanh(aoR * ag)", "outs ag, tanh(aoL * ag)")
+    assert probe != src
+    path = os.path.join(OUT, "quartet_probe.instr")
+    open(path, "w").write(probe)
+    knobs = ["gkloopsize", "gkdensity", "gkwindow", "gkoverlap", "gkblend", "gkloopstart", "gkspeed", "gkloopsize_alt",
+             "gkdensity_alt", "gkwindow_alt", "gkoverlap_alt", "gkblend_alt", "gkpitch_alt"]
+    rng = np.random.default_rng(2)
+    auto = "gkpitch = 0.6\n"
+    for i, k in enumerate(knobs):          # a new place 1-5 times a second, reached in ~30 ms, in ADC-sized steps
+        auto += "k%d randh 0.5, %g, %g\nk%ds portk k%d, 0.01\n%s = round((0.5 + k%ds) * 1000) / 1000\n" % (
+            i, rng.uniform(1, 5), rng.uniform(0.01, 0.99), i, i, k, i)
+    auto += ("gkrecord = (frac(kt * 0.7) > 0.4 ? 1 : 0)\ngkreset = (frac(kt * 0.45) > 0.5 ? 1 : 0)\n"
+             "gkfreeze = (frac(kt * 0.3) > 0.4 ? 1 : 0)\ngksource = (frac(kt / 11) > 0.3 ? 1 : 0)\n"
+             "gkfilestate = (frac(kt * 0.37) < 0.05 ? 1 : 0)\n")
+    csd = S.make_csd(path, "rough", 31, auto, sets="start_alt=0", wav="dummy.wav")
+    x, _ = S.render(csd, os.path.join(OUT, "in_silence.wav"), "rough")
+    g, y = x[int(1.2 * SR):, 0], x[int(1.2 * SR):, 1]
+    w = int(0.005 * SR)
+    n = len(g) // w
+    gk = 20 * np.log10(np.maximum(g[:n * w].reshape(n, w).min(1), 1e-6))
+    drop = gk[:-6] - np.array([gk[i:i + 7].min() for i in range(n - 6)])
+    holes = int(((drop[1:] > 6) & (drop[:-1] <= 6)).sum())
+    check("no holes: the gain never falls 6 dB within 30 ms (was 2-6 a minute), never cut more than 10 dB",
+          holes == 0 and gk.min() > -10, "%d holes, deepest %.1f dB" % (holes, float(gk.min())))
+    check("bounded: peak under 1, no NaN", float(np.abs(y).max()) < 1 and not np.isnan(y).any(),
+          "peak %.3f" % float(np.abs(y).max()))
+
+
 def sc_m609():
     print("m609 (Csound 6.09.1)")
     csd = S.make_csd(INSTR, "m609", 4, BASE + "gksource = 1\n", sets=ALTS, wav="dummy.wav")
@@ -325,7 +359,7 @@ def sc_m609():
 def main():
     make_inputs()
     want = sys.argv[1:] or ["drone", "touch", "envelope", "chromatic", "wave", "programs", "hold", "filter", "delay", "bite",
-                            "voicing", "lfo", "input", "reverb", "sweep"]
+                            "voicing", "lfo", "input", "reverb", "sweep", "rough"]
     for w in want:
         globals()["sc_" + w]()
     print("\n%d/%d passed" % (sum(RESULTS), len(RESULTS)))
