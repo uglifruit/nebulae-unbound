@@ -184,7 +184,9 @@ docs/manual/         00_*.md (front: selector + stick map) and NN_*.md sections 
                      tools/manual_odt.py -> docs/manual/Nebulae instruments.odt (+ .pdf). Update the stick map when
                      the stick changes; new instrument guides go here as NN_name.md (or "@include ../X.md")
                      Also `tools/instruments_odt.py --pdf` -> docs/manual/Nebulae instrument guides.odt (+ .pdf): the
-                     instrument guides alone, printable (the owner asked 2026-12-19), from nebinfo's INSTRUMENTS list
+                     instrument guides alone, printable (the owner asked 2026-12-19), from nebinfo's INSTRUMENTS list;
+                     each guide ends on a page with its two display screens, colours inverted for paper
+                     (from docs/img/display/: run tools/display_gallery.py first; --no-screens leaves them out)
 docs/img/display/    every instrument's knob page + quick-reference card, rendered by tools/display_gallery.py, which
                      also writes the README's "Every instrument on the display" section (rerun after nebinfo.py)
 display/info/        companion-display help + knob/button mapping files, one pair per instrument (GENERATED from

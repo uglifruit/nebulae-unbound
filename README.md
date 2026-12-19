@@ -2564,8 +2564,8 @@ Guide: [`19i_sc_cmdloop.md`](docs/manual/19i_sc_cmdloop.md) · display files: [`
 
 ## Documentation
 - [The complete manual (PDF)](docs/manual/Nebulae%20instruments.pdf), and its sources in [`docs/manual/`](docs/manual/)
-- [The instrument guides (PDF)](docs/manual/Nebulae%20instrument%20guides.pdf): every instrument's guide and nothing
-  else, printable ([ODT](docs/manual/Nebulae%20instrument%20guides.odt))
+- [The instrument guides (PDF)](docs/manual/Nebulae%20instrument%20guides.pdf): every instrument's guide, each ending with
+  its two display screens (inverted for print), printable ([ODT](docs/manual/Nebulae%20instrument%20guides.odt))
 - [Every instrument on the companion display](#every-instrument-on-the-display): what its display files say and the
   screens they make
 - [`docs/DEPLOY.md`](docs/DEPLOY.md): getting instruments onto the module, and testing on a PC

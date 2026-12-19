@@ -418,7 +418,8 @@ sc_mosaic.
      bookmarks, so running it again replaces them and never touches their own text). It refuses while
      LibreOffice has the file open. Never edit their text by hand.
    - the instruments-only guide: `python tools/instruments_odt.py --pdf` (every guide in nebinfo's list, in bank
-     order -> `docs/manual/Nebulae instrument guides.odt` + PDF);
+     order, each ending on a page with its two display screens inverted for print ->
+     `docs/manual/Nebulae instrument guides.odt` + PDF); after the display gallery below, as it uses its renders;
    - the display: `python tools/nebinfo.py` (help/map files; a line in its INSTRUMENTS table first), then
      `python tools/display_gallery.py` (the README's per-instrument display section and its renders in
      `docs/img/display/`; `--check` says whether it's up to date).
