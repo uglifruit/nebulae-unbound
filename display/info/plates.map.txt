@@ -21,6 +21,7 @@ record = PAIR 1 | Touch pair 1: it sounds while held, or while a gate is high
 record.note = hold
 record.led = on while touched
 file = LFO LOGIC | The LFO logic: A OR B → A AND B → A + B
+file.values = A OR B, A AND B, A + B
 source = PAIR 4 | Pair 4 on/off: a pair that drones by itself
 source.note = on/off
 source.led = on = on

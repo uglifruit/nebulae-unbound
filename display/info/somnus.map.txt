@@ -17,9 +17,11 @@ density = FILTER | Filter cutoff (File = mode; alt Density = resonance)
 overlap = ECHO | Echo: two taps (left at T, right at 1.5 T); more = wetter with more repeats (alt Overlap = time)
 window = RESONATOR | Resonator: three tuned resonances (root, fifth, octave; alt Pitch = tune); more = wetter and longer
 blend = SOURCE | Source: sine → supersaw → wavetable read from the loop → the loop itself
+blend.values = sine, supersaw, wavetable, the loop itself
 record = RECORD | Record into the loop: your input, layered over what's there (alt Size = how much of the old stays). With alt Record on, it records the output instead
 record.led = on = recording
 file = FILTER MODE | Filter mode: low-pass → band-pass → high-pass → comb
+file.values = low-pass, band-pass, high-pass, comb
 source = INPUT IN | Your input straight into the effects too
 source.led = on = input
 reset = RANDOMISE | Randomise: the source, loop start and length, filter, resonator, echo and detune jump somewhere new, gliding there

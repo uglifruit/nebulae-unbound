@@ -28,5 +28,6 @@ speed = Input gain | The Nebulae's input gain
 size = range | Range of the fine Z morph
 overlap = mode | Octave levels: more up (anticlockwise), even (noon), more down (clockwise)
 window = range | Instant-detune range
-blend = mode | Blend mode (above)
+blend = mode | Blend mode
+blend.values = left: XY kept · Z→XYZ→XY, 9 o'clock: XY→XYZ→Z · Z kept, noon: both to XYZ, 3 o'clock: XY→XYZ→Z · Z→XYZ→XY, right: XY→XYZ→Z both ways
 record = X | No morphing on X

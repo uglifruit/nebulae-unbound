@@ -14,11 +14,13 @@ speed = TEMPO | Tempo when nothing is patched into Reset: 40 to 240 beats a minu
 start = VARIATION | Variation: anticlockwise the plain theka; clockwise fills on more and more beats (sam and the beat before it are never filled)
 size = BAYAN BEND | Bayan bend (gamak): the bass swoops up and back after its open strokes, none → deep
 density = LAYA of fills | Laya of the fills: 2 strokes a beat (dugun) → 3 (tigun) → 4 (chaugun)
+density.values = dugun, tigun, chaugun
 overlap = RING | Ring: open and ringing → dry and choked
 window = STROKE | Stroke: soft fingertips → hard, bright strokes
 blend = ROOM | Room: dry → a hall
 record = TIHAI | Tihai: a phrase three times, its last stroke on the next sam. Pressed too late in the cycle, it lands on the sam after
 file = TAAL | The next taal, from the next sam: teental (16), jhaptaal (10), rupak (7), ektaal (12), keherwa (8), dadra (6), then round
+file.values = teental (16), jhaptaal (10), rupak (7), ektaal (12), keherwa (8), dadra (6)
 source = TO SAM | To sam: free-running, the cycle starts again now; with a clock, the next pulse is sam
 reset = CLOCK | Clock: one pulse = one beat (matra). The tabla subdivides inside the beat. No clock = its own tempo; a pause, then a clock = it starts at sam
 freeze = HOLD | Hold: the same cycle repeats exactly, fills and all. Unlit, it improvises new fills every cycle

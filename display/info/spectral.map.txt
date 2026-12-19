@@ -24,7 +24,7 @@ source = SEALED | Sealed: a frozen sound keeps its own phases, so nothing of the
 source.led = on = sealed
 reset = RE-ROLL | Re-roll every band gain now. Clock it for rhythmic spectral patterns (start fully CCW so re-rolls only come from the clock)
 reset.led = flashes
-freeze = FREEZE | Freeze the spectrum: hold the magnitudes (see below). A gate into the Freeze jack toggles it
+freeze = FREEZE | Freeze the spectrum: hold the magnitudes. A gate into the Freeze jack toggles it
 freeze.led = on = frozen
 
 [alt]

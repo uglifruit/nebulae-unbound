@@ -19,7 +19,8 @@ window = ACCENT | Accent: how hard the accented notes hit (louder, a sharper, hi
 blend = DRIVE | Drive: clean → a distortion pedal after the filter
 record = PREVIOUS | Back to the previous line. Press again for the other one (a swap between the two)
 record.led = changes on each swap
-file = NEW/SCALE | tap (button or gate): A brand-new line, in the scale you're on. The old one is kept for Record / held 1 s: The same line in the next scale: the notes keep their places, so the shape stays and the flavour changes. 17 scales in turn (below), then round to the first; hold again for the next
+file = NEW/SCALE | tap (button or gate): A brand-new line, in the scale you're on. The old one is kept for Record / held 1 s: The same line in the next scale: the notes keep their places, so the shape stays and the flavour changes. 17 scales in turn, then round to the first; hold again for the next
+file.values = acid minor, natural minor, phrygian, harmonic minor, phrygian dominant, hungarian minor, double harmonic, dorian, minor pentatonic, blues, in-sen, mixolydian, major pentatonic, locrian, whole tone, diminished, chromatic
 source = INPUT | Your input through the filter instead of the oscillator: the line's gate, envelopes and accents squelch whatever you patch in
 source.led = on = input
 reset = CLOCK | Clock: one pulse = one step (a 16th). The patch measures the clock and sends each step ahead, so steps land on the pulses despite SuperCollider's latency. No clock = its own tempo; a clock after a pause starts the line from step 1

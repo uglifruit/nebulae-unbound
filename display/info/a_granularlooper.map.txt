@@ -39,4 +39,5 @@ window = Random grain drop-outs | Random grain drop-outs
 blend = The input... | The input frequency-modulates the grains
 record = Overdub keeps the loop's... | Overdub keeps the loop's length (layers into it rather than extending it)
 file = File order | File order: forwards → backwards → random (the File light fades up, down, or flickers)
+file.values = forwards, backwards, random
 freeze = Grain sync | Grain sync: with Density fully anticlockwise, every gate into the Source jack fires a grain

@@ -11,6 +11,7 @@ about = A Strymon/Valhalla-style shimmer reverb. A lush 8-line reverb has a pitc
 [main]
 pitch = Voice A interval | Voice A interval in semitones. The click = +12 (octave up). Turn to change the interval (−24 … +36), and use V/oct to sequence it
 speed = Voice B interval | Voice B interval. Between the two clicks = off. Past the right click: +5, +7, +12, +19, +24. Past the left click: −5, −12, −24 (sub-octaves). Speed carries over from the last instrument, so check it after loading
+speed.values = between the clicks: off, right: +5 / +7 / +12 / +19 / +24, left: −5 / −12 / −24
 start = Pre-delay 0 → 1 s | Pre-delay 0 → 1 s (squared curve: noon = 250 ms)
 size = Decay time | Decay time: 0.4 s → 60 s (noon ≈ 5 s)
 density = Shimmer amount | Shimmer amount. 0 = plain reverb. Noon = classic halo. CW = dense, fast-climbing shimmer

@@ -12,6 +12,7 @@ about = Radek Rudnicki's Pd instrument. Two slicers cut up samples according to 
 pitch = SLICER 2 SPEED / PITCH | Slicer 2's speed / pitch
 speed = SLICER 1 SPEED / PITCH | Slicer 1's speed / pitch
 start = ALGORITHM | Algorithm: four zones, each a different slicing algorithm; the fifth (fully clockwise) is free-running loops
+start.values = algorithms 1 to 4, free-running loops
 size = SLICER 1 VOLUME | Slicer 1's volume
 density = TEMPO | Tempo: the internal clock's rate
 overlap = SLICER 2 VOLUME | Slicer 2's volume

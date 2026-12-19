@@ -16,10 +16,12 @@ size = RESONANCE | Resonance: gentle → sharp peaks. In the last part of the tu
 density = PEAKS | Peaks: 1 to 4 (one plain resonant filter up to all four)
 overlap = DRIVE | Drive into the filter (unity at about a third)
 window = OUTPUT | The output, morphing smoothly: low-pass → band-pass → high-pass → smile. Smile passes lows and highs, with a resonant edge at each end and a dip between (it widens as you spread the peaks)
+window.values = low-pass, band-pass, high-pass, smile
 blend = dry <-> filter | Dry input ↔ filter (equal power). It loads fully clockwise
 record = Dirty | Dirty: saturation before and after the peaks, and the sound pulls the cutoff, so it growls
 record.led = on = dirty
 file = Peak shape | Peak shape: even (evenly spaced) → harmonic (1 : 2 : 3 : 4) → octaves → chord (root, fifth, octave, tenth). Four presses go round
+file.values = even, harmonic, octaves, chord
 source = The right input stops being... | The right input stops being audio and modulates the cutoff at audio rate (FM: growls, metallic and bell tones). The left input then feeds both channels. alt Start = depth
 source.led = on = FM
 reset = Ping | Ping: every peak rings at its frequency (alt Density sets how long). Patch a sequencer gate in for drums and plucks, even with no input

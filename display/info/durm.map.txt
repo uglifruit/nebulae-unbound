@@ -10,7 +10,7 @@ about = Eli Pechman's Pd drum machine ("DUUUUUUUURRRM"): a bass drum, snare, clo
 
 [main]
 pitch = Bass drum: pitch | Bass drum: pitch; Snare: pitch; Hi-hats: pitch; Percussion: base pitch
-speed = the shared effect | the shared effect (below): left of noon one thing, right of noon another
+speed = the shared effect | the shared effect: left of noon one thing, right of noon another
 start = Bass drum: pitch envelope... | Bass drum: pitch envelope decay; Snare: pitch envelope decay; Hi-hats: envelope → pitch amount; Percussion: harmonic ratio numerator
 size = Bass drum: amplitude decay | Bass drum: amplitude decay; Snare: amplitude decay; Hi-hats: decay (closed = 1/10 of open); Percussion: amplitude decay
 density = Bass drum: pitch envelope... | Bass drum: pitch envelope amount; Snare: pitch envelope amount; Hi-hats: oscillator spread; Percussion: harmonic ratio denominator
@@ -28,3 +28,4 @@ pitch = Bass drum's pitch range | Bass drum's pitch range (keeps it low)
 speed = Input gain | Audio input gain
 start = How much that setting is... | How much that setting is randomised on each hit (unlocked drums only)
 window = Choose the shared effect | Choose the shared effect
+window.values = Trigger randomiser, Compand / distort, DJ-style filter, DJ-style downsampler

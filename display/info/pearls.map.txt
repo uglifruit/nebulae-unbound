@@ -19,6 +19,7 @@ window = SHAPE | SHAPE: grain envelope, from sharp to smooth
 blend = DRY/WET | DRY/WET
 record = TAP TEMPO new | TAP TEMPO new: tap 2+ times to clock the grains; later taps re-align; hold 1 s to stop
 file = QUALITY | QUALITY, on release: hi-fi → cold digital → sunny tape → scorched cassette → hi-fi. Hold 1.5 s: restart the automatic input gain
+file.values = hi-fi, cold digital, sunny tape, scorched cassette
 source = Wavetable synth mode on/off | Wavetable synth mode on/off
 reset = SEED | SEED: a tap plays one grain (in delay mode, tap tempo). Re-lock the grain generator: hold 4 s and release, or press Freeze while holding / gate: SEED input: each trigger plays a grain; a clock plays grains in time (counts as patched while edges arrive, 4 s timeout)
 freeze = FREEZE | FREEZE: stops recording, the grains keep playing the buffer (the gate holds it while high)

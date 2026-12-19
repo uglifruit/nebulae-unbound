@@ -20,8 +20,9 @@ blend = STEP | Step: how far each filter's register pattern moves its pitch, up 
 record = LOCK | Lock: both registers turn as 8-step loops, so the pitch pattern repeats while everything else still plays
 record.note = on/off
 record.led = on = locked
-file = MODE | Next mode (below). Held 1 s: hush: both filters stop at once and everything stays quiet until the next ping
+file = MODE | Next mode. Held 1 s: hush: both filters stop at once and everything stays quiet until the next ping
 file.note = hold: hush
+file.values = PING, DUET, PATTERN, SWARM
 source = INPUT | Input: the left input feeds filter A, the right feeds B. Anything you send in pings them, trips their comparators and drives the whole system
 source.note = on/off
 source.led = on = input
@@ -44,7 +45,9 @@ density = Comparator sensitivity | Comparator sensitivity: left = deaf (only lou
 density.default = a little past noon
 overlap = Pulse source | Pulse source, six zones: A's pings, B's pings, both, coincidences (A and B within 10 ms), register (a new 1 in A's register), A's pings ÷ 4
 overlap.default = A's pings
+overlap.values = A's pings, B's pings, both, coincidences, register, A's pings ÷ 4
 window = Cross-FM balance | Cross-FM balance: left = only B bends A, noon = both, right = only A bends B
 window.default = both
 blend = Scale | Scale, six zones: raw (free), chromatic, pentatonic, major, minor, just
 blend.default = pentatonic
+blend.values = raw, chromatic, pentatonic, major, minor, just

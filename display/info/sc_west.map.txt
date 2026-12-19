@@ -12,10 +12,12 @@ about = A SuperCollider voice in the west-coast style: a complex oscillator, a w
 pitch = NOTE, 1V/oct | The note: the click = C3
 speed = DRIFT <- -> GLIDE | Left of the centre: drift, the pitch wanders like an old oscillator (up to 25 cents). Right of it: glide between notes (up to 2 s). The centre: neither
 start = FM RATIO | FM ratio, stepped: 1/4, 1/2, 3/4, 1, 5/4, 3/2, 2, 5/2, 3, 7/2, 4, 5, 6, 7, 8 times the note. Whole numbers stay harmonic; the halves and quarters give bell-like and sub tones
+start.values = 1/4, 1/2, 3/4, 1, 5/4, 3/2, 2, 5/2, 3, 7/2, 4, 5, 6, 7, 8
 size = FM INDEX | FM index: none → deep. The strike opens it a little more
 density = FOLDS | Folds: none → many. The folder adds harmonics, and turning it sweeps them; the strike opens it a little more
 overlap = DECAY 30 ms .. 4 s | Decay of the gate: 30 ms (a click, a pluck) → 4 s (a long ring)
 window = SHAPE sine/tri/saw | The shape before the folder: sine → triangle → saw
+window.values = sine, triangle, saw
 blend = PEAK | Peak: how bright the gate opens on a strike (400 Hz → 18 kHz)
 record = AUTO | Auto-strike: the gate is struck by an internal clock (alt Start = its rate)
 record.led = on = auto

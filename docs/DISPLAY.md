@@ -45,6 +45,13 @@ corrects one point it missed (§2.2).
   `14_display` restart keeps the current mode. *(To test)*: whether `tvservice -e` refuses a mode missing from the
   screen's EDID, or forces it (a black screen; undo by commenting the line out again). The modes on offer are in
   `display_report.txt` (`tvservice -m CEA/DMT`). It travels with `display/`, so uf2_11's card copy carries it.
+- **Quick-reference card: MODES (2026-12-19, the owner: "if a knob or button changes mode, list the modes on the
+  hold-Source help page; some say 'see below' but they aren't").** 83 lists on 50 instruments' cards (`.values`
+  in the map files, from guide tables and descriptions, plus `display/modelists.txt`, checked against the guides);
+  "see below"-style references taken out of the card's text; the "Source + Record" rows (chop, partials, shift,
+  vocoder) now under alt Record (the card said "Source + Source: All of the above back to their defaults"). The
+  card picks its layout so the modes and the instrument's holds always fit (`display_tests.py` draws all 71).
+  Format and rules: `display/README.md`, "Mode lists".
 - **Rules kept:** patch-agnostic (no instrument changed, §5.5); lowest priority on its own core (measured 0.3–1.1 %
   of one core); the program writes nothing to the SD card while it runs (uf2_11's mirror of `display/`, 1.5 MB, is
   written only at a load and only when files changed); the firmware imports the sender guarded, so it can't stop

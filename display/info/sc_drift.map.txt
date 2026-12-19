@@ -12,6 +12,7 @@ about = A SuperCollider drone. Five detuned voices on a morphing oscillator (saw
 pitch = PITCH, 1V/oct | Pitch (click = C4)
 speed = DRIFT RATE | Drift rate (slow ↔ fast)
 start = OSCILLATOR | Oscillator: saw → pulse → sine
+start.values = saw, pulse, sine
 size = DETUNE SPREAD | Detune spread: unison → wide
 density = FILTER CUTOFF | Filter cutoff (80 Hz – 12 kHz)
 overlap = DRIFT DEPTH | Drift depth: the filter and pulse width move

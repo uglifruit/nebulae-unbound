@@ -16,6 +16,7 @@ size = DELTA | Delta: the playhead's jumps (also only once moved): left = note b
 density = NOTES | Which notes sound. Each note keeps its own die, so the same notes drop out as you turn it down; the top adds quick repeats
 overlap = VARY | Variation, pass by pass: some passes play reversed, rotated or upside down, some notes move. It never changes the take: turn it back and the phrase is exactly as you played it
 window = VOICE | The voice: Pluck, Mallet, Bell, Reed, West, Wave (contour's), darker to brighter inside each
+window.values = Pluck, Mallet, Bell, Reed, West, Wave
 blend = SPACE | The space: dry to a room
 record = REC | Press to start recording, press again to stop. With a clock on Reset both snap to the nearest pulse, so the take is a whole number of beats. If a take is looping, the new one starts at its next top (play along, then let go). A recording stops itself at 60 s
 record.note = on/off
@@ -37,6 +38,7 @@ pitch = Fine tune | Fine tune, up to +1 semitone
 pitch.default = in tune
 start = Scale | Scale, 13 zones: major, minor, dorian, mixolydian, lydian, phrygian, harmonic minor, major pentatonic, minor pentatonic, whole tone, diminished, chromatic, unquantised (exactly as played)
 start.default = unquantised
+start.values = major, minor, dorian, mixolydian, lydian, phrygian, harmonic minor, major pentatonic, minor pentatonic, whole tone, diminished, chromatic, unquantised
 size = Interval stretch | Interval stretch: ½× (left) to 2× (right) round the first note
 size.default = as played
 density = Note length | Note length, as a share of each note's own length (legato above about 4/5: Reed, West and Wave tie)

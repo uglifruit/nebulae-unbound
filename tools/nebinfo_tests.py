@@ -4,6 +4,7 @@
   python tools/nebinfo_tests.py
 """
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -139,6 +140,93 @@ class TestContent(unittest.TestCase):
                     self.assertTrue(label, "%s %s %s" % (fn, layer, c))
                     self.assertLessEqual(len(label), gen.LABEL_MAX + 3, "%s %s %s" % (fn, layer, c))
                     self.assertFalse(label.startswith("("), "%s %s %s" % (fn, layer, c))
+
+
+class TestModeLists(unittest.TestCase):
+    """2026-12-19, the owner: every control that changes mode (a scale, an algorithm) listed on the quick-reference
+    card; "see below" there points nowhere."""
+
+    def test_heading_control(self):
+        self.assertEqual(gen.heading_control("Ecosystems (File)"), ("main", "file"))
+        self.assertEqual(gen.heading_control("Harmony (alt Window)"), ("alt", "window"))
+        self.assertEqual(gen.heading_control("The programs (File) and what Density does in each"), ("main", "file"))
+        self.assertEqual(gen.heading_control("The shared effect (Speed; choose with alt Window)"), ("alt", "window"))
+        self.assertEqual(gen.heading_control("V/oct mode (File short press)"), ("main", "file"))
+        self.assertIsNone(gen.heading_control("Alt layer (hold Source)"))
+        self.assertIsNone(gen.heading_control("Some settings"))
+
+    def test_tables(self):
+        self.assertEqual(gen.table_values(["#", "Mode", "Left"], [["1", "**Classic**", "a"], ["2", "**Stereo**", "b"]],
+                                          ("main", "file")), ["Classic", "Stereo"])
+        # no bold: the names' column; a bold word in another column isn't a name (quartet's "open at noon")
+        self.assertEqual(gen.table_values(["#", "Program", "Density"], [["1", "Unison (at load)", "x"],
+                                                                         ["9", "DJ filter", "**open at noon**"]],
+                                          ("main", "file")), ["Unison", "DJ filter"])
+        # a position column is skipped: the names are in the next one
+        self.assertEqual(gen.table_values(["alt Window", "The jack fires on"],
+                                          [["first sixth", "every event"], ["2nd", "the first object (centre)"]],
+                                          ("alt", "window")), ["every event", "the first object"])
+        self.assertEqual(gen.table_values(["Control", "Does"], [["**size**", "x"], ["**density**", "y"]],
+                                          ("main", "source")), [])                  # a knob table names no modes
+
+    def test_descriptions(self):
+        self.assertEqual(gen.desc_values("Scale, six zones: raw (free), chromatic, pentatonic, major, minor, just"),
+                         ["raw", "chromatic", "pentatonic", "major", "minor", "just"])
+        self.assertEqual(gen.desc_values("Skew, three settings in turn: off → inverse (apart) → tandem (same)"),
+                         ["off", "inverse", "tandem"])
+        self.assertEqual(gen.desc_values("Tape type, in turn: reel-to-reel (clean, wide), cassette, VHS (dull)"),
+                         ["reel-to-reel", "cassette", "VHS"])
+        self.assertIsNone(gen.desc_values("Pattern length: 4 to 32 steps (16 at about a third)"))
+        self.assertIsNone(gen.desc_values("Tone: dark → bright"))
+
+    def test_strip_refs(self):
+        self.assertEqual(gen.strip_refs("Output mode (below): a press = the next one"), "Output mode: a press = the next one")
+        self.assertEqual(gen.strip_refs("The program: a press steps on (eleven go round, see below); hold 1 s"),
+                         "The program: a press steps on (eleven go round); hold 1 s")
+        self.assertEqual(gen.strip_refs("Next ecosystem (the six below). Hold 1 s = back to Rain"),
+                         "Next ecosystem. Hold 1 s = back to Rain")
+        self.assertEqual(gen.strip_refs("Overtones: the timbre scan (see the table)"), "Overtones: the timbre scan")
+        self.assertEqual(gen.strip_refs("Coupled → Res only → Exc only → Coupled. See below. It starts on Coupled"),
+                         "Coupled → Res only → Exc only → Coupled. It starts on Coupled")
+        self.assertEqual(gen.strip_refs("a sine an octave below the note"), "a sine an octave below the note")
+
+    def test_no_references_left_on_the_card(self):
+        ref = re.compile(r"\((?:see [^)]*|below|above|table (?:above|below)|the \w+ below|[^)]*, below)\)|"
+                         r"\bsee (?:below|above|the table)\b|All of the above", re.I)
+        for fn in sorted(os.listdir(INFO)):
+            if fn.endswith(".map.txt"):
+                for layer in ("main", "alt"):
+                    for c, (lab, desc) in load(fn[:-8])[layer].items():
+                        self.assertIsNone(ref.search(lab + " " + desc), "%s %s.%s: %s" % (fn, layer, c, desc))
+
+    def test_lists(self):
+        self.assertEqual(load("tangle")["extra_alt"]["start.values"], "low-pass, band-pass, high-pass")
+        self.assertEqual(load("contour")["extra_alt"]["window.values"], "Weighting, Modal, Fifths, Neo-Riemannian")
+        self.assertEqual(load("drip")["extra_main"]["file.values"], "Rain, Tap, Bounce, Contagion, Chorus, Weather")
+        q = load("quartet")["extra_main"]["file.values"].split(", ")
+        self.assertEqual(len(q), 11)
+        self.assertIn("DJ filter", q)
+        self.assertEqual(load("durm")["extra_alt"]["window.values"].split(", ")[0], "Trigger randomiser")
+        self.assertEqual(load("sc_acid")["extra_main"]["file.values"].count(","), 16)    # 17 scales
+        self.assertEqual(load("topokits")["alt"]["pitch"][0], "Kit")                   # a label from modelists.txt
+        n = sum(1 for fn in os.listdir(INFO) if fn.endswith(".map.txt") and
+                any(k.endswith(".values") for m in (load(fn[:-8]),) for k in list(m["extra_main"]) + list(m["extra_alt"])))
+        self.assertGreaterEqual(n, 50)
+
+    def test_curated_items_are_in_the_guides(self):
+        cur = gen.curated_lists()
+        guides = dict((i[0], i[3]) for i in gen.INSTRUMENTS)
+        for k, items in cur.items():
+            if len(k) == 3:
+                self.assertEqual(gen.unmatched_items(gen.load(guides[k[0]]), items), [], k)
+
+    def test_source_combo_rows_are_alt_buttons(self):
+        """"| **Source + Record** | ... |" is alt Record (it was filed under Source: "Source + Source" on the card)."""
+        for key in ("chop", "partials", "shift", "vocoder"):
+            m = load(key)
+            self.assertIn("record", m["alt"], key)
+            self.assertTrue(m["alt"]["record"][1].startswith("Every alt setting back to"), key)
+            self.assertNotIn("All of the above", m["alt"].get("source", ("", ""))[1], key)
 
 
 class TestFiles(unittest.TestCase):

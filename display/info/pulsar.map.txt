@@ -20,6 +20,7 @@ blend = dry <-> pulsar | Dry input ↔ pulsar (equal power). It loads fully cloc
 record = PLUCK | Pluck: the voice is silent until Reset, and each Reset plays a note that dies away (alt Window sets how fast). Off = a drone
 record.led = on = pluck
 file = WAVE | Next grain waveform: sine, saw, square, vowel, noise
+file.values = sine, saw, square, vowel, noise
 source = AUDIO IN | The grains are made of the live input instead of a waveform: whatever you play, chopped into grains at the pitch. Start then transposes it (±2 octaves, noon = as played)
 source.led = on = input
 reset = SYNC/NOTE | Sync: the pulse train restarts on the gate, so a clock locks it. With Pluck on, it also plays a note

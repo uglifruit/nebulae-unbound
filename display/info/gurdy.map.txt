@@ -20,6 +20,7 @@ blend = dry <-> gurdy | Dry input ↔ gurdy (it loads fully clockwise)
 record = DOG ON | The dog buzzes all the time
 record.led = on = buzzing
 file = MODE | Mode: major → mixolydian → dorian (fifth drones) → minor (octave drones). The scale and the drones change together
+file.values = major, mixolydian, dorian, minor
 source = MELODY | The melody string on. At load: the drones alone
 source.led = on = melody
 reset = STROKE | A crank stroke: the dog barks. Patch a clock for a rhythm

@@ -21,6 +21,7 @@ record = SCALE ROTATION | Scale rotation (latching). Off: the six notes rotate r
 record.led = on = scale rotation
 file = SCALE | Scale, eleven in turn: chromatic, major, minor, pentatonic, whole tone, harmonic series, raga Bhairav, 17-TET, slendro, Bohlen-Pierce, membrane (a drum's modes), then round again
 file.note = 11
+file.values = chromatic, major, minor, pentatonic, whole tone, harmonic series, raga Bhairav, 17-TET, slendro, Bohlen-Pierce, membrane
 source = LOCK | Lock (latching): the odd bands (left) hold their notes while the even ones rotate on
 source.note = odds
 source.led = on = locked

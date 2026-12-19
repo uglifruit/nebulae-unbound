@@ -20,7 +20,8 @@ window = CROSSFADE at loop edges | crossfade at the sub-loop edges (all heads); 
 blend = input <-> loop mix | dry input ↔ loop playback; Notes: CW = loops only
 record = REC/OVD | 1st press: start recording. 2nd press: close the loop and start playing. Later presses: overdub on/off
 file = PAUSE | pause the selected head (it fades and winds down like tape). Press again: it restarts from the top
-source = HEAD bit1 | select the head (see above)
+source = HEAD bit1 | select the head
+source.values = head 1: both lights off, 2: Source lit, 3: Freeze lit, 4: both lit
 reset = RESTART | restart all heads from the start of their sub-loops
 freeze = HEAD bit2 | 
 
@@ -34,3 +35,4 @@ window = TAPE WOBBLE | tape wobble (wow and flutter) on all heads
 blend = DEGRADE | degrade: each pass gets quieter and duller (sound-on-sound fade)
 record = CLEAR | clear the loop
 file = GRID | grid: off → 4 → 8 → 16 → off. Positions and sizes snap to 1/4, 1/8 or 1/16 of the loop
+file.values = off, 4, 8, 16

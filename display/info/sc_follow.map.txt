@@ -12,6 +12,7 @@ about = A SuperCollider instrument that listens to what you play into it, a voic
 pitch = INTERVAL | The harmony interval, in steps of the scale: the click = a third above. Turning it moves a step at a time; one octave of V/oct = seven steps (an octave), so a sequencer into V/oct plays the harmony line
 speed = EXTRA | Extra: between the clicks none; right of the right click a sub-octave under your note; left of the left click an octave above
 start = VOICE | Voice: FM bell, soft square, supersaw pad (three zones)
+start.values = FM bell, soft square, supersaw pad
 size = GLIDE / note length | Sustained: how fast the harmony glides to a new note. Arpeggio: how long each note rings
 density = ARPEGGIO | Arpeggio. The first quarter = off: the harmony is held under your notes, following your level. Then on the beat, 8ths, 16ths of the beat it hears (or of the clock on Reset)
 overlap = VOICES | Voices: one harmony; past a third a second one (a further third up); past two thirds also your note an octave up
@@ -20,6 +21,7 @@ blend = dry <-> harmony | Dry ↔ harmony (equal power)
 record = BELOW | Below: the harmony goes under your note instead of over it
 record.led = on = below
 file = ARP ORD | Next arpeggio order: up, down, up-down, random
+file.values = up, down, up-down, random
 source = CHROMATIC | Chromatic: no key, every note gets the same interval (parallel major thirds at the click)
 source.led = on = chromatic
 reset = ARP CLK | Clock for the arpeggio: one pulse = one note. When no pulse has come for 2 s it follows the beat it hears

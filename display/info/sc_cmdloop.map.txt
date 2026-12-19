@@ -12,7 +12,9 @@ about = A SuperCollider looper that plays itself. The loop, a grab of your input
 pitch = TRANSPOSE, 1V/oct | Transpose (the click = normal). Each step starts on the grid, so the loop stays in time
 speed = TEMPO | Tempo when nothing is patched into Reset: 60 BPM at the bottom, 120 at the centre, 180 at the top
 start = PROGRAM | Program 1 to 16, gentle → wild: 1 plays plainly; 2 reverses every fourth step; then half-speed drops, stutters, jumps back, double-time flurries, a reversed beat, stutters and skips, gating, speed games, skips, heavy stutter, holds and reverses, everything in pairs, cycling chaos; 16 = new random commands every bar
+start.values = 1 plain, 2 every 4th step reversed, half-speed drops, stutters, jumps back, double-time flurries, a reversed beat, stutters and skips, gating, speed games, skips, heavy stutter, holds and reverses, everything in pairs, cycling chaos, 16 new random commands every bar
 size = STEP | Step: how long each command lasts: a 16th, an 8th, a quarter or a half note
+size.values = a 16th, an 8th, a quarter, a half note
 density = MUTATION | Mutation: random commands replace steps of the program. Fully anticlockwise = the program as it is
 overlap = REPEAT size | Repeat size: the slice a "repeat" step stutters, from a 32nd to a quarter note
 window = TRANSITIONS | Transitions: instant jumps between speeds ↔ tape-like ramps; and the edges from sharp to soft
@@ -28,6 +30,7 @@ freeze.led = on = locked
 [alt]
 start = Grab length | Grab length: 1, 2 or 4 bars
 start.default = 1 bar
+start.values = 1, 2, 4 bars
 size = Swing | Swing
 size.default = straight
 density = Which commands mutation uses | Which commands mutation uses: all → speed only (play, reverse, half, double)

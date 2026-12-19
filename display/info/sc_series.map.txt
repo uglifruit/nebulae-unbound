@@ -16,6 +16,7 @@ size = LOOP | The loop: 2 to 64 notes of the fastest voice, then back to the sta
 density = VOICES 1..4 | Voices, 1 to 4. Each new voice plays half as fast as the one before, lower down (alt Window)
 overlap = INTERVAL | The interval: one step of the series = 1, 2, 3 or 4 steps of the scale. Small = stepwise and close; large = leaping
 window = TIMBRE mallet/bell/reed | Timbre: a soft mallet → an FM bell → a reed
+window.values = mallet, FM bell, reed
 blend = SPACE | Space: a reverb
 record = BACKWARDS | Backwards: the series runs in reverse (retrograde) from where it is
 record.led = on = backwards
@@ -29,9 +30,11 @@ freeze.led = on = held
 [alt]
 start = Scale | Scale: major, minor, dorian, phrygian, lydian, mixolydian, major pentatonic, minor pentatonic, chromatic
 start.default = major
+start.values = major, minor, dorian, phrygian, lydian, mixolydian, major pentatonic, minor pentatonic, chromatic
 size = Note length | Note length: short → long and ringing
 size.default = short
 window = Voice spacing | Voice spacing: an octave lower each → a fifth lower each → all in unison
 window.default = octaves
+window.values = octaves apart, fifths apart, unison
 blend = Stereo | Stereo: wide → mono
 blend.default = wide

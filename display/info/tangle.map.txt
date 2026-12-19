@@ -19,7 +19,7 @@ window = CUTOFF | Filter cutoff: 30 Hz to 16 kHz
 blend = REG -> FILTER | How far the register steps the filter cutoff (up to ±3 octaves): sequenced filter sweeps
 record = INPUT | Your input feeds the register: the left input's polarity replaces OSC1 as the bit it samples. The register then turns your audio into patterns
 record.led = on = input
-file = MODE | Output mode (below): a press = the next one; held 1 s = back to Classic. It starts in Classic every time
+file = MODE | Output mode: a press = the next one; held 1 s = back to Classic. It starts in Classic every time
 file.values = Classic, Stereo, Dual, Digital, External
 source = XOR | XOR feedback: each new bit is OSC1's bit XOR the bit leaving the register (on), or OSC1's bit alone (off). Off follows OSC1 more plainly; on tangles it more
 source.led = on = XOR
@@ -33,6 +33,7 @@ pitch.default = in tune
 speed = Input gain | The Nebulae's input gain
 start = Filter response | Filter response: low-pass → band-pass → high-pass (Classic and External)
 start.default = low-pass
+start.values = low-pass, band-pass, high-pass
 size = Stereo spread | Stereo spread: the right filter's cutoff ±1 octave
 size.default = none (middle)
 density = Drive into the filter | Drive into the filter

@@ -12,6 +12,7 @@ about = A SuperCollider instrument that writes and plays its own music: four voi
 pitch = ROOT, 1V/oct | Root of the scale; the click = C3. Every voice follows
 speed = TEMPO | Free running: tempo, 60–240 BPM (120 between the clicks). With a clock: swing, right of the right click
 start = SCALE | Scale: major, minor, dorian, phrygian, lydian, mixolydian, major pentatonic, minor pentatonic
+start.values = major, minor, dorian, phrygian, lydian, mixolydian, major pentatonic, minor pentatonic
 size = LENGTH | Pattern length: 4 to 32 steps (16 at about a third)
 density = HITS | How many hits each voice spreads over the pattern (evenly: Euclidean rhythms); the hat plays most, the bell least
 overlap = MUTATION | Mutation: at the end of every cycle some notes change (a step from their neighbour) and some rhythms shift. Anticlockwise = it repeats

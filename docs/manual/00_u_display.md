@@ -87,6 +87,10 @@ way).
 Hold Source **and turn nothing for 2 seconds**: the screen shows one card for this instrument:
 - a line about it;
 - the five buttons and what each does;
+- **modes**: for every knob or button that switches between modes, the modes themselves, in order (veil's
+  algorithms on File, contour's scales on alt Start, tangle's output modes, quartet's programs and waves, …).
+  When an instrument has many, the buttons' text gets shorter and the line about it goes, so it all stays on one
+  screen;
 - **holds, combos and resets**: the instrument's own (for example tangle's File held 1 s = back to Classic), its
   Source + button functions, and the module's:
   - **Source + Pitch click**: every alt setting back to its default;

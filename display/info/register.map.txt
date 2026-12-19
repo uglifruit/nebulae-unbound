@@ -14,12 +14,14 @@ speed = MOTION | Motion. Between the two clicks: none. Clockwise past the click 
 start = LENGTH | Length: 2 to 24 bits. Short registers repeat quickly (a pitched buzz in the noise and tone ranges); long ones are noise
 size = CUTOFF | Filter cutoff: 40 Hz to 16 kHz
 density = DIVIDE | Divide: the raw bits → ÷2 → ÷4 → ÷8 (lower, chunkier, more rhythmic)
+density.values = raw bits, ÷2, ÷4, ÷8
 overlap = CHANCE | Chance: fully anticlockwise the register plays its own repeating sequence; clockwise, bits flip at random until it's fully random
 window = RESONANCE | Resonance, up to a whistle
 blend = dry <-> register | Dry input ↔ register (it loads fully clockwise)
 record = STEREO | Stereo: the right channel gets its own register
 record.led = on = stereo
 file = RANGE | Clock range: noise → tone → pattern (three go round)
+file.values = noise, tone, pattern
 source = STEP FILTER | The register steps the filter cutoff too: sequenced sweeps. alt Start = how far
 source.led = on = stepping
 reset = EXT CLOCK | External clock: each gate steps the register once. Pitch's clock takes over 2 s after the last gate

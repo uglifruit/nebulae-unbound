@@ -20,6 +20,7 @@ blend = dry <-> string | Dry input ↔ string (equal power). It loads fully cloc
 record = BOW | Bow: a gentle, wandering push travels round the string and keeps it sounding (latching)
 record.led = on = bowing
 file = SHAPE | Next strike shape: narrow bump (bright), wide bump (soft), square (hollow), noise (rough)
+file.values = narrow bump, wide bump, square, noise
 source = AUDIO IN | The audio input pushes the string at Start: play into it and the string sounds at Pitch, following your playing (accents push harder). Blend brings in your dry input
 source.led = on = input
 reset = STRIKE | Strike the string at Start. Clock it for rhythmic strikes

@@ -16,6 +16,7 @@ when the stick has none, so the display works without the stick.
 | `fonts/` | Bitmap fonts made by `tools/display_fonts.py` from DejaVu (free licence, `fonts/LICENSE.txt`) |
 | `info/` | Help and mapping files, generated from the guides |
 | `nicknames.txt` | Yours: the titles on screen |
+| `modelists.txt` | What each mode-switching control chooses between, where the guide doesn't say it in a form `tools/nebinfo.py` finds by itself (see "Mode lists" below) |
 | `mode.txt` | An HDMI mode for a screen whose preferred mode doesn't show or fit (`CEA 4`, `DMT 16`, …). Shipped with every line commented out = the screen's preferred mode. Read by `nd_fb.py` once per power-on (while HDMI is still off); a refused mode falls back to the preferred one |
 
 Tests: `python tools/display_tests.py`, and `tools/display_launcher_test.sh` in WSL.
@@ -53,6 +54,31 @@ The display shows the generic panel names for these. Anyone can write a `.map.tx
   `E_echo` on the stick, so `gloop.map.txt` has `aliases = echo`. `infofiles.Index(folder).find(name)` tries the
   name, its key, then the aliases.
 
+## Mode lists (the quick-reference card's MODES)
+Every control that switches between named modes (a scale, an algorithm, a program, a voice, a filter type) gets its
+list in the map file as `<control>.values`. `tools/nebinfo.py` takes them, in this order:
+1. **a table under a heading that names the control**: `## Ecosystems (File)`, `## Harmony (alt Window)`,
+   `## The programs (File) and what Density does in each`, `## The shared effect (Speed; choose with alt Window)`.
+   Each row's name is the bold name in its names' column, else that cell (a position column such as `#` or
+   `alt Window` is skipped). A table of knobs (`| Control | Does |`) lists none;
+2. **a description that lists them**: `Scale, 13 zones: major, minor, ...`, `Tape type, in turn: ...`,
+   `Shimmer interval, six steps: ...`, `FM ratio, stepped: ...` (asides in brackets dropped);
+3. **`display/modelists.txt`** for the rest, and to correct 1 or 2 (a line there wins):
+   ```
+   gurdy.file = major, mixolydian, dorian, minor
+   contour.alt.overlap = 4, 5, 7, 8, 12, 16, 24, 32, 64 steps
+   topokits.alt.pitch = Kit | ~kit 0 (synth only), ~kits 1 to 8      (a label, for a control its guide doesn't name)
+   ```
+   Every item must be in the guide as written (`tools/nebinfo_tests.py` checks it); `~` marks a summary in other
+   words (not checked, not shown).
+
+On the card the lists come after the buttons. When there are many, the buttons' text drops to one line and the
+paragraph at the top goes, so the modes and the instrument's own holds always fit on the one screen.
+
+Left out on purpose: two-way switches (their button text says both), continuous ranges with only their ends named
+("dark → bright"), and lists nobody has named: rhythmic_chords' chord and wave types and plasma's waves (third-party
+patches whose guides don't name them; the Pd source has no names either).
+
 ## Nicknames
 `display/nicknames.txt` is yours to edit (`tangle = BENJOLIN`). Run `python tools/nebinfo.py` afterwards; the
 nickname goes into the map file and becomes the title on the knob page (mock-ups: `tools/display_mock.py`).
@@ -67,7 +93,7 @@ title = veil: a drone voice with fourteen algorithms, formants, overtones and mo
 about = A Csound drone voice and effect. ...
 
 [main]
-start = OVERTONES | Overtones: the timbre scan (see the table)
+start = OVERTONES | Overtones: the timbre scan
 file = ALGORITHM | A tap: the next algorithm in this bank (bank 1 has six, bank 2 eight); the old one fades out
 file.values = Swarm, Choir, Overtone stack, FM pair, Ring, Resonant noise
 freeze = HOLD | Hold: the motion and the glide stop exactly where they are
@@ -81,8 +107,12 @@ start.default = medium
 - `label | description`. The label is the panel map's name where the guide has one, otherwise the start of the
   description.
 - Extras: `.note` (the small print under a button in the panel map: "hold", "on/off"), `.default`, `.led`,
-  `.values`. The values give names to the numbers an instrument sends back
+  `.values`.
+- `.values` (any control, either layer): what a control that switches modes chooses between, in order. The
+  quick-reference card lists them under MODES; they also name the numbers an instrument sends back
   (`/display/file 2` = Overtone stack, DISPLAY.md §5.5).
+- The descriptions stand alone: "see below", "(see the table)" and the like are taken out (on the display there's
+  nothing below; the full guide is on the help pages).
 - `#` starts a comment.
 - `display/infofiles.py` reads it. It is plain Python 2/3 for the module, and keeps unknown keys, so the format can
   grow.

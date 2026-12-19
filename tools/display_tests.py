@@ -496,6 +496,32 @@ class TestMode(unittest.TestCase):
         self.assertEqual(self.hdmi(on, "CEA 16", {}), (False, [["-s"]]))                       # a restart: kept
 
 
+class TestQuickRefModes(unittest.TestCase):
+    """2026-12-19: the card lists what every mode-switching control chooses between (the map's <control>.values)."""
+
+    def test_modes_rows(self):
+        app, fb = app_for()
+        rows = nd_pages.modes(app.load_info("user", "025_tangle"))
+        self.assertEqual(rows[0], (u"FILE", u"MODE", [u"Classic", u"Stereo", u"Dual", u"Digital", u"External"]))
+        self.assertEqual(rows[1][:2], (u"alt START", u"Filter response"))
+
+    def test_every_card_fits_one_screen(self):
+        """All 71 cards: the modes always shown, the instrument's own holds all shown, nothing into the footer."""
+        import infofiles
+        app, fb = app_for()
+        folder = os.path.join(DISPLAY, "info")
+        for fn in sorted(os.listdir(folder)):
+            if not fn.endswith(".map.txt"):
+                continue
+            key = fn[:-len(".map.txt")]
+            m = infofiles.read_map(os.path.join(folder, fn))
+            info = app.load_info(m.get("bank", "user"), key)
+            app.quickref.draw(info, app.state)
+            self.assertLessEqual(app.quickref.end_y, nd_pages.H - 26, key)
+            self.assertGreaterEqual(app.quickref.shown, min(len(nd_pages.holds(info)), 4), key)
+        save(fb, "16_quickref_%s.png" % key)
+
+
 def tearDownModule():
     shutil.rmtree(TMP, ignore_errors=True)
 

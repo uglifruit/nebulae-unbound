@@ -13,6 +13,7 @@ pitch = NOTE, 1V/oct | The lowest voice (the click = C2)
 speed = LFO on CUTOFF | LFO on the cutoff. Between the clicks: none. Clockwise a sine, anticlockwise sample & hold, faster towards the ends
 start = TUNING | Tuning: how far apart the four voices sit (voice n is n × Start × 12 semitones up), unquantised, so microtonal. alt Start past noon rounds to semitones
 size = WAVE | Wave: the position in the wavetable (sine → triangle → saw → square → pulse → formant → bell → buzz)
+size.values = sine, triangle, saw, square, pulse, formant, bell, buzz
 density = MOD | Mod: the amount of the program on File
 overlap = FEEDBACK | Delay feedback: 100 % at noon, more beyond (it runs away, held by a soft limiter)
 window = CUTOFF | Cutoff of the ladder low-pass (alt Pitch = resonance)
@@ -20,7 +21,8 @@ blend = BITE | Bite: drive that grows over the whole turn, a fold joining past 2
 record = VOICE 1 | Touch voice 1: it sounds while held or while a gate is high
 record.note = hold
 record.led = on while touched
-file = PROGRAM | The program: a press steps on to the next (eleven go round, see below); hold 1 s = back to the first (unison)
+file = PROGRAM | The program: a press steps on to the next (eleven go round); hold 1 s = back to the first (unison)
+file.values = Unison, Sub-oscillators, Chord, Waveshaper, Saturation, Bitmangler, Sample-rate reduction, Noise, DJ filter, Dual wave, Hard sync
 source = VOICE 4 | Voice 4 drones
 source.note = drone
 source.led = on = droning

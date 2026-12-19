@@ -31,14 +31,16 @@ pitch = Not used | Not used (alt Speed is the Nebulae's input gain)
 speed = Not used | Not used (alt Speed is the Nebulae's input gain)
 start = Grab length | Grab length: 1 / 2 / 4 bars (three zones)
 start.default = 1 bar
+start.values = 1, 2, 4 bars
 size = Slicing | Slicing. Fully anticlockwise = equal 16ths. Then onset detection, more sensitive clockwise (more slices). It re-slices at once
 size.default = noon
 density = Swing on the 16ths | Swing on the 16ths: straight → heavy (the off-16ths up to half a 16th late)
 density.default = straight
 overlap = Ratchet counts | Ratchet counts: anticlockwise 2× only → 2–3× → 2–4× → clockwise 2, 3, 4 or 6×
 overlap.default = 2–4×
+overlap.values = 2×, 2–3×, 2–4×, 2 / 3 / 4 / 6×
 window = Slice edges | Slice edges: tight 1 ms fades → soft 20 ms fades
 window.default = 1.5 ms
 blend = Stutter | Stutter: the chance that a hit repeats the slice of the hit before it (beat-repeat)
 blend.default = off
-source = All of the above back to... | All of the above back to their defaults
+record = Every alt setting back to... | Every alt setting back to their defaults

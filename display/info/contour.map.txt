@@ -10,12 +10,13 @@ about = A Csound generative melody instrument. Instead of notes, you set the cha
 
 [main]
 pitch = ROOT | The root: C4 at the click for track A (B an octave below, C an octave above). Everything is tuned from it
-speed = TEMPO / clock ratio | Tempo: eighths at 100 BPM at noon, from about one step every two seconds (left) to 16 a second. Fully left stops it: then each Reset press is one step. With a clock on Reset it picks a ratio instead: ÷8, ÷6, ÷4, ÷3, ÷2, ×2/3, ×3/4, one step per pulse at noon, ×4/3, ×3/2, ×2, ×3, ×4, ×6, ×8. The top end (the last tenth) is the oscillator (below)
+speed = TEMPO / clock ratio | Tempo: eighths at 100 BPM at noon, from about one step every two seconds (left) to 16 a second. Fully left stops it: then each Reset press is one step. With a clock on Reset it picks a ratio instead: ÷8, ÷6, ÷4, ÷3, ÷2, ×2/3, ×3/4, one step per pulse at noon, ×4/3, ×3/2, ×2, ×3, ×4, ×6, ×8. The top end (the last tenth) is the oscillator
 start = RHO | Rho, correlation: how much each movement follows the one before. Left: the line zigzags, every step turning back. Noon: each step goes its own way. Right: runs that keep going up or down, longer and longer. It doesn't change how big the steps are / Do nothing until you move them (about 3 % of their travel). Then they steer the loop's playhead with the same kind of walk: Start = direction (left: back and forth; right: straight on), Size = jumps (left: step by step; right: skipping about). Unlock and they're Rho and Delta again
 size = DELTA | Delta, deviation: how far each step moves. Fully left: one note, still. Then neighbouring notes, expressive intervals, big leaps, and fully right sample-and-hold: any note in the range, anywhere
 density = NOTES | How many steps sound: none on the left, every one at 6/7 of the way. Each step keeps its own dice, so turning Density reveals or hides the same steps; a rest still moves the phrase on. The last part adds ratchets (quick repeats)
-overlap = EVOLUTION | Evolution. Playing free: a slow chaotic drift (tens of seconds) nudges Rho, Delta, Density and the timbre, so the music moves between calm and restless on its own. Locked: how much the loop varies (below)
+overlap = EVOLUTION | Evolution. Playing free: a slow chaotic drift (tens of seconds) nudges Rho, Delta, Density and the timbre, so the music moves between calm and restless on its own. Locked: how much the loop varies
 window = VOICE | The voice, six zones: Pluck (a plucked string), Mallet (marimba to wooden bar), Bell (glass to metal), Reed (a held, breathy reed), West (FM through a wavefolder and a low-pass gate), Wave (each note's waveform is the phrase itself). Inside each zone: darker on the left, brighter or harder on the right. A ringing note keeps its voice
+window.values = Pluck, Mallet, Bell, Reed, West, Wave
 blend = ENSEMBLE | Ensemble. Left: track A alone. Turning right fades in B (an octave down, half speed: a counter-line), then C (an octave up, quarter speed, sparse, on the next voice along). Tracks that are faded out keep walking, so they come in mid-phrase
 record = WRITE | Write. Off: Overlap's variations are only played: the loop itself never changes. On: they're written into the loop, so it evolves pass by pass
 record.note = on/off
@@ -37,13 +38,16 @@ pitch = Fine tune | Fine tune, up to +1 semitone
 pitch.default = in tune
 start = Scale | Scale, 13 zones: major, minor, dorian, mixolydian, lydian, phrygian, harmonic minor, major pentatonic, minor pentatonic, whole tone, diminished, chromatic, unquantised (microtonal)
 start.default = major
+start.values = major, minor, dorian, mixolydian, lydian, phrygian, harmonic minor, major pentatonic, minor pentatonic, whole tone, diminished, chromatic, unquantised
 size = Range | Range: how wide the contour can go, 6 to 48 semitones. On a locked loop it widens or narrows the intervals
 size.default = two octaves
 density = Note length | Note length, from staccato to two steps. Above about 4/5: legato, so Reed, West and Wave tie and glide from note to note
 density.default = half a step
 overlap = Phrase length | Phrase length, 9 zones. Track A: 4, 5, 7, 8, 12, 16, 24, 32, 64 steps; B and C have their own lengths alongside (7 / 5 / 16 by default), so the loops cross over each other
 overlap.default = 7
-window = Harmony | Harmony (below)
+overlap.values = 4, 5, 7, 8, 12, 16, 24, 32, 64 steps
+window = Harmony | Harmony
 window.default = a little weighting
+window.values = Weighting, Modal, Fifths, Neo-Riemannian
 blend = Space | Space: dry to a room, and the tracks spread wider
 blend.default = a small room

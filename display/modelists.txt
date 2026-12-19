@@ -1,0 +1,83 @@
+# What each mode-switching control chooses between: the lists on the quick-reference card (hold Source still 2 s).
+#
+# tools/nebinfo.py finds most lists in the guides by itself: a table under a heading that names the control
+# ("## Ecosystems (File)") or a description that lists them ("Scale, 13 zones: major, minor, ..."). This file adds
+# the ones written any other way, and corrects any it gets wrong (a line here wins). Run `python tools/nebinfo.py`
+# after editing it.
+#
+#   <instrument>.<control> = first, second, third        the main layer
+#   <instrument>.alt.<control> = first, second, ...      the alt layer (hold Source)
+#   <instrument>.<control> =                             no list for it (overrides one found in the guide)
+#   <instrument>.<control> = LABEL | first, second       a label too, for a control its guide doesn't name
+#
+# Every item must appear in the instrument's guide as written (tools/nebinfo_tests.py checks it), so a list can't
+# drift from the guide. An item starting with ~ is a summary in other words and isn't checked (the ~ isn't shown).
+# Order: as the control steps through them, or anticlockwise to clockwise.
+
+# ---- factory
+a_granularlooper.alt.file = forwards, backwards, random
+
+# ---- Pure Data
+gloop.source = ~head 1: both lights off, ~2: Source lit, ~3: Freeze lit, ~4: both lit
+gloop.alt.file = off, 4, 8, 16
+glitch.size = ÷1, ÷2, ÷3, ÷4, ÷6, ~in Stutter: 1 / 2 / 3 / 4 / 8 slices
+topo.start = four-on-floor, electro/funk, hip-hop, breaks, broken
+topo.blend = 808, 909, crunch
+topo.alt.window = 4, 8, 16, 32 steps
+topokits.alt.pitch = Kit | ~kit 0 (synth only), ~kits 1 to 8 (about 12 clicks each)
+topokits.start = MAP X | ~four-on-floor, ~electro/funk, ~hip-hop, ~breaks, ~broken
+shimmer.speed = ~between the clicks: off, ~right: +5 / +7 / +12 / +19 / +24, ~left: −5 / −12 / −24
+resonator.start = sine, triangle, saw, square, noise, sample-and-hold crackle
+chop.alt.start = 1, 2, 4 bars
+chop.alt.overlap = ~2×, ~2–3×, ~2–4×, ~2 / 3 / 4 / 6×
+shift.speed = ~with a clock: 1/16, 1/8, dotted 1/8, 1/4, 1/2, 1 bar, 2 bars
+partials.start = all, odd only, even only, primes only
+reconetc.start = ~algorithms 1 to 4, free-running loops
+
+# ---- Csound
+scan.file = narrow bump, wide bump, square, noise
+pulsar.file = sine, saw, square, vowel, noise
+chorale.start = ah, eh, ee, oh, oo
+chorale.file = bass, tenor, alto, soprano
+chorale.reset = fifth, major, minor, sus4, maj7, min7, add9, fourths
+radiate.file = even, harmonic, octaves, chord
+radiate.window = low-pass, band-pass, high-pass, smile
+gurdy.file = major, mixolydian, dorian, minor
+plates.file = A OR B, A AND B, A + B
+register.file = noise, tone, pattern
+register.density = raw bits, ÷2, ÷4, ÷8
+hex.start = triangle, ~+ an octave sub, ~+ a twelfth sub, folded, sharp
+quartet.size = sine, triangle, saw, square, pulse, formant, bell, buzz
+somnus.file = low-pass, band-pass, high-pass, comb
+somnus.blend = sine, supersaw, wavetable, the loop itself
+tangle.alt.start = low-pass, band-pass, high-pass
+expanse.size = coffin, room, plate, hall, heavens
+contour.alt.overlap = 4, 5, 7, 8, 12, 16, 24, 32, 64 steps
+mimic.window = Pluck, Mallet, Bell, Reed, West, Wave
+tabla.file = teental (16), jhaptaal (10), rupak (7), ektaal (12), keherwa (8), dadra (6)
+tabla.density = dugun, tigun, chaugun
+ricochet.reset = displace a horse, reverse two horses, part the two closest, a burst of speed
+murmur.alt.window = free, chromatic, major, minor, pentatonic, whole tone
+murmur.alt.overlap = talking, talking for dark words only, ~a pulse at each sentence's last word
+pearls.file = hi-fi, cold digital, sunny tape, scorched cassette
+avalon.alt.blend = ~left: XY kept · Z→XYZ→XY, ~9 o'clock: XY→XYZ→Z · Z kept, ~noon: both to XYZ, ~3 o'clock: XY→XYZ→Z · Z→XYZ→XY, ~right: XY→XYZ→Z both ways
+
+# ---- SuperCollider
+sc_drift.start = saw, pulse, sine
+sc_pattern.start = major, minor, dorian, phrygian, lydian, mixolydian, major pentatonic, minor pentatonic
+sc_follow.start = FM bell, soft square, supersaw pad
+sc_follow.file = up, down, up-down, random
+sc_swarm.start = fifth, major, minor, sus4, maj7, min7, add9, fourths
+sc_snap.speed = ~the scale's modes in turn (C major → C dorian → C phrygian …)
+sc_radio.window = AM, FM, Shortwave
+sc_series.window = mallet, FM bell, reed
+sc_series.alt.start = major, minor, dorian, phrygian, lydian, mixolydian, major pentatonic, minor pentatonic, chromatic
+sc_series.alt.window = ~octaves apart, ~fifths apart, ~unison
+sc_west.start = 1/4, 1/2, 3/4, 1, 5/4, 3/2, 2, 5/2, 3, 7/2, 4, 5, 6, 7, 8
+sc_west.window = sine, triangle, saw
+sc_acid.file = acid minor, natural minor, phrygian, harmonic minor, phrygian dominant, hungarian minor, double harmonic, dorian, minor pentatonic, blues, in-sen, mixolydian, major pentatonic, locrian, whole tone, diminished, chromatic
+sc_turntable.speed = baby, forward, chirp, tear, scribble, transformer, flare, crab, random
+sc_turntable.alt.density = 1, 2, 3, 4 beats
+sc_cmdloop.start = ~1 plain, ~2 every 4th step reversed, half-speed drops, stutters, jumps back, double-time flurries, a reversed beat, stutters and skips, gating, speed games, skips, heavy stutter, holds and reverses, everything in pairs, cycling chaos, ~16 new random commands every bar
+sc_cmdloop.size = a 16th, an 8th, a quarter, a half note
+sc_cmdloop.alt.start = 1, 2, 4 bars

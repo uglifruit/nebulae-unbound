@@ -18,7 +18,9 @@
 #   about = ...                         one paragraph
 #   [main] / [alt]                      the two layers
 #   start = OVERTONES | the full description from the guide
-#   start.default = medium              optional extras: .default, .led
+#   start.default = medium              optional extras: .default, .led, .note,
+#   file.values = Rain, Tap, Bounce     .values: what a mode-switching control chooses between (any control,
+#                                       either layer), listed on the quick-reference card (tools/nebinfo.py)
 # Controls: speed pitch start size density overlap window blend record file source reset freeze (+ eol).
 # Lines starting with # are comments. Unknown keys are kept, so a display can grow without a format change.
 import io

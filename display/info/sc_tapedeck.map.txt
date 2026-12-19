@@ -19,6 +19,7 @@ window = AGE | Age: bright new tape → dull and worn; a little more hiss with i
 blend = MIX | Mix: your input through the tape ↔ the loop
 record = LOOP | The loop: press to start recording, press again to close it. It plays round and round and wears (Overlap). Up to 60 s (alt Overlap shortens the limit). A new recording replaces the loop
 file = TAPE | Tape type, in turn: reel-to-reel (clean, wide), cassette (the one it loads with), VHS (dull, wobbly), dictaphone (thin, hissy, mono), wire recorder (ancient, distorted, mono)
+file.values = reel-to-reel, cassette, VHS, dictaphone, wire recorder
 source = OVERDUB | Overdub: your input is recorded onto the loop as it goes round, wearing with it
 source.led = on = overdubbing
 reset = GLITCH | A glitch: a dropout, a crinkle or a skip, chosen at random. A clock into Reset = rhythmic tape damage

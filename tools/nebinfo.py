@@ -225,6 +225,133 @@ def short(text, cuts):
     return t
 
 
+# ------------------------------------------------------------------------------- what a control chooses between
+# The quick-reference card lists, for every control that switches between named modes (a scale, an algorithm, a
+# program), the modes themselves: <control>.values in the map file. They come from three places, in this order:
+#   1. a table under a heading that names the control (heading_control, table_values);
+#   2. a description that lists them: "Scale, 13 zones: major, minor, ..." (desc_values);
+#   3. display/modelists.txt, for everything else (curated_lists); it wins over 1 and 2.
+CHOICE_WORDS = ("zones", "steps", "in turn", "settings in turn")
+NUMBER = r"(?:\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)"
+DESC_LIST_RE = re.compile(r"(?:\b%s (?:zones|steps|settings in turn|in turn)|\bin turn|\bin %s zones|\bstepped)"
+                          r"[^:.;]{0,12}:\s*([^.;]+)" % (NUMBER, NUMBER), re.I)
+REF_RE = re.compile(r",? *\((?:see [^)]*|below|above|table (?:above|below)|the \w+ below)\)|[,;]? *\bsee (?:below|above|the "
+                    r"table)\b\.?|\s*See below\.", re.I)
+POSITION_HEADS = ("#", "", "position", "zone", "knob position")
+
+
+def heading_control(h):
+    """(layer, control) named in brackets in a heading: "Ecosystems (File)" -> ("main", "file"); "Harmony (alt
+    Window)" -> ("alt", "window"); "The shared effect (Speed; choose with alt Window)" -> the chooser, alt Window.
+    "(hold Source)" names nothing (it says how to reach a layer)."""
+    for g in re.findall(r"\(([^)]*)\)", h or ""):
+        m = re.search(r"choose with (alt )?(\w+)", g, re.I) or re.match(r"\s*(alt )?(\w+)\b", g, re.I)
+        if m and m.group(2).lower() in NAMES:
+            return ("alt" if m.group(1) else "main", NAMES[m.group(2).lower()])
+    return None
+
+
+def tidy_value(s):
+    s = re.sub(r"\s*\([^)]*\)", "", plain(s)).strip()
+    s = re.split(r":\s", s)[0].strip(" ,;:-*")
+    return s if len(s) <= 40 else s[:40].rsplit(" ", 1)[0] + "..."
+
+
+def table_values(header, rows, hc):
+    """The names a table under a control's heading lists: each row's bold name, or its first cell that isn't a
+    position ("#", "alt Window", "first sixth"). A table of controls (a knob table under "Glitch mode (Source LED
+    off)") lists none."""
+    heads = [plain(h).lower() for h in header]
+    if not rows or (heads and heads[0] in ("control", "knob", "button", "button / jack", "knob / button")):
+        return []
+    phrase = ("alt " if hc[0] == "alt" else "") + hc[1]
+    names = []
+    col = None                                   # the names' column: the first that isn't a position
+    for ci, h in enumerate(heads):
+        if not (h in POSITION_HEADS or h == phrase or h == hc[1] or h.startswith("alt ")):
+            col = ci
+            break
+    if col is None:
+        return []
+    for r in rows:
+        cell = r[col] if col < len(r) else ""
+        m = re.search(r"\*\*(.+?)\*\*", cell)  # a bold name in that cell, else the cell itself
+        v = tidy_value(m.group(1) if m else cell)
+        if v:
+            names.append(v)
+    return names if len(names) >= 2 else []
+
+
+def desc_values(desc):
+    """The modes a description lists after "N zones:", "in turn:", "N steps:" or "stepped:", or None."""
+    m = DESC_LIST_RE.search(desc or "")
+    if not m:
+        return None
+    body = re.sub(r"\s*\([^)]*\)", "", m.group(1))
+    body = re.sub(r",?\s*then round( again)?\s*$", "", body.strip())
+    items = [tidy_value(i) for i in re.split(r", | → | -> ", body)]
+    items = [i for i in items if i]
+    return items if len(items) >= 3 else None
+
+
+def strip_refs(desc):
+    """'Output mode (below): a press' -> 'Output mode: a press'. The card's text stands alone (its lists are on the
+    card; the full guide is on the help pages), so "see below" and "(see the table)" point nowhere there."""
+    out = REF_RE.sub("", desc)
+    out = re.sub(r",\s*(?:below|above)\)", ")", out)                # "(File, below)"
+    out = re.sub(r"^All of the above back to", "Every alt setting back to", out)
+    if out == desc:
+        return desc
+    out = re.sub(r"\(\s*\)", "", out)
+    out = re.sub(r"\s+([,:;)]|\.(?!\.))", r"\1", out)               # where a reference was ("30 ms .. 1 s" stays)
+    return re.sub(r"\s{2,}", " ", out).strip()
+
+
+MODELISTS = os.path.join(ROOT, "display", "modelists.txt")
+
+
+def curated_lists(path=MODELISTS):
+    """display/modelists.txt: {(key, layer, control): [items]}. "veil.file = a, b" or "contour.alt.start = a, b"."""
+    out = {}
+    try:
+        f = open(path, encoding="utf-8")
+    except OSError:
+        return out
+    with f:
+        for ln in f:
+            ln = ln.split("#", 1)[0].strip()
+            if "=" not in ln:
+                continue
+            k, v = ln.split("=", 1)
+            parts = k.strip().lower().split(".")
+            if len(parts) == 2:
+                key, layer, c = parts[0], "main", parts[1]
+            elif len(parts) == 3 and parts[1] == "alt":
+                key, layer, c = parts[0], "alt", parts[2]
+            else:
+                raise SystemExit("modelists.txt: can't read %r" % ln)
+            if c not in nebinfo.CONTROLS:
+                raise SystemExit("modelists.txt: no control %r in %r" % (c, ln))
+            label = ""
+            if "|" in v:                   # "Kit | kit 0, kits 1 to 8": a label for a control the guide doesn't name
+                label, v = v.split("|", 1)
+            out[(key, layer, c)] = [i.strip() for i in v.split(",") if i.strip()]
+            if label.strip():
+                out[(key, layer, c, "label")] = label.strip()
+    return out
+
+
+def norm(s):
+    s = plain(s).lower().replace("‑", "-").replace("–", "-").replace("−", "-")
+    return re.sub(r"\s+", " ", s)
+
+
+def unmatched_items(text, items):
+    """Curated items the guide doesn't contain (an item starting with ~ is a summary and isn't checked)."""
+    g = norm(text)
+    return [i for i in items if not i.startswith("~") and norm(i) not in g]
+
+
 def prev_row_has(rows, k):
     """A label line above already named this button, so "(11)" below it is part of its label (prism)."""
     return bool(rows.get(k))
@@ -317,6 +444,9 @@ def row_controls(first, plain_ok=False):
     plain_ok: the table's first column is headed Knob/Control/Button, so a plain first word counts too
     ("| start | ... |", "| speed encoder | ... |" in topo's guide)."""
     names = []
+    combo = re.match(r"^\s*source\s*\+\s*(\w+)\s*$", plain(first), re.I)
+    if combo and NAMES.get(combo.group(1).lower()) in nebinfo.BUTTONS:
+        return [NAMES[combo.group(1).lower()]], ""    # "**Source + Record**": that button on the alt layer
     for b in re.findall(r"\*\*(.+?)\*\*", first):
         n = NAMES.get(plain(b).lower())
         if n and n not in names:
@@ -353,17 +483,19 @@ def parse(text):
             data["about"] += " " + "; ".join(plain(t).rstrip(";.,") for _, t in b[1]) + "."
         about_open = False
         if b[0] == "table":
-            # a numbered table under "... (File)" lists the states File steps through: file.values. Several
-            # numbered tables under one "(File)" section's subheadings (veil's "### Bank 1", "### Bank 2") are
-            # joined in order: the states File reaches, first bank first
-            m = re.search(r"\((\w+)\)$", heading) or re.search(r"\((\w+)\)$", section)
-            if m and NAMES.get(m.group(1).lower()) and b[2] and all(r and r[0].strip().isdigit() for r in b[2]):
-                names = [short(re.split(r":", plain(r[1]))[0], []) for r in b[2] if len(r) > 1]
-                key = ("main", NAMES[m.group(1).lower()], "values")
+            # a table under a heading that names a control ("## Ecosystems (File)", "## Harmony (alt Window)",
+            # "## The programs (File) and what Density does in each") lists what that control chooses between:
+            # <control>.values, for the quick-reference card. Several tables under one such section's
+            # subheadings (veil's "### Bank 1", "### Bank 2") are joined in order, first bank first
+            own = heading_control(heading)
+            hc = own or heading_control(section)
+            names = table_values(b[1], b[2], hc) if hc else []
+            if names:
+                key = (hc[0], hc[1], "values")
                 if key not in data["extra"]:
                     data["extra"][key] = ", ".join(names)
                     values_from = section
-                elif values_from == section and not re.search(r"\((\w+)\)$", heading):
+                elif values_from == section and not own:
                     data["extra"][key] += ", " + ", ".join(names)
         if b[0] == "h":
             if b[1] == 1 and not seen_h1:
@@ -402,7 +534,7 @@ def parse(text):
                 names, rest = row_controls(r[0], heads and heads[0] in ("knob", "control", "button", "button / jack"))
                 if not names:
                     continue
-                layer = "alt" if (alt_ctx or plain(r[0]).lower().startswith("alt ")) else "main"
+                layer = "alt" if (alt_ctx or re.match(r"^(alt |source\s*\+)", plain(r[0]).lower())) else "main"
                 desc_parts = []
                 for ci in range(1, len(r)):
                     h = heads[ci] if ci < len(heads) else ""
@@ -464,7 +596,7 @@ def map_text(key, engine, bank, aliases, src, data):
         lines += ["", "[%s]" % layer]
         for c in nebinfo.CONTROLS:
             label = data["labels"].get((layer, c)) or data["bold"].get((layer, c))
-            desc = data["desc"].get((layer, c), "")
+            desc = strip_refs(data["desc"].get((layer, c), ""))
             if not label and desc:
                 label = short(desc, [": ", "; ", ". ", " (", " — ", " – ", ", "])
             if not label and not desc:
@@ -561,13 +693,40 @@ def nicknames():
     return out
 
 
+def choose_lists(key, data, curated):
+    """<control>.values for every control that switches between named modes: a table, else the description's own
+    list, else nothing; display/modelists.txt wins over both. A curated summary item loses its ~."""
+    for layer in ("main", "alt"):
+        for c in nebinfo.CONTROLS:
+            k = (layer, c, "values")
+            if (key, layer, c, "label") in curated and not (data["labels"].get((layer, c)) or
+                                                             data["bold"].get((layer, c)) or data["desc"].get((layer, c))):
+                data["labels"][(layer, c)] = curated[(key, layer, c, "label")]
+            if (key, layer, c) in curated:
+                items = curated[(key, layer, c)]
+                if items:
+                    data["extra"][k] = ", ".join(i.lstrip("~").strip() for i in items)
+                else:
+                    data["extra"].pop(k, None)        # "key.control =" with nothing: no list for it
+            elif k not in data["extra"]:
+                items = desc_values(data["desc"].get((layer, c), ""))
+                if items:
+                    data["extra"][k] = ", ".join(items)
+
+
 def build():
     files = {}
     nicks = nicknames()
     tags = taglines()
+    curated = curated_lists()
+    keys = set(i[0] for i in INSTRUMENTS)
+    for ck in curated:
+        if len(ck) == 3 and ck[0] not in keys:
+            raise SystemExit("modelists.txt: no instrument %r" % ck[0])
     for key, engine, bank, src, aliases in INSTRUMENTS:
         text = load(src)
         data = parse(text)
+        choose_lists(key, data, curated)
         data["nickname"] = nicks.get(key, key.upper().replace("_", " "))
         data["tagline"] = tags.get(re.sub(r"[^a-z0-9]", "", key.lower()), "")
         files[key + ".map.txt"] = map_text(key, engine, bank, aliases, src, data)

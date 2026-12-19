@@ -454,9 +454,26 @@ def holds(info):
         lab, desc = info.map["alt"].get(b, (u"", u""))
         if lab:
             text = lab
+            stem = lab[:-3] if lab.endswith(u"...") else lab     # a label cut short from its own description
             if desc and desc.lower() != lab.lower():
-                text = desc if desc.lower().startswith(lab.lower()) else lab + u": " + desc
+                text = desc if desc.lower().startswith(stem.lower()) else lab + u": " + desc
             out.append((u"Source + " + b.capitalize(), text))
+    return out
+
+
+def modes(info):
+    """What each mode-switching control chooses between, from the map's <control>.values (tools/nebinfo.py,
+    display/modelists.txt): [(key, label, [items])], main layer then alt, in panel order."""
+    out = []
+    for layer in ("main", "alt"):
+        extra = info.map.get("extra_" + layer, {})
+        for c in infofiles.CONTROLS:
+            v = extra.get(c + u".values")
+            if not v:
+                continue
+            items = [i.strip() for i in v.split(u",") if i.strip()]
+            lab = info.map.get(layer, {}).get(c, (u"", u""))[0]
+            out.append(((u"alt " if layer == "alt" else u"") + c.upper(), lab, items))
     return out
 
 
@@ -487,7 +504,30 @@ class QuickRefPage(object):
             c.text("bold32", info.pos, W - 18 - pw, (HEADER - c.fonts["bold32"].h) // 2, TEXT, BAR)
         y = HEADER + 12
         about = info.map.get("about", u"")
-        if about:
+        mlist = modes(info)
+        tw = W - 260 - 18
+        mlines = [c.fonts["reg15"].fit(u"  \u00b7  ".join(items), tw, 3) for _, _, items in mlist]
+        modes_h = (28 + sum(19 * len(ls) + 6 for ls in mlines)) if mlist else 0
+        # one screen: the modes always fit. The first layout that leaves room for the holds wins: everything;
+        # without the paragraph at the top; then the buttons' text on one line. The holds are cut short last
+        about_h = (22 * len(c.fonts["reg17"].fit(about, W - 36, 2)) + 6) if about else 0
+
+        def buttons_h(n):
+            total = 0
+            for b in BUTTONS:
+                desc = info.map["main"].get(b, (u"", u""))[1]
+                k = len(c.fonts["reg15"].fit(desc, tw, n)) if desc else 1
+                total += max(40 if n == 2 else 26, 19 * k + 6)
+            return total
+        need = 28 + 25 * (len(holds(info)) + 1) + 19       # the instrument's own holds, one more, "... N more"
+        room = H - 30 - (HEADER + 12) - 24 - modes_h - need
+        show_about, btn_lines = False, 1
+        for a, n in ((True, 2), (False, 2), (False, 1)):
+            if (about_h if a else 0) + buttons_h(n) <= room or n == 1:
+                show_about, btn_lines = a and bool(about), n
+                break
+        btn_h = 40 if btn_lines == 2 else 26
+        if show_about:
             for ln in c.fonts["reg17"].fit(about, W - 36, 2):
                 c.text("reg17", ln, 18, y, DIM, BG)
                 y += 22
@@ -498,20 +538,40 @@ class QuickRefPage(object):
             lab, desc = info.map["main"].get(b, (u"", u""))
             c.text("reg14", b.upper(), 18, y + 2, DIM, BG)
             c.text("bold19", c.fonts["bold19"].fit(lab or u"\u2014", 150, 1)[0], 96, y - 2, TEXT if lab else FAINT, BG)
-            lines = c.fonts["reg15"].fit(desc, W - 260 - 18, 2) if desc else [u""]
+            lines = c.fonts["reg15"].fit(desc, tw, btn_lines) if desc else [u""]
             for i, ln in enumerate(lines):
                 c.text("reg15", ln, 260, y + i * 19, TEXT, BG)
-            y += max(40, 19 * len(lines) + 6)
+            y += max(btn_h, 19 * len(lines) + 6)
+        if mlist:
+            y += 4
+            c.text("bold17", u"MODES", 18, y, MAIN, BG)
+            y += 24
+            for (key, lab, items), lines in zip(mlist, mlines):
+                c.text("reg14", key, 18, y + 2, DIM, BG)
+                if lab:
+                    x = max(96, 18 + c.width("reg14", key) + 10)
+                    room = 250 - x                     # the list starts at 260
+                    font = "bold17" if c.width("bold17", lab) <= room else "reg15"   # a long label: smaller first
+                    c.text(font, c.fonts[font].fit(lab, room, 1)[0], x, y + (0 if font == "bold17" else 1), TEXT, BG)
+                for i, ln in enumerate(lines):
+                    c.text("reg15", ln, 260, y + i * 19, TEXT, BG)
+                y += 19 * len(lines) + 6
         y += 4
         c.text("bold17", u"HOLDS, COMBOS AND RESETS", 18, y, ALT, BG)
         y += 24
         items = holds(info) + MODULE_COMBOS
-        bottom = H - 30
+        bottom = H - 26                  # the footer line starts at H - 24
+        self.shown = 0                   # (for the tests: how many holds fit, and where the text ends)
+        self.end_y = y
         for n, (key, text) in enumerate(items):
-            if y + 24 > bottom:
+            last = n == len(items) - 1
+            if y + 20 > bottom or (not last and y + 25 + 19 > bottom):     # room for this row and "... N more"
                 c.text("reg15", u"\u2026 %d more in the guide" % (len(items) - n), 18, y, FAINT, BG)
+                self.end_y = y + 19
                 break
             c.text("bold17", c.fonts["bold17"].fit(key, 232, 1)[0], 18, y, TEXT, BG)
             c.text("reg15", c.fonts["reg15"].fit(text, W - 260 - 18, 1)[0], 260, y + 1, TEXT, BG)
+            self.end_y = y + 20              # where this row's text ends (rows are 25 apart)
             y += 25
+            self.shown += 1
         c.text("reg14", u"Let go of Source to return  \u00b7  the full guide is in the manual", 18, H - 24, FAINT, BG)

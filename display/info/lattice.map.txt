@@ -20,6 +20,7 @@ blend = MIX | Mix: live ↔ the network
 record = Not used | Not used
 file = SKEW | Skew, three settings in turn: off → inverse (Plexus, Size and Color pushed apart, left against right) → tandem (pushed the same way)
 file.note = off/inv/ tandem
+file.values = off, inverse, tandem
 source = HOLD | Hold (latching): the Decay goes to infinity and nothing new goes in
 source.led = on = holding
 reset = CLEAR | Clear: the network empties

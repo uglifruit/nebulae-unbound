@@ -12,6 +12,7 @@ about = A Csound drone of up to eight singing voices. Each voice has its own sli
 pitch = NOTE, 1V/oct | The note: the click = C2
 speed = VOWEL DRIFT | Vowel drift. Between the two clicks: none. Past either click the vowel wanders round Start, faster towards the ends
 start = VOWEL | The vowel, morphing smoothly: ah → eh → ee → oh → oo
+start.values = ah, eh, ee, oh, oo
 size = VOICE SIZE | Voice size (a formant shift): noon = natural; anticlockwise = bigger, darker voices; clockwise = smaller, brighter
 density = VOICES | Voices, 1 to 8: the second and fourth on the note, the third, fifth and seventh an octave up, the eighth an octave down (the level stays even)
 overlap = BREATH | Breath: air in the voices
@@ -20,9 +21,11 @@ blend = dry <-> choir | Dry input ↔ choir (equal power). It loads fully clockw
 record = BREATHE | Breathe: every few seconds each voice drops out for a breath, at its own moment, so the choir sounds alive
 record.led = on = breathing
 file = REGISTER | Register: bass → tenor → alto → soprano (each with its own formants; four presses go round)
+file.values = bass, tenor, alto, soprano
 source = CHORDS | Chords: the voices split onto a chord (voices 1–4 on its four notes, 5–8 an octave up)
 source.led = on = chords
 reset = NEXT CHD | Next chord shape: fifth, major, minor, sus4, maj7, min7, add9, fourths (eight steps go round). A sequencer gate steps through them
+reset.values = fifth, major, minor, sus4, maj7, min7, add9, fourths
 freeze = HOLD VOWEL | Hold the vowel where it is: Start and the drift stop moving it
 freeze.led = on = held
 

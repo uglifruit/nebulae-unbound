@@ -12,6 +12,7 @@ about = A Csound drone instrument. A triangle "tonic" and its subharmonics (the 
 pitch = TONIC, 1V/oct | The tonic: the tones' pitch (the click = C3)
 speed = AGITATION | Agitation. Between the clicks: none. Past them a rise-and-fall wave, from one a minute up to audio rate, moving the Filter. Clockwise it rises slowly and falls fast; anticlockwise the opposite
 start = TONES | Tones: triangle → + a subharmonic an octave down → + another (a twelfth down) → folded → sharp
+start.values = triangle, + an octave sub, + a twelfth sub, folded, sharp
 size = TIME | Time: the rate the tones drip into the filter. Clockwise = short and clean (a pitched comb); anticlockwise = long, slow and grainy, with an avalanche of noise round 9 o'clock
 density = DECAY | Decay: the experiment's iterations, from a handful to infinity
 overlap = ABSORB | Absorb: a high-pass on every pass

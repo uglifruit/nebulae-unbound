@@ -16,11 +16,12 @@ size = DECAY | How long things ring (about ×0.2 to ×6 of the material's own de
 density = POPULATION | Population: 1 to 8 objects, joining from the centre of the stereo field outwards, fading in and out
 overlap = ORDER | Order. Left: each object goes its own way, irregularly. Towards noon: coincidences, then rhythms that emerge and dissolve. Towards the right: strong rhythm with a little life left. Fully right: a repeating, clock-related pattern (not everyone on the beat: each object has its own place in the bar)
 window = MATERIAL | Material: water, wood, stone, glass, metal, morphing between them. It changes the resonances themselves (how many, where, how long, how hard the strike), not a tone control
+window.values = Water, Wood, Stone / ceramic, Glass, Metal
 blend = SPACE | The space: dry on the left, a room around noon, a hall on the right
-record = SPOOK | Spook: a disturbance, different for each ecosystem (below). Keep holding it (or a long gate) and it keeps going; let go and the ecosystem recovers on its own. While looping, a spook re-rolls part of the loop
+record = SPOOK | Spook: a disturbance, different for each ecosystem. Keep holding it (or a long gate) and it keeps going; let go and the ecosystem recovers on its own. While looping, a spook re-rolls part of the loop
 record.note = held
 record.led = on while held
-file = ECOSYSTEM | Next ecosystem (the six below). Hold 1 s = back to Rain
+file = ECOSYSTEM | Next ecosystem. Hold 1 s = back to Rain
 file.note = 6
 file.values = Rain, Tap, Bounce, Contagion, Chorus, Weather
 source = EARS | Ears on/off: the input stirs or hushes the ecosystem. Off at load. The Nebulae's input gain (alt Speed) is the sensitivity
@@ -38,13 +39,15 @@ pitch = Fine tune | Fine tune, up to +1 semitone
 pitch.default = in tune
 start = Scale for the spread | Scale for the spread, eight zones: pentatonic, octaves + fifths, major, minor, harmonic series, just intonation, membrane (a drum's own modes), free (unquantised)
 start.default = pentatonic
+start.values = pentatonic, octaves + fifths, major, minor, harmonic series, just intonation, membrane, free
 size = Damping | Damping: the high resonances shorter and quieter, like a hand on the object
 size.default = off
 density = Variation from strike to... | Variation from strike to strike (loudness, a little pitch, place). Zero = every object exactly in tune
 density.default = a little
 overlap = Coupling between the objects | Coupling between the objects (splashes, knocks, contagion, the chorus's pull), separate from Order
 overlap.default = about a third
-window = Pulse mode | Pulse mode (table above)
+window = Pulse mode | Pulse mode
 window.default = every event
+window.values = every event, the first object, loud impacts only, coincidences, thinned, the reference beat itself
 blend = Stereo width | Stereo width (never mono)
 blend.default = wide

@@ -12,6 +12,7 @@ about = A Csound drone after the Indian tanpura. Four strings are plucked in tur
 pitch = LOW SA, 1V/oct | The low Sa (the lowest string): the click = C2. The two middle strings are an octave above
 speed = CYCLE | Cycle time, four plucks per cycle. Between the two clicks about 4 s (a pluck a second); clockwise faster, to 1 s; anticlockwise slower, to 8 s
 start = 1ST STRING | The first string's note, in four zones: Pa (a fifth up), Ma (a fourth), Ni (a major seventh), Sa (all four on Sa). Tuned in just intervals, as a tanpura is
+start.values = Pa, Ma, Ni, Sa
 size = TONE | Tone: dark → bright
 density = JAWARI | Jawari: anticlockwise = a clean string; clockwise = the buzzing bridge (notes ring a little shorter, as the buzz takes energy)
 overlap = LIFE | Life: the plucks sway a little in time, and the two Sa strings drift apart by up to 6 cents, so they beat slowly

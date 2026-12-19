@@ -11,6 +11,7 @@ about = A SuperCollider turntable. The record is one of your files or a dubplate
 [main]
 pitch = PITCH, 1V/oct | The deck's pitch: the motor's speed (the click = normal; up an octave = twice as fast). The hand and the patterns aren't changed by it
 speed = PATTERN for Reset | Which scratch Reset plays, from the bottom of its range: baby, forward, chirp, tear, scribble, transformer, flare, crab, and random at the top
+speed.values = baby, forward, chirp, tear, scribble, transformer, flare, crab, random
 start = THE HAND | Your hand on the record. Turn it and the record follows, at the speed and in the direction you turn (a whole turn = 1 s of record). Stop turning and after a moment the hand lets go: the platter drifts back up to motor speed, or stays still with the motor off. An LFO or envelope into Start scratches by itself
 size = MOTOR | Motor torque: anticlockwise a snappy direct drive (spins up in 0.1 s, stops in 0.3 s); clockwise a slow belt drive (2.5 s up, 4 s down)
 density = LOOP | Loop: anticlockwise the whole record plays through and round; turn it and it locks a groove starting where the needle was, shorter as you go (20 s down to 0.08 s)
@@ -32,6 +33,7 @@ size = Warp | Warp: a bent record, wowing once a turn
 size.default = flat
 density = Pattern length | Pattern length: 1, 2, 3 or 4 beats. A longer pattern ignores the gates that arrive while it plays
 density.default = 1 beat
+density.values = 1, 2, 3, 4 beats
 overlap = Rumble and mains hum | Rumble and mains hum
 overlap.default = none
 window = Filter resonance | Filter resonance
