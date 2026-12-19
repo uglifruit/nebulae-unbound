@@ -1,0 +1,84 @@
+nebconfigbegin
+ksmps,64
+-B,2048
+-b,512
+sr,48000
+nebconfigend
+
+; diag_disk.instr - what fills the module's SD card. Writes neb_disk.txt to the USB stick: free space (df), the
+; biggest folders on the card's system partition (du, two levels under /home/alarm, /usr, /var, /opt), every file
+; over 10 MB, the firmware's copies of the stick (audio, instr, pd, sc, radio, words, records, display), update
+; backups, logs and the package cache. It only reads the card (nothing on it is changed) and writes the one report to
+; the stick. Audio passes through, so the module keeps working while it runs.
+;
+; Use: copy to the stick root (as 0NN_diag_disk.instr in the user bank), load it, wait. Measuring the whole card
+; takes a minute or two. When the report is written, three short high beeps repeat every 4 s. Then power off
+; and bring the stick back (neb_disk.txt in its root). Nothing after 5 minutes = it didn't run.
+; The shell script avoids dollar signs and semicolons (Csound macro and comment characters).
+
+gkdiskdone init 0
+
+instr 1
+iclr system_i 1, {{rm -f /dev/shm/neb_disk_ok}}
+ijob system_i 1, {{( sleep 3
+mkdir -p /mnt/memory
+grep -q " /mnt/memory " /proc/mounts || mount /dev/sda1 /mnt/memory
+{
+echo "=== date (the module has no clock: this only keeps runs apart)"
+date
+uptime
+echo "=== free space"
+df -h
+df -i /
+echo "=== the card's system partition, top level"
+du -xh --max-depth=1 / 2>/dev/null | sort -h | tail -n 30
+echo "=== /home/alarm, two levels"
+du -xh --max-depth=2 /home/alarm 2>/dev/null | sort -h | tail -n 60
+echo "=== /usr /var /opt /root /tmp, two levels"
+du -xh --max-depth=2 /usr /var /opt /root /tmp 2>/dev/null | sort -h | tail -n 50
+echo "=== files over 10 MB"
+find / -xdev -type f -size +10M -exec ls -l {} + 2>/dev/null | sort -k5 -n | tail -n 100
+echo "=== /home/alarm"
+ls -la /home/alarm
+echo "=== update backups"
+du -sh /home/alarm/backup /home/alarm/backup/* 2>&1
+ls -la /home/alarm/backup /home/alarm/backup/new /home/alarm/backup/old 2>&1
+echo "=== audio copied from the stick, largest first"
+du -sh /home/alarm/audio 2>&1
+ls -laS /home/alarm/audio 2>&1 | head -n 100
+echo "=== the other stick copies"
+du -sh /home/alarm/instr /home/alarm/pd /home/alarm/sc /home/alarm/radio /home/alarm/words /home/alarm/records /home/alarm/display /home/alarm/csound_plugins 2>&1
+ls -la /home/alarm/instr /home/alarm/pd /home/alarm/sc /home/alarm/radio /home/alarm/words /home/alarm/records 2>&1
+echo "=== supercollider"
+du -sh /home/alarm/sc_runtime /opt/sc /usr/local/share/SuperCollider /usr/local/lib/SuperCollider 2>&1
+echo "=== logs"
+ls -la /home/alarm/*.txt /home/alarm/*.log 2>&1
+du -sh /var/log /var/log/* 2>&1
+journalctl --disk-usage 2>&1
+echo "=== package cache"
+du -sh /var/cache/pacman/pkg 2>&1
+ls -laS /var/cache/pacman/pkg 2>&1 | head -n 40
+echo "=== end"
+} > /mnt/memory/neb_disk.txt 2>&1
+sync
+umount /mnt/memory
+touch /dev/shm/neb_disk_ok ) > /dev/null 2>&1 &}}
+kpoll metro 1
+schedkwhen kpoll, 0, 1, 2, 0, 0.01
+; three short high beeps every 4 s once the report is on the stick
+kph phasor 0.25
+kt = kph * 4
+kok = (gkdiskdone == 1 && (kt < 0.12 || (kt > 0.3 && kt < 0.42) || (kt > 0.6 && kt < 0.72)) ? 0.2 : 0)
+kok portk kok, 0.004
+aok oscili kok, 1320
+ainl, ainr inch 1, 2
+outs ainl + aok, ainr + aok
+endin
+
+; polls the flag file once a second
+instr 2
+iok system_i 1, {{test -f /dev/shm/neb_disk_ok}}
+if iok == 0 then
+gkdiskdone init 1
+endif
+endin

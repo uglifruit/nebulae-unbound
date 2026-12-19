@@ -24,6 +24,10 @@ uf2_12 (installed, neb_log 2026-12-19) plus `bootclock.py`. On the stick with `n
   stick's display/ still runs when the stick is in; the card copy is stale. To do: see what fills the card
   (audio copies of the stick's root sounds, radio/ 127 MB, words/ 29 MB, SC runtime, update backups) and give
   display/ (1.5 MB) a small reserve of its own; one summary line instead of one per file.
+  **Measuring it:** `instr/diag_disk.instr` (on the stick as `zz_diag_disk.instr`, user bank page 7 Reset, so no
+  other position moves) writes `neb_disk.txt` to the stick: df, du two levels deep, files over 10 MB, the stick
+  copies, update backups, logs, package cache; read-only on the card; three beeps when done. Tested end to end
+  under real Csound in WSL (79 s there).
 - **Why it needs the firmware:** the Pi 4 runs at 1200 MHz because `/boot/config.txt` says `arm_freq=1200` (the Pi
   3-era Nebulae file; see "What the SD image showed"), and the stock boot (`scripts/startup.sh`, which we never
   change) copies `localfiles/config.txt` over `/boot/config.txt` at every boot. Linux's cpufreq can't go above
