@@ -21,6 +21,9 @@ when the stick has none, so the display works without the stick.
 
 Tests: `python tools/display_tests.py`, and `tools/display_launcher_test.sh` in WSL.
 
+Every instrument's display files and screens are shown in the main README ("Every instrument on the display"),
+made by `python tools/display_gallery.py` (renders in `docs/img/display/`; run it after `tools/nebinfo.py`).
+
 ## info/: one pair of files per instrument (59 so far)
 | File | What it is |
 |---|---|

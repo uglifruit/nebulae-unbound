@@ -235,6 +235,13 @@ class TestFiles(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_readme_gallery_up_to_date(self):
+        """The README's "Every instrument on the display" section matches display/info/ and every render exists
+        (tools/display_gallery.py; rerun it after nebinfo.py)."""
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "display_gallery.py"), "--check"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_reader_is_plain_python2_source(self):
         # the module runs Python 2.7: ASCII source, no f-strings
         with open(os.path.join(ROOT, "display", "infofiles.py"), "rb") as f:

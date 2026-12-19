@@ -439,16 +439,20 @@ MODULE_COMBOS = [(u"Hold Source 2 s", u"this card (let go of Source to return)")
                  (u"Hold Speed 1.5 s", u"choose an instrument")]
 
 
+HOLD_RE = re.compile(u"\\b(held|hold)\\s*(for\\s*)?\\(?\u2265?\\s*[\\d\u00bd]")   # "held 1 s", "hold 1.5 s", "held (\u2265 0.3 s)"
+
+
 def holds(info):
     """The instrument's own holds and Source combos, from its map file: [(key, text)].
-    Holds: the parts of a button's description that mention holding it ("held 1 s = back to Classic").
+    Holds: the parts of a button's description that say what holding it for a while does ("held 1 s = back to
+    Classic", veil's "held: 1 second: ..."); not "sounds while held" (a momentary button) or "Hold the dice" (a name).
     Combos: every alt-layer button meaning ("Source + Record": CLEAR ...)."""
     out = []
     for b in BUTTONS:
         lab, desc = info.map["main"].get(b, (u"", u""))
         for seg in re.split(u" / |; |[.] ", desc):
             low = seg.lower().strip()
-            if "held" in low or low.startswith("hold "):
+            if low.startswith(u"held") or HOLD_RE.search(low):
                 out.append((b.capitalize(), seg.strip().rstrip(".")))
     for b in BUTTONS:
         lab, desc = info.map["alt"].get(b, (u"", u""))

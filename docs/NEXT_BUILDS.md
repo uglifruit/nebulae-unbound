@@ -417,6 +417,11 @@ sc_mosaic.
      `python tools/manual_odt.py --into-owner` does that (a dated backup first; the generated parts sit between
      bookmarks, so running it again replaces them and never touches their own text). It refuses while
      LibreOffice has the file open. Never edit their text by hand.
+   - the instruments-only guide: `python tools/instruments_odt.py --pdf` (every guide in nebinfo's list, in bank
+     order -> `docs/manual/Nebulae instrument guides.odt` + PDF);
+   - the display: `python tools/nebinfo.py` (help/map files; a line in its INSTRUMENTS table first), then
+     `python tools/display_gallery.py` (the README's per-instrument display section and its renders in
+     `docs/img/display/`; `--check` says whether it's up to date).
 5. **Bookkeeping:** mark the instrument built in `docs/INSTRUMENT_IDEAS.md`, then update the layout lines in
    HANDOFF.md §3, its status in §2, and this file.
 6. **Stick:** stage the stick file in `firmware/dist/stage_<name>/`, or copy it to D: if the stick is plugged in.
