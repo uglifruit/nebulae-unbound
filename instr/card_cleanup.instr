@@ -1,0 +1,69 @@
+nebconfigbegin
+ksmps,64
+-B,2048
+-b,512
+sr,48000
+nebconfigend
+
+; card_cleanup.instr - frees about 1.1 GB on the module's SD card (owner's pick 2026-12-19, after diag_disk showed
+; 47 MB free). One shot; writes neb_cleanup.txt to the USB stick with the space before and after. It removes only:
+;   - the downloaded package installers in /var/cache/pacman/pkg (586 MB, left from building the card image in
+;     2022; installed software never reads them and the module has no network to use them);
+;   - the system log (journal) beyond its newest 50 MB (it had grown to its default ceiling, 10 % of the card),
+;     and adds /etc/systemd/journald.conf.d/50-nebulae-size.conf (SystemMaxUse=50M) so it stays under 50 MB from
+;     the next power-on.
+; Nothing the firmware, the instruments or your files use. Running it again does no harm (nothing left to remove).
+; Audio passes through. When it's done, three short high beeps repeat every 4 s: power off, then take it off the
+; stick (it's a one-shot tool) and bring neb_cleanup.txt back.
+; The shell script avoids dollar signs and semicolons (Csound macro and comment characters).
+
+gkcleandone init 0
+
+instr 1
+iclr system_i 1, {{rm -f /dev/shm/neb_clean_ok}}
+ijob system_i 1, {{( sleep 3
+mkdir -p /mnt/memory
+grep -q " /mnt/memory " /proc/mounts || mount /dev/sda1 /mnt/memory
+{
+echo "=== before"
+grep " / " /proc/mounts
+df -h /
+du -sh /var/cache/pacman/pkg /var/log/journal
+journalctl --disk-usage
+echo "=== package installers"
+find /var/cache/pacman/pkg -mindepth 1 -maxdepth 1 -type f -delete -print | wc -l
+echo "files removed"
+echo "=== system log"
+mkdir -p /etc/systemd/journald.conf.d
+printf "[Journal]\nSystemMaxUse=50M\n" > /etc/systemd/journald.conf.d/50-nebulae-size.conf
+cat /etc/systemd/journald.conf.d/50-nebulae-size.conf
+journalctl --vacuum-size=50M
+sync
+echo "=== after"
+df -h /
+du -sh /var/cache/pacman/pkg /var/log/journal
+journalctl --disk-usage
+echo "=== end"
+} > /mnt/memory/neb_cleanup.txt 2>&1
+sync
+umount /mnt/memory
+touch /dev/shm/neb_clean_ok ) > /dev/null 2>&1 &}}
+kpoll metro 1
+schedkwhen kpoll, 0, 1, 2, 0, 0.01
+; three short high beeps every 4 s once the report is on the stick
+kph phasor 0.25
+kt = kph * 4
+kok = (gkcleandone == 1 && (kt < 0.12 || (kt > 0.3 && kt < 0.42) || (kt > 0.6 && kt < 0.72)) ? 0.2 : 0)
+kok portk kok, 0.004
+aok oscili kok, 1320
+ainl, ainr inch 1, 2
+outs ainl + aok, ainr + aok
+endin
+
+; polls the flag file once a second
+instr 2
+iok system_i 1, {{test -f /dev/shm/neb_clean_ok}}
+if iok == 0 then
+gkcleandone init 1
+endif
+endin

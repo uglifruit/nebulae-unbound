@@ -1,0 +1,466 @@
+=== date (the module has no clock: this only keeps runs apart)
+Sun Jun 12 22:17:47 UTC 2022
+ 22:17:47 up 0 min,  0 users,  load average: 1.44, 0.40, 0.14
+=== free space
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       5.5G  5.1G   47M 100% /
+devtmpfs        1.9G     0  1.9G   0% /dev
+tmpfs           128M  1.5M  127M   2% /dev/shm
+tmpfs           777M  536K  777M   1% /run
+tmpfs           1.9G     0  1.9G   0% /tmp
+/dev/mmcblk0p1  200M   39M  162M  20% /boot
+/dev/sda1       960M  288M  672M  30% /mnt/memory
+Filesystem     Inodes IUsed  IFree IUse% Mounted on
+/dev/root      366480 97023 269457   27% /
+=== the card's system partition, top level
+4.0K	/mnt
+12K	/srv
+16K	/lost+found
+28K	/build
+2.3M	/root
+7.5M	/etc
+8.5M	/opt
+824M	/home
+1.2G	/var
+2.4G	/usr
+4.4G	/
+=== /home/alarm, two levels
+4.0K	/home/alarm/records
+184K	/home/alarm/sc
+248K	/home/alarm/csound_plugins/extra
+252K	/home/alarm/csound_plugins
+312K	/home/alarm/src/realtimeconfigquickscan
+480K	/home/alarm/.cache/asp
+484K	/home/alarm/.cache
+604K	/home/alarm/display/fonts
+656K	/home/alarm/sc_runtime/lib
+672K	/home/alarm/instr
+720K	/home/alarm/display/info
+728K	/home/alarm/backup/new
+760K	/home/alarm/pearls
+1.4M	/home/alarm/display
+1.4M	/home/alarm/pd
+1.6M	/home/alarm/.local
+1.6M	/home/alarm/.local/lib
+2.0M	/home/alarm/sc_runtime/bin
+2.0M	/home/alarm/src/adafruit_libs
+5.3M	/home/alarm/sc_runtime/share
+5.6M	/home/alarm/backup/old
+5.7M	/home/alarm/QB_Nebulae_V2
+5.7M	/home/alarm/QB_Nebulae_V2/Code
+6.4M	/home/alarm/backup
+8.8M	/home/alarm/sc_runtime/plugins
+17M	/home/alarm/sc_runtime
+29M	/home/alarm/words
+47M	/home/alarm/src/pd-0.48-1
+91M	/home/alarm/audio
+127M	/home/alarm/radio
+167M	/home/alarm/src/csound
+215M	/home/alarm/src
+321M	/home/alarm/csound_6_11
+321M	/home/alarm/csound_6_11/csound
+824M	/home/alarm
+=== /usr /var /opt /root /tmp, two levels
+4.6M	/opt/vc/lib
+4.8M	/usr/share/swig
+4.9M	/usr/include/unicode
+4.9M	/usr/share/zoneinfo
+5.3M	/usr/share/guile
+5.5M	/usr/lib/pd
+6.1M	/usr/share/groff
+6.2M	/usr/share/texinfo
+6.3M	/usr/include/linux
+6.3M	/usr/share/gtk-doc
+7.2M	/usr/share/terminfo
+7.6M	/usr/lib/openmpi
+7.6M	/usr/share/file
+8.2M	/usr/lib/gconv
+8.5M	/opt
+8.5M	/opt/vc
+9.4M	/usr/share/info
+9.9M	/usr/lib/bellagio
+11M	/usr/lib/systemd
+12M	/usr/lib/d3d
+13M	/usr/include/c++
+15M	/usr/lib/git-core
+17M	/usr/share/i18n
+18M	/usr/share/cmake
+19M	/usr/lib/udev
+21M	/usr/lib/dri
+21M	/var/lib/pacman
+22M	/usr/lib/perl5
+22M	/var/lib
+24M	/usr/include/llvm
+26M	/usr/lib/modules
+30M	/usr/share/perl5
+35M	/usr/lib/guile
+67M	/usr/share/man
+85M	/usr/lib/gcc
+104M	/usr/include
+107M	/usr/lib/python2.7
+115M	/usr/share/locale
+154M	/usr/share/doc
+204M	/usr/bin
+243M	/usr/lib/jvm
+426M	/usr/lib/firmware
+502M	/usr/share
+564M	/var/log/journal
+565M	/var/log
+586M	/var/cache
+586M	/var/cache/pacman
+1.2G	/var
+1.6G	/usr/lib
+2.4G	/usr
+=== files over 10 MB
+-rwxr-xr-x   1 root  root             10572444 Jun 12 22:17 /home/alarm/audio/22_water-sandy-beach-calm-waves-nature-sounds.flac
+-rw-r--r--   1 root  root             11198480 Oct 20  2021 /var/cache/pacman/pkg/python2-2.7.18-5.1-armv7h.pkg.tar.xz
+-r--r--r--   1 root  root             11536649 May 31 18:01 /usr/lib/udev/hwdb.bin
+-rw-r--r--   1 root  root             11644304 Oct 19  2022 /var/cache/pacman/pkg/python-3.10.8-2-armv7h.pkg.tar.xz
+-rw-r--r--   1 root  root             11665397 Oct 27  2022 /usr/lib/jvm/java-19-openjdk/jmods/jdk.localedata.jmod
+-rw-r--r--   1 root  root             11905872 May 15 20:10 /usr/lib/firmware/ath11k/QCN9074/hw1.0/amss.bin
+-rwxr-xr-x   1 root  root             12110952 Oct 14  2022 /usr/lib/d3d/d3dadapter9.so.1.0.0
+-rw-r--r--   1 root  root             12355494 Oct 27  2022 /usr/lib/jvm/java-19-openjdk/jmods/java.desktop.jmod
+-rw-r--r--   1 root  root             12486706 Aug  4  2022 /usr/lib/libLLVMAMDGPUCodeGen.a
+-rwxr-xr-x   1 root  root             12767876 Oct 27  2022 /usr/lib/jvm/java-19-openjdk/lib/server/libjvm.so
+-rw-r--r--   1 root  root             12818716 Nov  1  2022 /var/cache/pacman/pkg/cmake-3.24.3-1-armv7h.pkg.tar.xz
+-rw-r--r--   1 root  root             13300750 Aug  4  2022 /usr/lib/libLLVMCodeGen.a
+-rw-r--r--   1 root  root             13747832 Oct 14  2022 /var/cache/pacman/pkg/mesa-22.2.1-1-armv7h.pkg.tar.xz
+-rwxr-xr-x   1 root  root             14567816 Jun 12 22:17 /home/alarm/audio/61_birds-morning-clean.flac
+-rw-r--r--   1 root  root             14650264 Apr  3 17:07 /var/cache/pacman/pkg/perl-5.34.1-1-armv7h.pkg.tar.xz
+-rw-r--r--   1 alarm alarm            15075388 Jun  9 21:05 /home/alarm/csound_6_11/csound/pkg/csound-doc/usr/share/doc/csound-doc/csound-manual.pdf
+-rw-r--r--   1 alarm alarm            15075388 May 10  2018 /home/alarm/csound_6_11/csound/src/Csound6.11.0_manual.pdf
+-rw-r--r--   1 root  root             15075388 Jun  9 21:05 /usr/share/doc/csound-doc/csound-manual.pdf
+-rw-r--r--   1 alarm alarm            15958468 Jun  9 14:57 /home/alarm/csound_6_11/csound/Csound6.11.0_manual_html.zip
+-rwxr-xr-x   1 root  root             17282612 May 28 19:16 /usr/lib/libstdc++.so.6.0.30
+-rwxr-xr-x   1 root  root             17341336 Nov  3  2022 /usr/bin/doxygen
+-rw-r--r--   1 alarm alarm            19398344 Jun  9 21:09 /home/alarm/csound_6_11/csound/csound-doc-6.11.0-1-armv7h.pkg.tar.xz
+-rw-r--r--   1 root  root             20452671 Oct 27  2022 /usr/lib/jvm/java-19-openjdk/jmods/java.base.jmod
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/armada-drm_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/d3d12_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/etnaviv_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/exynos_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/hx8357d_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/ili9225_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/ili9341_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/imx-dcss_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/imx-drm_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/imx-lcdif_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/ingenic-drm_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/kgsl_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/kirin_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/kms_swrast_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/komeda_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/lima_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/mali-dp_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/mcde_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/mediatek_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/meson_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/mi0283qt_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/msm_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/mxsfb-drm_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/nouveau_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/panfrost_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/pl111_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/r300_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/r600_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/radeonsi_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/rcar-du_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/repaper_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/rockchip_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/st7586_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/st7735r_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/stm_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/sun4i-drm_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/swrast_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/tegra_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/v3d_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/vc4_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/virtio_gpu_dri.so
+-rwxr-xr-x  42 root  root             21469716 Oct 14  2022 /usr/lib/dri/zink_dri.so
+-rw-r--r--   1 root  root             21898676 May 28 23:49 /var/cache/pacman/pkg/gcc-libs-12.1.0-2.1-armv7h.pkg.tar.xz
+-rwxr-xr-x   1 root  root             22313036 May 28 19:16 /usr/lib/gcc/armv7l-unknown-linux-gnueabihf/12.1.0/lto1
+-rwxr-xr-x   1 root  root             23156056 Aug  4  2022 /usr/bin/llvm-exegesis
+-rw-r--r--   1 root  root             23315220 Aug  4  2022 /var/cache/pacman/pkg/llvm-libs-14.0.6-3-armv7h.pkg.tar.xz
+-rwxr-xr-x   1 root  root             23464432 May 28 19:16 /usr/lib/gcc/armv7l-unknown-linux-gnueabihf/12.1.0/cc1
+-rwxr-xr-x   1 root  root             25407820 May 28 19:16 /usr/lib/gcc/armv7l-unknown-linux-gnueabihf/12.1.0/cc1plus
+-rw-r--r--   1 alarm alarm            26272619 Jun  9 14:57 /home/alarm/csound_6_11/csound/csound-6.11.0.tar.gz
+-rwxr-xr-x   1 root  root             26460044 Nov 29  2026 /home/alarm/radio/awfultruth.wav
+-rwxr-xr-x   1 root  root             26460044 Nov 29  2026 /home/alarm/radio/bishopswife.wav
+-rwxr-xr-x   1 root  root             26460044 Nov 29  2026 /home/alarm/radio/everygirlshouldbemarried.wav
+-rwxr-xr-x   1 root  root             26460044 Nov 29  2026 /home/alarm/radio/itsawonderfullife.wav
+-rwxr-xr-x   1 root  root             26460044 Nov 29  2026 /home/alarm/radio/suspicion.wav
+-rw-r--r--   1 root  root             26841796 May 27 21:38 /var/cache/pacman/pkg/linux-rpi-5.15.43-2-armv7h.pkg.tar.xz
+-rw-r--r--   1 root  root             26846792 May 20 18:59 /var/cache/pacman/pkg/linux-rpi-5.15.40-3-armv7h.pkg.tar.xz
+-rwxr-xr-x   1 root  root             28987176 Dec 14  2026 /home/alarm/words/murmur_1_voice.wav
+-rw-r--r--   1 root  root             30185148 May 28 23:47 /var/cache/pacman/pkg/gcc-12.1.0-2.1-armv7h.pkg.tar.xz
+-rwxr-xr-x   1 root  root             30422128 Apr 17 00:17 /usr/lib/libicudata.so.71.1
+-rw-r--r--   1 root  root             33157640 Oct 27  2022 /var/cache/pacman/pkg/jre-openjdk-headless-19.0.1.u10-3-armv7h.pkg.tar.xz
+-rwxr-xr-x   1 root  root             48957528 May 28 19:16 /usr/lib/libgo.so.21.0.0
+-rw-r--r--   1 root  root             54055824 Aug  4  2022 /var/cache/pacman/pkg/llvm-14.0.6-3-armv7h.pkg.tar.xz
+-rw-r-----+  1 root  systemd-journal  65887312 Jun  1 12:38 /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@e3e2597298164f6f96e60c2ff3683f34-000000000008ecbc-0005e061cf0d733b.journal
+-rw-r-----+  1 root  systemd-journal  68456344 Jun  1 10:47 /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@d9a1bf20ca06402fa9876388efee4b4a-0000000000036e02-0005e06055ea2f17.journal
+-rw-r-----+  1 root  systemd-journal  69259960 Jun  1 10:07 /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@d9a1bf20ca06402fa9876388efee4b4a-00000000000123b8-0005e05fc9cc2bb3.journal
+-rw-r-----+  1 root  systemd-journal  69295096 Jun  1 10:27 /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@d9a1bf20ca06402fa9876388efee4b4a-0000000000024894-0005e0600f83b2fc.journal
+-r--r--r--   1 alarm alarm            70034985 May 25 18:37 /home/alarm/src/csound/csound/.git/objects/pack/pack-99f31b65932af5e3b1988f1e824ad1dd719e2407.pack
+-rw-r-----+  1 root  systemd-journal  70685296 Jun  1 11:58 /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@e3e2597298164f6f96e60c2ff3683f34-0000000000069e4a-0005e061662f502f.journal
+-rw-r-----+  1 root  systemd-journal  71168168 Jun  1 12:12 /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@e3e2597298164f6f96e60c2ff3683f34-000000000007c5d8-0005e06199fd1501.journal
+-rw-r-----+  1 root  systemd-journal  71408696 Jun  1 11:28 /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@e3e2597298164f6f96e60c2ff3683f34-0000000000044e45-0005e060ec9b18df.journal
+-rw-r-----+  1 root  systemd-journal  71541368 Jun  1 11:43 /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@e3e2597298164f6f96e60c2ff3683f34-000000000005766d-0005e06130e5abff.journal
+-rw-r--r--   1 root  root             79601780 Oct 27  2022 /var/cache/pacman/pkg/jdk-openjdk-19.0.1.u10-3-armv7h.pkg.tar.xz
+-rw-r--r--   1 root  root             81014756 May 15 20:17 /var/cache/pacman/pkg/linux-firmware-20220509.b19cbdc-1-any.pkg.tar.xz
+-rwxr-xr-x   1 root  root            105624380 Aug  4  2022 /usr/lib/libLLVM-14.so
+-rw-r--r--   1 root  root            134554646 Oct 27  2022 /usr/lib/jvm/java-19-openjdk/lib/modules
+=== /home/alarm
+total 7632
+drwx------ 19 alarm alarm    4096 Jun 12 21:36 .
+drwxr-xr-x  3 root  root     4096 May 25 18:47 ..
+-rw-------  1 alarm alarm    2681 Jun  9 21:12 .bash_history
+-rw-r--r--  1 alarm alarm      21 Jan  9 21:35 .bash_logout
+-rw-r--r--  1 alarm alarm      57 Jan  9 21:35 .bash_profile
+-rw-r--r--  1 alarm alarm     141 Jan  9 21:35 .bashrc
+drwxr-xr-x  3 alarm alarm    4096 Jun  9 13:28 .cache
+drwxr-xr-x  3 root  root     4096 Jun  9 21:12 .local
+drwxr-xr-x  3 alarm alarm    4096 May  1 00:00 QB_Nebulae_V2
+drwxr-xr-x  2 alarm alarm    4096 Jun 12 22:17 audio
+drwxr-xr-x  4 root  root     4096 Jun  2 14:34 backup
+-rwxr-xr-x  1 alarm alarm    2012 Jun  1 23:48 checkfirmware.sh
+drwxr-xr-x  3 alarm alarm    4096 Jun  9 13:33 csound_6_11
+drwxr-xr-x  3 root  root     4096 Jun 11 13:30 csound_plugins
+drwxr-xr-x  4 root  root     4096 Jun 12 18:55 display
+drwxr-xr-x  2 root  root     4096 Jun 12 22:17 instr
+-rw-r--r--  1 alarm alarm     200 May 25 19:46 mandatory_files.txt
+-rwxr-xr-x  1 alarm alarm 5079040 May 24 22:53 neb_factory_fw.zip
+drwxr-xr-x  2 root  root     4096 Jun 12 22:17 pd
+drwxr-xr-x  2 root  root     4096 Jun 11 19:26 pearls
+drwxr-xr-x  2 root  root     4096 Jun 11 23:53 radio
+drwxr-xr-x  2 root  root     4096 Jun 12 19:15 records
+drwxr-xr-x  2 root  root     4096 Jun 12 22:17 sc
+drwxr-xr-x  6 root  root     4096 Jun 12 00:02 sc_runtime
+drwxr-xr-x  6 alarm alarm    4096 Oct 27  2022 src
+-rw-r--r--  1 root  root  2623184 Jun 12 21:39 temp_log.txt
+drwxr-xr-x  2 root  root     4096 Jun 12 16:42 words
+=== update backups
+6.4M	/home/alarm/backup
+/home/alarm/backup:
+total 16
+drwxr-xr-x  4 root  root  4096 Jun  2 14:34 .
+drwx------ 19 alarm alarm 4096 Jun 12 21:36 ..
+drwxr-xr-x  2 root  root  4096 Jun 12 21:36 new
+drwxr-xr-x  3 root  root  4096 Jun 12 21:36 old
+
+/home/alarm/backup/new:
+total 732
+drwxr-xr-x 2 root root   4096 Jun 12 21:36 .
+drwxr-xr-x 4 root root   4096 Jun  2 14:34 ..
+-rwxr-xr-x 1 root root 738652 Jun 12 21:36 neb_update.zip
+
+/home/alarm/backup/old:
+total 12
+drwxr-xr-x 3 root  root  4096 Jun 12 21:36 .
+drwxr-xr-x 4 root  root  4096 Jun  2 14:34 ..
+drwxr-xr-x 3 alarm alarm 4096 May  1 00:00 QB_Nebulae_V2
+=== audio copied from the stick, largest first
+91M	/home/alarm/audio
+total 92712
+-rwxr-xr-x  1 root  root  14567816 Jun 12 22:17 61_birds-morning-clean.flac
+-rwxr-xr-x  1 root  root  10572444 Jun 12 22:17 22_water-sandy-beach-calm-waves-nature-sounds.flac
+-rwxr-xr-x  1 root  root  10187017 Jun 12 22:17 51_rain-soft-ambient.flac
+-rwxr-xr-x  1 root  root   6180075 Jun 12 22:17 52_thunder-natural.flac
+-rwxr-xr-x  1 root  root   5129504 Jun 12 22:17 08_GW_Serbian_Protest.wav
+-rwxr-xr-x  1 root  root   4708215 Jun 12 22:17 42_hunted-mystery-horror-sounds.flac
+-rwxr-xr-x  1 root  root   4159533 Jun 12 22:17 32_storm-evil-atmosphere.flac
+-rwxr-xr-x  1 root  root   3747222 Jun 12 22:17 01_AB_DRM_Glitch_Drum_Loop_1.wav
+-rwxr-xr-x  1 root  root   3732806 Jun 12 22:17 00_GW_Mbira_Fast.wav
+-rwxr-xr-x  1 root  root   3483554 Jun 12 22:17 10_ML_Piano_B.wav
+-rwxr-xr-x  1 root  root   3078218 Jun 12 22:17 71_night-ambience.flac
+-rwxr-xr-x  1 root  root   2822444 Jun 12 22:17 05_MF_Harmonics.wav
+-rwxr-xr-x  1 root  root   2304112 Jun 12 22:17 03_TH_tape_loop_01.wav
+-rwxr-xr-x  1 root  root   2055968 Jun 12 22:17 09_TH_tape_loop_09.wav
+-rwxr-xr-x  1 root  root   2026564 Jun 12 22:17 62_birds-singing-nature-sound.flac
+-rwxr-xr-x  1 root  root   1923125 Jun 12 22:17 12_wind-artic-cold.flac
+-rwxr-xr-x  1 root  root   1788034 Jun 12 22:17 Atmos.wav
+-rwxr-xr-x  1 root  root   1775266 Jun 12 22:17 07_ML_Moon_Beats.wav
+-rwxr-xr-x  1 root  root   1737800 Jun 12 22:17 02_MF_Cymbals.wav
+-rwxr-xr-x  1 root  root   1694465 Jun 12 22:17 11_walking-forest-road-gravel-and-grass.flac
+-rwxr-xr-x  1 root  root   1579231 Jun 12 22:17 41_fire-sound-efftect.flac
+-rwxr-xr-x  1 root  root   1080496 Jun 12 22:17 04_POB_crinkle2.wav
+-rwxr-xr-x  1 root  root    926144 Jun 12 22:17 06_POB_lfo2.wav
+-rwxr-xr-x  1 root  root    782200 Jun 12 22:17 Piano1.wav
+-rwxr-xr-x  1 root  root    738012 Jun 12 22:17 Piano2.wav
+-rwxr-xr-x  1 root  root    600182 Jun 12 22:17 21_heart-beat.flac
+-rwxr-xr-x  1 root  root    373076 Jun 12 22:17 SnareCrickets.wav
+-rwxr-xr-x  1 root  root    351669 Jun 12 22:17 72_owl-hooting.flac
+-rwxr-xr-x  1 root  root    288042 Jun 12 22:17 31_voices-four-whispering.flac
+-rwxr-xr-x  1 root  root    202294 Jun 12 22:17 Stabs.wav
+-rwxr-xr-x  1 root  root    122676 Jun 12 22:17 Kick.wav
+-rwxr-xr-x  1 root  root     32812 Jun 12 22:17 ROM A.wav
+-rwxr-xr-x  1 root  root     32812 Jun 12 22:17 ROM B.wav
+-rwxr-xr-x  1 root  root     32812 Jun 12 22:17 ROM C.wav
+-rwxr-xr-x  1 root  root     32812 Jun 12 22:17 avalon.wav
+drwxr-xr-x  2 alarm alarm     4096 Jun 12 22:17 .
+drwx------ 19 alarm alarm     4096 Jun 12 21:36 ..
+=== the other stick copies
+672K	/home/alarm/instr
+1.4M	/home/alarm/pd
+184K	/home/alarm/sc
+127M	/home/alarm/radio
+29M	/home/alarm/words
+4.0K	/home/alarm/records
+1.4M	/home/alarm/display
+252K	/home/alarm/csound_plugins
+/home/alarm/instr:
+total 676
+drwxr-xr-x  2 root  root    4096 Jun 12 22:17 .
+drwx------ 19 alarm alarm   4096 Jun 12 21:36 ..
+-rwxr-xr-x  1 root  root   14290 Jun 12 22:17 002_avalon.instr
+-rwxr-xr-x  1 root  root    1385 Jun 12 22:17 003_bowed_drone.instr
+-rwxr-xr-x  1 root  root   20582 Jun 12 22:17 004_mars_affects.instr
+-rwxr-xr-x  1 root  root   33357 Jun 12 22:17 005_realms_v1.0.instr
+-rwxr-xr-x  1 root  root   11655 Jun 12 22:17 006_stretch.instr
+-rwxr-xr-x  1 root  root    9048 Jun 12 22:17 007_morph.instr
+-rwxr-xr-x  1 root  root   10225 Jun 12 22:17 008_scan.instr
+-rwxr-xr-x  1 root  root    8231 Jun 12 22:17 009_pulsar.instr
+-rwxr-xr-x  1 root  root    7159 Jun 12 22:17 010_tanpura.instr
+-rwxr-xr-x  1 root  root    8062 Jun 12 22:17 011_chorale.instr
+-rwxr-xr-x  1 root  root   10421 Jun 12 22:17 012_radiate.instr
+-rwxr-xr-x  1 root  root    9465 Jun 12 22:17 013_gurdy.instr
+-rwxr-xr-x  1 root  root    7012 Jun 12 22:17 014_plates.instr
+-rwxr-xr-x  1 root  root   30607 Jun 12 22:17 015_veil.instr
+-rwxr-xr-x  1 root  root    8333 Jun 12 22:17 016_register.instr
+-rwxr-xr-x  1 root  root    8137 Jun 12 22:17 017_hex.instr
+-rwxr-xr-x  1 root  root    6539 Jun 12 22:17 018_cauldron.instr
+-rwxr-xr-x  1 root  root    9745 Jun 12 22:17 019_quartet.instr
+-rwxr-xr-x  1 root  root    8959 Jun 12 22:17 020_somnus.instr
+-rwxr-xr-x  1 root  root    7728 Jun 12 22:17 021_avalanche.instr
+-rwxr-xr-x  1 root  root    6670 Jun 12 22:17 022_lattice.instr
+-rwxr-xr-x  1 root  root    5295 Jun 12 22:17 023_horizon.instr
+-rwxr-xr-x  1 root  root    8832 Jun 12 22:17 024_prism.instr
+-rwxr-xr-x  1 root  root    9083 Jun 12 22:17 025_tangle.instr
+-rwxr-xr-x  1 root  root   12353 Jun 12 22:17 026_expanse.instr
+-rwxr-xr-x  1 root  root  128982 Jun 12 22:17 027_drip.instr
+-rwxr-xr-x  1 root  root   50893 Jun 12 22:17 028_contour.instr
+-rwxr-xr-x  1 root  root   19058 Jun 12 22:17 029_flutter.instr
+-rwxr-xr-x  1 root  root   25125 Jun 12 22:17 030_ricochet.instr
+-rwxr-xr-x  1 root  root   41017 Jun 12 22:17 031_murmur.instr
+-rwxr-xr-x  1 root  root   43954 Jun 12 22:17 032_mimic.instr
+-rwxr-xr-x  1 root  root   15301 Jun 12 22:17 033_tabla.instr
+-rwxr-xr-x  1 root  root    4763 Jun 12 22:17 pearls.instr
+-rwxr-xr-x  1 root  root    3390 Jun 12 22:17 zz_diag_disk.instr
+
+/home/alarm/pd:
+total 1364
+drwxr-xr-x  2 root  root    4096 Jun 12 22:17 .
+drwx------ 19 alarm alarm   4096 Jun 12 21:36 ..
+-rwxr-xr-x  1 root  root   61925 Jun 12 22:17 A_durm.pd
+-rwxr-xr-x  1 root  root   43012 Jun 12 22:17 B_Plasma_Membrane.pd
+-rwxr-xr-x  1 root  root   60647 Jun 12 22:17 C_ReconetC.pd
+-rwxr-xr-x  1 root  root   48441 Jun 12 22:17 D_rhythmic_chords.pd
+-rwxr-xr-x  1 root  root   48800 Jun 12 22:17 E_echo.pd
+-rwxr-xr-x  1 root  root   28597 Jun 12 22:17 F_glitch.pd
+-rwxr-xr-x  1 root  root   70640 Jun 12 22:17 G_spectral.pd
+-rwxr-xr-x  1 root  root  133316 Jun 12 22:17 H_topo.pd
+-rwxr-xr-x  1 root  root   56597 Jun 12 22:17 I_shimmer.pd
+-rwxr-xr-x  1 root  root  114209 Jun 12 22:17 J_resonator.pd
+-rwxr-xr-x  1 root  root  128776 Jun 12 22:17 K_chop.pd
+-rwxr-xr-x  1 root  root  117081 Jun 12 22:17 L_vocoder.pd
+-rwxr-xr-x  1 root  root  221200 Jun 12 22:17 M_topokits.pd
+-rwxr-xr-x  1 root  root   36368 Jun 12 22:17 N_shift.pd
+-rwxr-xr-x  1 root  root  139927 Jun 12 22:17 O_partials.pd
+-rwxr-xr-x  1 root  root   49895 Jun 12 22:17 P_bounce.pd
+
+/home/alarm/radio:
+total 129208
+drwxr-xr-x  2 root  root      4096 Jun 11 23:53 .
+drwx------ 19 alarm alarm     4096 Jun 12 21:36 ..
+-rwxr-xr-x  1 root  root  26460044 Nov 29  2026 awfultruth.wav
+-rwxr-xr-x  1 root  root  26460044 Nov 29  2026 bishopswife.wav
+-rwxr-xr-x  1 root  root  26460044 Nov 29  2026 everygirlshouldbemarried.wav
+-rwxr-xr-x  1 root  root  26460044 Nov 29  2026 itsawonderfullife.wav
+-rwxr-xr-x  1 root  root  26460044 Nov 29  2026 suspicion.wav
+
+/home/alarm/records:
+total 8
+drwxr-xr-x  2 root  root  4096 Jun 12 19:15 .
+drwx------ 19 alarm alarm 4096 Jun 12 21:36 ..
+
+/home/alarm/sc:
+total 188
+drwxr-xr-x  2 root  root   4096 Jun 12 22:17 .
+drwx------ 19 alarm alarm  4096 Jun 12 21:36 ..
+-rwxr-xr-x  1 root  root   2845 Jun 12 22:17 02_sc_drift.scd
+-rwxr-xr-x  1 root  root   2850 Jun 12 22:17 03_sc_strike.scd
+-rwxr-xr-x  1 root  root   2813 Jun 12 22:17 04_sc_cloud.scd
+-rwxr-xr-x  1 root  root  14559 Jun 12 22:17 05_sc_pattern.scd
+-rwxr-xr-x  1 root  root   6491 Jun 12 22:17 06_sc_follow.scd
+-rwxr-xr-x  1 root  root   4949 Jun 12 22:17 07_sc_mosaic.scd
+-rwxr-xr-x  1 root  root   5029 Jun 12 22:17 08_sc_space.scd
+-rwxr-xr-x  1 root  root   4100 Jun 12 22:17 09_sc_swarm.scd
+-rwxr-xr-x  1 root  root   8434 Jun 12 22:17 10_sc_snap.scd
+-rwxr-xr-x  1 root  root  16388 Jun 12 22:17 11_sc_radio.scd
+-rwxr-xr-x  1 root  root  11457 Jun 12 22:17 12_sc_series.scd
+-rwxr-xr-x  1 root  root   4921 Jun 12 22:17 13_sc_west.scd
+-rwxr-xr-x  1 root  root  15920 Jun 12 22:17 15_sc_acid.scd
+-rwxr-xr-x  1 root  root  17192 Jun 12 22:17 16_sc_turntable.scd
+-rwxr-xr-x  1 root  root  11324 Jun 12 22:17 17_sc_tapedeck.scd
+-rwxr-xr-x  1 root  root  16704 Jun 12 22:17 18_sc_cmdloop.scd
+
+/home/alarm/words:
+total 29516
+drwxr-xr-x  2 root  root      4096 Jun 12 16:42 .
+drwx------ 19 alarm alarm     4096 Jun 12 21:36 ..
+-rwxr-xr-x  1 root  root   1228044 Dec 13  2026 murmur_1_data.wav
+-rwxr-xr-x  1 root  root  28987176 Dec 14  2026 murmur_1_voice.wav
+=== supercollider
+17M	/home/alarm/sc_runtime
+du: cannot access '/opt/sc': No such file or directory
+du: cannot access '/usr/local/share/SuperCollider': No such file or directory
+du: cannot access '/usr/local/lib/SuperCollider': No such file or directory
+=== logs
+ls: cannot access '/home/alarm/*.log': No such file or directory
+-rw-r--r-- 1 alarm alarm     200 May 25 19:46 /home/alarm/mandatory_files.txt
+-rw-r--r-- 1 root  root  2623184 Jun 12 21:39 /home/alarm/temp_log.txt
+565M	/var/log
+Archived and active journals take up 563.6M in the file system.
+=== package cache
+586M	/var/cache/pacman/pkg
+total 599168
+-rw-r--r-- 1 root root 81014756 May 15 20:17 linux-firmware-20220509.b19cbdc-1-any.pkg.tar.xz
+-rw-r--r-- 1 root root 79601780 Oct 27  2022 jdk-openjdk-19.0.1.u10-3-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 54055824 Aug  4  2022 llvm-14.0.6-3-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 33157640 Oct 27  2022 jre-openjdk-headless-19.0.1.u10-3-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 30185148 May 28 23:47 gcc-12.1.0-2.1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 26846792 May 20 18:59 linux-rpi-5.15.40-3-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 26841796 May 27 21:38 linux-rpi-5.15.43-2-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 23315220 Aug  4  2022 llvm-libs-14.0.6-3-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 21898676 May 28 23:49 gcc-libs-12.1.0-2.1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 14650264 Apr  3 17:07 perl-5.34.1-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 13747832 Oct 14  2022 mesa-22.2.1-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 12818716 Nov  1  2022 cmake-3.24.3-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 11644304 Oct 19  2022 python-3.10.8-2-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root 11198480 Oct 20  2021 python2-2.7.18-5.1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  9627432 Apr 17 00:21 icu-71.1-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  8788024 May 28 18:52 glibc-2.35-5.1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  6407416 May 23 01:42 systemd-251-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  6405284 May 27 19:29 systemd-251.1-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  6266476 Feb  4 00:47 csound-6.17.0-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  5933860 Oct 19  2022 git-2.38.1-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  5868980 Oct 20  2021 guile-2.2.7-2.1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  5032048 May 28 19:09 binutils-2.38-5.1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  4525844 May 19 14:38 raspberrypi-bootloader-20220519-1-any.pkg.tar.xz
+-rw-r--r-- 1 root root  4524388 May 27 22:29 raspberrypi-bootloader-20220527-1-any.pkg.tar.xz
+-rw-r--r-- 1 root root  3974412 Nov  3  2022 doxygen-1.9.5-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  3321304 May  5 00:12 openssl-1.1.1.o-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  3189800 May 21 13:34 hdf5-1.12.2-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  2888300 Nov 26  2021 openmpi-4.1.2-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  2739864 May 15 20:14 gnutls-3.7.5-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  2733280 May 27 18:11 gnutls-3.7.5-2-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  2557528 Apr 19 19:31 glib2-2.72.1-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  2536020 Apr  4 09:41 pd-0.52.2-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  2460152 Apr 19 14:12 coreutils-9.1-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  2407728 Mar 28 23:08 util-linux-2.38-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  2391328 Dec 19 16:24 tcl-8.6.12-3-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  2124364 May 11 00:02 gnupg-2.2.35-2-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  2011112 May  2 05:40 libx11-1.8-1-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  1942436 Apr  1 18:51 groff-1.22.4-7-armv7h.pkg.tar.xz
+-rw-r--r-- 1 root root  1819432 Nov  6  2021 tk-8.6.12-1-armv7h.pkg.tar.xz
+=== end
