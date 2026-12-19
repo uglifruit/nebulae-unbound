@@ -13,6 +13,17 @@ Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidd
 **Built 2026-12-19: uf2_13, an EXPERIMENTAL CPU clock (`neb_clock.txt`)** (the owner asked for "a configuration
 file that changes the underclocking option"; picks: a boot clock, in its own file, 600-1500 MHz).
 uf2_12 (installed, neb_log 2026-12-19) plus `bootclock.py`. On the stick with `neb_clock.txt` (1500) since 2026-12-19.
+- **Installed 2026-12-19 and working at 1500 MHz** (`neb_log.txt`): the first boot "1500 MHz written ..., booted at
+  1200 MHz", then "booted at 1500 MHz, running 1500 MHz" at every load; 28.7 C -> 37.9 C after a few minutes of
+  05_spectral, no throttling, no under-voltage. The install was done with a cable still in Pitch CV: the forced
+  calibration was overridden by `ufmigrate`'s restore of the previous calibration (its report is on the card,
+  `config/uf_migrated`, not the stick). Owner to check V/oct tracking; if off, recalibrate (cables out, hold the
+  Pitch click at power-on).
+- **Found in the same log: the card has under 300 MB free** since the uf2_12 install (2026-12-16), so
+  `stickfolders` refuses every `display/` file ("NOT copied ... less than 300 MB free", ~180 lines per load). The
+  stick's display/ still runs when the stick is in; the card copy is stale. To do: see what fills the card
+  (audio copies of the stick's root sounds, radio/ 127 MB, words/ 29 MB, SC runtime, update backups) and give
+  display/ (1.5 MB) a small reserve of its own; one summary line instead of one per file.
 - **Why it needs the firmware:** the Pi 4 runs at 1200 MHz because `/boot/config.txt` says `arm_freq=1200` (the Pi
   3-era Nebulae file; see "What the SD image showed"), and the stock boot (`scripts/startup.sh`, which we never
   change) copies `localfiles/config.txt` over `/boot/config.txt` at every boot. Linux's cpufreq can't go above
