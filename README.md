@@ -2550,6 +2550,41 @@ Guide: [`19i_sc_cmdloop.md`](docs/manual/19i_sc_cmdloop.md) · display files: [`
 
 </details>
 
+<details>
+<summary><b>sc_multisample</b> · SAMPLE PLAYER — Your sample sets played on V/oct</summary>
+
+Guide: [`19j_sc_multisample.md`](docs/manual/19j_sc_multisample.md) · display files: [`sc_multisample.map.txt`](display/info/sc_multisample.map.txt), [`sc_multisample.help.txt`](display/info/sc_multisample.help.txt)
+
+**about** (top of the card): A SuperCollider multisample player. Each instrument is a folder of samples on the stick, one file per note (and per loudness, and per take); a gate on Reset plays a note at Pitch, 1V/oct, up to eight at once. Velocity picks the take and the tone, notes without a sample are pitched from the nearest one, and Record turns your input into an instrument on the spot.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **NOTE, 1V/oct** | The note, in semitones (the click = C3). It's read when a note starts, so a sequencer's steps land cleanly |  |
+| main | Speed | **OCTAVE** | Octave: none between the clicks; one and two octaves down anticlockwise, up clockwise |  |
+| main | Start | **SAMPLE START** | Where in the sample each note starts: the beginning, up to 90 % of the way in |  |
+| main | Size | **RELEASE** | Release: 20 ms to 5 s, also for notes already sounding |  |
+| main | Density | **VELOCITY** | Velocity, read at each note: which loudness layer plays, how loud (30 dB from softest to loudest) and how bright. A CV into Density gives per-note dynamics |  |
+| main | Overlap | **ATTACK** | Attack: 1 ms to 2 s |  |
+| main | Window | **TONE** | Tone: a low-pass filter, dark to fully open; softer notes are darker (two octaves at velocity 0). It follows the knob in sounding notes too |  |
+| main | Blend | **SPACE** | Space: dry to a big room |  |
+| main | Record | **SAMPLE** | Sample your input: press, play (you hear it), press again. Up to 20 s; it becomes an instrument tuned to Pitch's note, so play the note Pitch shows. It lasts until the next instrument load; File moves on from it | LED: on = sampling |
+| main | File | **NEXT INSTR** | tap (button or gate): The next instrument in samples (round to the first after the last). The old one plays on until the new one has loaded / held 1 s: The previous instrument |  |
+| main | Source | **ROUND ROBIN** | Round robin: on, each repeat of a note takes the next _rr take; off, always the first | LED: on = round robin |
+| main | Reset | **NOTE** | Plays a note at Pitch. Held, it sustains; released, it fades with Size. Eight voices: a ninth note takes the oldest | small print: gate |
+| main | Freeze | **SUSTAIN PEDAL** | The sustain pedal: while it's on, notes ring on after their gates; off, they fade | LED: on = pedal down |
+| alt | Start | **Loop sustain** | Loop sustain: off, then held notes loop the end of the sample, a long loop (60 %) down to a short one (5 %) | default: off |
+| alt | Size | **Voices** | Voices: 8 down to 1 (one voice = each note cuts the last) | default: 8 |
+| alt | Density | **Velocity curve** | Velocity curve: even, to steep (soft notes much softer) | default: even |
+| alt | Overlap | **Detune and spread** | Detune and spread: each note a little off pitch (up to 30 cents) and placed across the stereo field | default: none |
+| alt | Window | **Filter resonance** | Filter resonance | default: none |
+| alt | Blend | **Your input mixed in** | Your input mixed in | default: none |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_multisample: the knob page](docs/img/display/sc_multisample_knobs.png) | ![sc_multisample: the quick-reference card](docs/img/display/sc_multisample_card.png) |
+
+</details>
+
 <!-- display-gallery:end -->
 
 ## Experimental

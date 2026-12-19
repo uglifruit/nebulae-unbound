@@ -10,6 +10,19 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-19: uf2_15, the stick's `samples/` folder** (for sc_multisample, SC 19: one subfolder per
+instrument). uf2_14 plus `stickfolders.AUDIO_TREES`: the stick's `samples/` is mirrored to `/home/alarm/samples/` like
+`display/` (subfolders, one summary line, gone files and folders removed) but audio files only, keeping the audio
+folders' 300 MB free. Files changed (compared file by file with uf2_14's archive): `stickfolders.py`, the VERSION
+line. Design: docs/SC_MULTISAMPLE.md.
+- **Install:** `firmware/dist/v2_1_2_uf2_15/neb_update.zip` to the stick root, unplug every CV/gate cable, power on,
+  wait for the update LEDs and the reboot. `neb_log.txt`: "Firmware updated to: v2_1_2_uf2_15". Revert: uf2_14's zip.
+- **Test:** the `samples/` folder on the stick, load anything: `neb_log.txt` gets "uf2: samples/: copied 370 files"
+  once; `19_sc_multisample` plays the clarinet.
+- **Tests:** 140 logic (1 new: `test_samples_tree`), 15 build, `tools/py2check.sh` 44 files clean, crashwatch 20/20,
+  bootclock 12/12.
+- `neb_update.zip` sha256 `798e277ed8a26040c80bfd4573bfba06b7e8c2cf8fd2bd73b5c8a93c347efedb`.
+
 **Built 2026-12-19: uf2_14, display/ copies with a small reserve and one log line** (the owner's pick after the card
 was found at 47 MB free). uf2_13 plus a change in `stickfolders.py`:
 **Installed and working 2026-12-19** (`firmware/device/neb_cleanup_2026-12-19.txt`): the cleanup took the card from

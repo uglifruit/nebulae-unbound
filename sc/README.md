@@ -23,6 +23,7 @@ Then press a lit button. Expect about 5–10 s of silence while SuperCollider st
 | `16_sc_turntable` | A turntable to scratch: records from the stick's `records/` folder (firmware uf2_12) or a dubplate cut from your input; a motor with inertia, your hand on Start, scratch patterns on Reset, locked grooves, needle drop, filter and crossfader (guide `docs/manual/19g_sc_turntable.md`, design `docs/SC_TURNTABLE.md`). Tests: `python tools/sc_turntable_tests.py` | Files in `records/` on the stick, or Record |
 | `17_sc_tapedeck` | A tape machine for your input (drive, wow, flutter, age, hiss, dropouts, five tape types), tape stop/start on Freeze, and a loop that wears on every pass (guide `docs/manual/19h_sc_tapedeck.md`, design `docs/SC_TAPEDECK.md`). Tests: `python tools/sc_tapedeck_tests.py` | Audio in; press Freeze to run |
 | `18_sc_cmdloop` | A looper played by commands: 16 slices a bar, a command per step (play, reverse, half, double, skip, repeat, back, hold, mute) from 16 programs + mutation, always on the grid; grabs your input or plays files from `records/` (guide `docs/manual/19i_sc_cmdloop.md`, design `docs/SC_CMDLOOP.md`). Tests: `python tools/sc_cmdloop_tests.py` | Files in `records/`, or Record; a clock into Reset |
+| `19_sc_multisample` | A multisample player: instruments from the stick's `samples/` folder (one subfolder each, files named by note with `_v` velocity layers and `_rr` round robins; firmware uf2_15), 8 voices on Reset gates at 1V/oct, velocity on Density, sustain pedal, sample your input; demo: a Philharmonia clarinet (guide `docs/manual/19j_sc_multisample.md`, design `docs/SC_MULTISAMPLE.md`) | Speed = octave, Density = velocity |
 | `14_display` | Utility, not an instrument (kept off the stick since 2026-12-17: uf2_11 starts the display by itself): starts (or restarts) the HDMI companion display from the stick's `display/` folder; audio passes through. Firmware uf2_8 starts the display by itself, so this is only for a restart (`docs/manual/00_u_display.md`, `display/README.md`) | The `display/` folder on the stick |
 | `31-simple` | Technobear's example: a saw drone. **Loud: turn the output down first** | Nothing |
 
@@ -161,6 +162,14 @@ File = tape type, Reset = glitch, Source = overdub. Tests: `python tools/sc_tape
 Guide `docs/manual/19i_sc_cmdloop.md`, design `docs/SC_CMDLOOP.md`. Start = program, Density = mutation, Size = step,
 Overlap = repeat size, Window = transitions, Blend = mix, Pitch = transpose, Speed = tempo; Reset = clock, Record =
 grab, File = next file / held = last grab, Freeze = lock, Source = bypass. Tests: `python tools/sc_cmdloop_tests.py`.
+
+## 19_sc_multisample: your sample sets, played
+Guide `docs/manual/19j_sc_multisample.md`, design `docs/SC_MULTISAMPLE.md`. Pitch = note (click C3), Speed = octave,
+Density = velocity, Size = release, Overlap = attack, Window = tone, Start = sample start, Blend = space; Reset =
+a note (gate), File = next / held = previous instrument, Freeze = sustain, Record = sample your input, Source =
+round robin. Samples: the stick's `samples/<instrument>/` (firmware uf2_15); `tools/ms_convert.py` turns a
+Philharmonia set into one. Tests: `python tools/sc_multisample_tests.py`, `python tools/sc_osc_tests.py
+sc/19_sc_multisample.scd`.
 
 ## How they were tested
 `python tools/sc_nrt_tests.py` renders each patch in SuperCollider 3.10.4, the module's version, on the PC, with

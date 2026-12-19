@@ -62,6 +62,7 @@ sc_acid = ACID LINE
 sc_turntable = TURNTABLE
 sc_tapedeck = TAPE DECK
 sc_cmdloop = COMMAND LOOPER
+sc_multisample = SAMPLE PLAYER
 mimic = PHRASE RECORDER
 tabla = TABLA
 sc_west = WEST COAST

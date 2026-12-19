@@ -17,6 +17,8 @@
 # uf2_14: a TREE (display/, 1.5 MB of program and text) keeps only TREE_MIN_FREE free, not the 300 MB kept for the
 # big audio folders, and the files it can't copy make one summary line, not one each (the card ran down to 47 MB in
 # 2026-12, and every load logged ~180 "NOT copied" lines).
+# uf2_15: samples/ -> /home/alarm/samples/ (sc/19_sc_multisample's instruments, one subfolder each): mirrored whole
+# like display/ (subfolders, one summary line) but only its audio files, and keeping the audio folders' MIN_FREE.
 # Never raises; returns log lines only when something changed.
 import os
 import shutil
@@ -25,6 +27,7 @@ USB = "/mnt/memory/"
 HOME = "/home/alarm/"
 FOLDERS = [("radio", "radio"), ("words", "words"), ("records", "records")]   # (stick folder, under /home/alarm)
 TREES = [("display", "display")]                        # mirrored whole (uf2_11)
+AUDIO_TREES = [("samples", "samples")]                  # mirrored whole, audio files only (uf2_15)
 AUDIO = (".wav", ".aif", ".aiff", ".flac")
 MIN_FREE = 300 * 1024 * 1024
 TREE_MIN_FREE = 50 * 1024 * 1024                        # uf2_14: what a TREE leaves free
@@ -102,29 +105,30 @@ def skip(name, parts=False):
     return name.startswith(".") or name == "__pycache__" or name.endswith(".pyc")
 
 
-def files_in(folder, parts=False):
+def files_in(folder, parts=False, only=None):
     """Every file under folder (relative paths with /), without __pycache__, .pyc or hidden files (and without
-    .part files, a copy cut short, unless parts: the card's leftovers are removed)."""
+    .part files, a copy cut short, unless parts: the card's leftovers are removed). only: just these extensions."""
     out = []
     for root, dirs, files in os.walk(folder):
         dirs[:] = sorted(d for d in dirs if not skip(d))
         rel = os.path.relpath(root, folder).replace(os.sep, "/")
         for name in sorted(files):
-            if not skip(name, parts):
+            if not skip(name, parts) and (only is None or name.endswith(".part") or name.lower().endswith(only)):
                 out.append(name if rel == "." else rel + "/" + name)
     return out
 
 
-def mirror_tree(src, dst, free=free_bytes, min_free=MIN_FREE):
-    """Mirror the whole folder src into dst (every file, subfolders too). Returns summary log lines."""
+def mirror_tree(src, dst, free=free_bytes, min_free=MIN_FREE, only=None):
+    """Mirror the whole folder src into dst (every file, subfolders too; only = just these extensions). Returns
+    summary log lines."""
     if not os.path.isdir(src):
         return []
-    names = files_in(src)
+    names = files_in(src, only=only)
     if not os.path.isdir(dst):
         os.makedirs(dst)
     wanted = set(names)
     removed = 0
-    for name in files_in(dst, parts=True):
+    for name in files_in(dst, parts=True, only=only):
         if name not in wanted:
             os.remove(os.path.join(dst, name))
             removed += 1
@@ -154,12 +158,18 @@ def mirror_tree(src, dst, free=free_bytes, min_free=MIN_FREE):
     return log
 
 
+def mirror_audio_tree(src, dst, free=free_bytes, min_free=MIN_FREE):
+    """uf2_15: a whole folder of audio (subfolders too), nothing else."""
+    return mirror_tree(src, dst, free, min_free, only=AUDIO)
+
+
 def copy_from_usb(usb=USB, home=HOME, folders=None, free=free_bytes, min_free=MIN_FREE, trees=None,
-                  tree_min_free=TREE_MIN_FREE):
+                  tree_min_free=TREE_MIN_FREE, audio_trees=None):
     """Mirror each stick folder. Returns log lines ("radio: copied x.wav", ...). Never raises."""
     out = []
     jobs = [(f, mirror, min_free) for f in (folders if folders is not None else FOLDERS)]
     jobs += [(t, mirror_tree, tree_min_free) for t in (trees if trees is not None else TREES)]
+    jobs += [(t, mirror_audio_tree, min_free) for t in (audio_trees if audio_trees is not None else AUDIO_TREES)]
     for (stick, card), fn, keep in jobs:
         try:
             for line in fn(os.path.join(usb, stick), os.path.join(home, card), free, keep):

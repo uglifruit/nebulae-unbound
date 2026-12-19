@@ -1513,6 +1513,33 @@ class TestStickFolders(unittest.TestCase):
         self.assertTrue(any(l.startswith("radio/: NOT copied a.wav") for l in log), log)
         self.assertEqual((stickfolders.MIN_FREE, stickfolders.TREE_MIN_FREE), (300 * mb, 50 * mb))
 
+    def test_samples_tree(self):
+        # uf2_15: samples/<instrument>/ mirrored whole, audio files only, keeping MIN_FREE (not the display's 50 MB)
+        def put_s(rel, data="x"):
+            path = self.usb + "samples/" + rel
+            if not os.path.isdir(os.path.dirname(path)):
+                os.makedirs(os.path.dirname(path))
+            with open(path, "w") as f:
+                f.write(data)
+            os.utime(path, (1600000000, 1600000000))
+        for rel in ("clarinet/C4_v1.wav", "clarinet/C4_v2.wav", "clarinet/notes.txt", "piano/A0.FLAC", ".hidden.wav"):
+            put_s(rel)
+        log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 10 ** 12)
+        self.assertIn("samples/: copied 3 files", log)
+        got = sorted(os.path.relpath(os.path.join(r, f), self.home + "samples").replace(os.sep, "/")
+                     for r, ds, fs in os.walk(self.home + "samples") for f in fs)
+        self.assertEqual(got, ["clarinet/C4_v1.wav", "clarinet/C4_v2.wav", "piano/A0.FLAC"])
+        self.assertFalse(any(l.startswith("samples/") for l in
+                             stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 10 ** 12)))  # unchanged
+        shutil.rmtree(self.usb + "samples/piano")                                  # an instrument gone
+        log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 10 ** 12)
+        self.assertIn("samples/: removed 1 file", log)
+        self.assertFalse(os.path.isdir(self.home + "samples/piano"))
+        put_s("clarinet/D4_v1.wav", "y" * 1000)                                   # short of room: the audio reserve
+        mb = 1024 * 1024
+        log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 100 * mb)
+        self.assertTrue(any(l.startswith("samples/: NOT copied clarinet/D4_v1.wav") and "300 MB" in l for l in log), log)
+
     def test_never_raises(self):
         self.put("a.wav", "a")
         open(self.d + "blocker", "w").close()             # home is a file: the copy cannot make its folder
