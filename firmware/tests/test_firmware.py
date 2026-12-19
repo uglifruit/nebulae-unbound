@@ -1492,9 +1492,26 @@ class TestStickFolders(unittest.TestCase):
 
     def test_display_low_space(self):
         self.put_display("start.sh", "x" * 1000)
-        log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 1500, min_free=1000)
+        log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 1500, tree_min_free=1000)
         self.assertEqual(len(log), 1)
         self.assertIn("display/: NOT copied start.sh", log[0])
+
+    def test_display_low_space_one_line(self):
+        # uf2_14: many files the card has no room for make one summary line (the module logged ~180 a load)
+        for i in range(40):
+            self.put_display("info/f%02d.txt" % i, "x" * 1000)
+        log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 1500, tree_min_free=1000)
+        self.assertEqual(log, ["display/: NOT copied 40 files (0 MB): the card would have less than 0 MB free"])
+
+    def test_display_keeps_a_smaller_reserve(self):
+        # uf2_14: display/ needs only TREE_MIN_FREE (50 MB) left, not the 300 MB kept for the audio folders
+        self.put_display("start.sh", "x" * 1000)
+        self.put("a.wav", "a" * 1000)
+        mb = 1024 * 1024
+        log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 100 * mb)
+        self.assertIn("display/: copied 1 file", log)
+        self.assertTrue(any(l.startswith("radio/: NOT copied a.wav") for l in log), log)
+        self.assertEqual((stickfolders.MIN_FREE, stickfolders.TREE_MIN_FREE), (300 * mb, 50 * mb))
 
     def test_never_raises(self):
         self.put("a.wav", "a")

@@ -10,6 +10,25 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-19: uf2_14, display/ copies with a small reserve and one log line** (the owner's pick after the card
+was found at 47 MB free). uf2_13 plus a change in `stickfolders.py`:
+- a TREE (`display/`, 1.5 MB) keeps only `TREE_MIN_FREE` = 50 MB free on the card, not the 300 MB the audio folders
+  (`radio/`, `words/`, `records/`) keep;
+- the files a TREE can't copy make one line ("display/: NOT copied 167 files (1 MB): the card would have less than
+  50 MB free"), not one per file (the module logged ~180 a load, into `neb_log.txt` and the journal).
+- **Files changed** (compared file by file with uf2_13's archive): `stickfolders.py`, the VERSION line.
+- **The card itself:** `instr/card_cleanup.instr` (stick `zz_card_cleanup.instr`, user page 7 Reset) deletes the
+  pacman package cache (586 MB) and vacuums the journal to 50 MB with a `journald.conf.d` cap (owner's pick); report
+  `neb_cleanup.txt` on the stick. `diag_disk`'s report: `firmware/device/neb_disk_2026-12-19.txt`.
+- **Install:** `firmware/dist/v2_1_2_uf2_14/neb_update.zip` (on the stick 2026-12-19) to the stick root, unplug every
+  CV/gate cable, power on, wait for the update LEDs and the reboot. `neb_log.txt`: "Firmware updated to:
+  v2_1_2_uf2_14". It includes uf2_13 (the clock). Revert: uf2_13's zip.
+- **Test:** run `zz_card_cleanup`, power off and on, load anything: `neb_log.txt` gets "display/: copied N files"
+  (room again), no "NOT copied" lines.
+- **Tests:** 139 logic (2 new: `test_display_low_space_one_line`, `test_display_keeps_a_smaller_reserve`), 15 build,
+  `tools/py2check.sh` 44 files clean, crashwatch 20/20, bootclock 12/12.
+- `neb_update.zip` sha256 `a53ca0300641dd43d1e8198f0d61f3fb33f2c0f58cacf959545ecf699e18a0af`.
+
 **Built 2026-12-19: uf2_13, an EXPERIMENTAL CPU clock (`neb_clock.txt`)** (the owner asked for "a configuration
 file that changes the underclocking option"; picks: a boot clock, in its own file, 600-1500 MHz).
 uf2_12 (installed, neb_log 2026-12-19) plus `bootclock.py`. On the stick with `neb_clock.txt` (1500) since 2026-12-19.
