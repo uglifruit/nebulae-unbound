@@ -11,8 +11,8 @@ Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidd
 
 ## To do
 **Built 2026-12-19: uf2_13, an EXPERIMENTAL CPU clock (`neb_clock.txt`)** (the owner asked for "a configuration
-file that changes the underclocking option"; picks: a boot clock, in its own file, 600-1500 MHz). Not installed yet.
-uf2_12 plus `bootclock.py`.
+file that changes the underclocking option"; picks: a boot clock, in its own file, 600-1500 MHz).
+uf2_12 (installed, neb_log 2026-12-19) plus `bootclock.py`. On the stick with `neb_clock.txt` (1500) since 2026-12-19.
 - **Why it needs the firmware:** the Pi 4 runs at 1200 MHz because `/boot/config.txt` says `arm_freq=1200` (the Pi
   3-era Nebulae file; see "What the SD image showed"), and the stock boot (`scripts/startup.sh`, which we never
   change) copies `localfiles/config.txt` over `/boot/config.txt` at every boot. Linux's cpufreq can't go above
