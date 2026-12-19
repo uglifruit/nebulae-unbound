@@ -4,7 +4,8 @@
 # update.sh moves the old tree to /home/alarm/backup/old, installs the new one and forces a CV calibration, which
 # is wrong if cables were patched. On the first start of the new tree (no MARKER yet) this restores:
 #   misc/calibration_data.txt   if the old one is valid
-#   config/bootinstr.txt, config/nebsettings.txt, config/neb_options.txt   if the new tree has none
+#   config/bootinstr.txt, config/nebsettings.txt, config/neb_options.txt, config/neb_clock.txt   if the new tree
+#                               has none
 # MARKER is written in every case, so this runs once per installed tree.
 # No timestamps are used: the module has no RTC and its clock restarts at about the same moment every boot, so file
 # times can't tell this boot from the last. A Pitch-held recalibration on that one first boot is therefore
@@ -17,7 +18,8 @@ OLD = "/home/alarm/backup/old/QB_Nebulae_V2/Code/"
 MARKER = "config/uf_migrated"
 CAL = "misc/calibration_data.txt"
 CAL_NAMES = ["start", "size", "density", "overlap", "blend", "window", "speed", "pitch"]
-CARRY = ["config/bootinstr.txt", "config/nebsettings.txt", "config/neb_options.txt"]
+CARRY = ["config/bootinstr.txt", "config/nebsettings.txt", "config/neb_options.txt",
+         "config/neb_clock.txt"]                                          # uf2_13
 
 
 def valid_calibration(path):

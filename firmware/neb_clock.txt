@@ -1,0 +1,15 @@
+# EXPERIMENTAL: the Nebulae's CPU clock (custom firmware uf2_13 or later). Copy this file to the stick's root.
+#
+# Stock is 1200 MHz (the Nebulae's own setting, below the Pi 4's 1500). Allowed: 600-1500 MHz.
+#   Higher = more processing headroom (heavy patches, SuperCollider), but more heat and current.
+#   Lower  = cooler, less current; heavy patches may crackle.
+#
+# It takes TWO power-ons: the first loads this file and writes the clock for the next start, and the second
+# runs at it. neb_log.txt on the stick says what happened, and while this file is there, each instrument load
+# logs the clock the module really runs at, its temperature and any throttling or under-voltage.
+#
+# To go back to stock: delete this file from the stick, then power on twice.
+# If the module ever won't start: put the SD card in a PC, open config.txt on its boot partition and set
+# arm_freq=1200 (or take the SD card image from before; see docs/FIRMWARE.md).
+
+arm_freq = 1500

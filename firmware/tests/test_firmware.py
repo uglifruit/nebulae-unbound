@@ -31,12 +31,14 @@ import pickupguide  # noqa: E402
 import stickfolders  # noqa: E402
 import displaysender  # noqa: E402
 import crashwatch  # noqa: E402
+import bootclock  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "display"))
 import nd_status  # noqa: E402  (the display's own parser: both sides must agree)
 
 CHANGED = ["check_calibration", "control", "controlhandler", "filehandler", "fileloader", "nebulae", "pdsender", "ui",
            "instrpager", "nebopts", "ufmigrate", "scsender", "scengine", "bootguard", "csplugins", "csplugins_check",
-           "settings", "pickupguide", "stickfolders", "displaysender", "crashwatch"]
+           "settings", "pickupguide", "stickfolders", "displaysender", "crashwatch",
+           "bootclock"]
 
 
 class TestSyntax(unittest.TestCase):
@@ -2385,6 +2387,140 @@ class TestCrashWatch(unittest.TestCase):
         for line in src.splitlines():
             if "crashwatch." in line and "import" not in line and not line.strip().startswith("#"):
                 self.assertTrue(line.startswith("            ") or line.startswith("                "), line)
+
+
+class TestBootClock(unittest.TestCase):
+    """uf2_13 (experimental): neb_clock.txt sets /boot/config.txt's arm_freq, every load (the stock boot resets it)."""
+
+    STOCK = os.path.join(os.path.dirname(py2shim.SRC), "localfiles", "config.txt")
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp().replace("\\", "/") + "/"
+        self.card, self.boot, self.usb = self.d + "neb_clock.txt", self.d + "config.txt", self.d + "usb/"
+        os.makedirs(self.usb)
+        shutil.copy(self.STOCK, self.boot)
+        self.calls = []
+        self.booted = 1200                      # the clock this boot started with
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def put(self, path, text):
+        with open(path, "w") as f:
+            f.write(text)
+
+    def run_vc(self, *args):
+        self.calls.append(args)
+        return {"measure_clock": "frequency(48)=%d" % (self.booted * 1000000 + 398464),
+                "measure_temp": "temp=58.4'C", "get_throttled": "throttled=0x0",
+                "get_config": "arm_freq=%d" % self.booted}[args[0]]
+
+    def apply(self):
+        return bootclock.apply(self.card, self.boot, self.STOCK, self.run_vc)
+
+    def boot_text(self):
+        with open(self.boot) as f:
+            return f.read()
+
+    def test_setting(self):
+        self.assertEqual(bootclock.setting(self.card), (None, ""))     # no file: stock, silently
+        for text, want in [("arm_freq = 1500\n", 1500), ("# try\narm_freq=900  # cooler\n", 900),
+                           ("ARM_FREQ = 1300.0", 1300)]:
+            self.put(self.card, text)
+            self.assertEqual(bootclock.setting(self.card), (want, ""), text)
+        self.put(self.card, "arm_freq = 2000")
+        val, note = bootclock.setting(self.card)
+        self.assertEqual(val, 1500)
+        self.assertIn("outside 600-1500", note)
+        self.put(self.card, "arm_freq = 300")
+        self.assertEqual(bootclock.setting(self.card)[0], 600)
+        self.put(self.card, "arm_freq = fast")
+        self.assertEqual(bootclock.setting(self.card)[0], None)
+        self.put(self.card, "#arm_freq = 1500\n")
+        val, note = bootclock.setting(self.card)
+        self.assertEqual(val, None)
+        self.assertIn("no arm_freq", note)
+
+    def test_only_the_arm_freq_line_changes(self):
+        stock = self.boot_text()
+        self.assertEqual(bootclock.boot_mhz(stock), 1200)
+        new = bootclock.with_mhz(stock, 1500)
+        diff = [(a, b) for a, b in zip(stock.splitlines(), new.splitlines()) if a != b]
+        self.assertEqual(diff, [("arm_freq=1200", "arm_freq=1500")])
+        self.assertEqual(len(stock.splitlines()), len(new.splitlines()))
+        for keep in ("core_freq=400", "gpu_freq=75", "over_voltage=0", "#force_turbo=1"):
+            self.assertIn(keep, new)
+        self.assertEqual(bootclock.with_mhz("#arm_freq=1\ngpu_mem=16", 900), "#arm_freq=1\ngpu_mem=16\narm_freq=900\n")
+
+    def test_set_hold_and_back_to_stock(self):
+        self.assertEqual(self.apply(), [])                              # stock and no file: nothing at all
+        self.assertEqual(self.calls, [])                                # (not even vcgencmd)
+        self.put(self.card, "arm_freq = 1500\n")
+        lines = self.apply()
+        self.assertEqual(lines, ["clock: 1500 MHz written to %s (EXPERIMENTAL), from the next power-on" % self.boot,
+                                 "clock: asked 1500 MHz, booted at 1200 MHz, running 1200 MHz, 58.4 C, no throttling"])
+        self.assertEqual(bootclock.boot_mhz(self.boot_text()), 1500)
+        self.assertFalse(os.path.exists(self.boot + ".neb"))
+        self.assertEqual(len(self.apply()), 2)                          # same boot: still news
+        self.booted = 1500                                              # power-on ...
+        shutil.copy(self.STOCK, self.boot)                              # ... and the stock boot's reset
+        lines = self.apply()                                            # written again without a word
+        self.assertEqual(lines, ["clock: asked 1500 MHz, booted at 1500 MHz, running 1500 MHz, 58.4 C, no throttling"])
+        self.assertEqual(bootclock.boot_mhz(self.boot_text()), 1500)
+        self.assertEqual(len(self.apply()), 1)
+        os.remove(self.card)
+        lines = self.apply()
+        self.assertEqual(lines, ["clock: no neb_clock.txt: stock 1200 MHz back in %s, from the next power-on" % self.boot])
+        with open(self.STOCK) as f:
+            self.assertEqual(self.boot_text(), f.read())                # byte for byte
+        self.assertEqual(self.apply(), [])
+
+    def test_bad_file_means_stock(self):
+        self.put(self.boot, bootclock.with_mhz(self.boot_text(), 1500))
+        self.put(self.card, "arm_freq = lots\n")
+        lines = self.apply()
+        self.assertIn("isn't a number", lines[0])
+        self.assertIn("stock 1200 MHz back", lines[1])
+        self.assertEqual(bootclock.boot_mhz(self.boot_text()), 1200)
+
+    def test_never_raises(self):
+        self.put(self.card, "arm_freq = 1500\n")
+        lines = bootclock.apply(self.card, self.d + "nofolder/config.txt", self.STOCK, self.run_vc)
+        self.assertIn("can't read", lines[-1])
+        def boom(*a):
+            raise RuntimeError("vc")
+        lines = bootclock.apply(self.card, self.boot, self.STOCK, boom)
+        self.assertIn("failed", lines[-1])
+
+    def test_throttle_words(self):
+        self.assertEqual(bootclock.throttle_words("0x0"), "")
+        self.assertEqual(bootclock.throttle_words("0x50005"),
+                         "under-voltage now, throttled now, under-voltage since boot, throttled since boot")
+        self.assertEqual(bootclock.running(lambda *a: ""), "running clock unknown")
+        self.assertIn("throttled 0x20000: clock capped since boot",
+                      bootclock.running(lambda *a: "throttled=0x20000" if a[0] == "get_throttled" else ""))
+        self.assertEqual(bootclock.booted_mhz(lambda *a: "arm_freq=1500"), 1500)
+        self.assertEqual(bootclock.booted_mhz(lambda *a: ""), None)
+
+    def test_mirror_from_stick(self):
+        self.assertEqual(bootclock.copy_from_usb(self.usb, self.card, self.STOCK), [])
+        self.assertFalse(os.path.exists(self.card))
+        self.put(self.usb + "neb_clock.txt", "arm_freq = 1400\n")
+        self.assertEqual(bootclock.copy_from_usb(self.usb, self.card, self.STOCK), [])
+        self.assertEqual(bootclock.setting(self.card)[0], 1400)
+        os.remove(self.usb + "neb_clock.txt")                           # deleted from the stick
+        self.assertEqual(bootclock.copy_from_usb(self.usb, self.card, self.STOCK),
+                         ["clock: neb_clock.txt gone from the stick: stock 1200 MHz from the next power-on"])
+        self.assertFalse(os.path.exists(self.card))
+        self.assertEqual(bootclock.copy_from_usb(self.usb, self.card, self.STOCK), [])     # said once
+
+    def test_wired_in(self):
+        with open(os.path.join(py2shim.SRC, "fileloader.py")) as f:
+            src = f.read()
+        self.assertEqual(src.count("bootclock.apply()"), 2)             # with and without the stick
+        self.assertEqual(src.count("lines.extend(bootclock.copy_from_usb())"), 1)
+        self.assertIn("config/neb_clock.txt", ufmigrate.CARRY)
+        self.assertEqual((bootclock.MIN_MHZ, bootclock.MAX_MHZ), (600, 1500))
 
 
 if __name__ == "__main__":

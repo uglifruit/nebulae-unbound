@@ -4,7 +4,8 @@
 # 1. once: /usr/bin/python2.7 and /usr/lib/python2.7 out of SDImage/nebulae_stock_pi4.img (debugfs, read-only, no
 #    mount) into ~/py2root, plus every library they need (tools/armroot.py);
 # 2. compiles every firmware/src .../nebulae/*.py with it (compile() only: no .pyc written);
-# 3. runs firmware/tests/py2_crashwatch.py with it (uf2_9's crash/freeze reports, the last-resort watcher included).
+# 3. runs firmware/tests/py2_crashwatch.py with it (uf2_9's crash/freeze reports, the last-resort watcher included)
+#    and firmware/tests/py2_bootclock.py (uf2_13's experimental CPU clock).
 # Needs: debugfs (e2fsprogs), qemu-arm-static, arm-linux-gnueabihf-readelf (as armroot.py).
 set -e
 REPO=/mnt/c/Users/andyu/Documents/NebulaePD
@@ -36,3 +37,4 @@ sys.exit(1 if bad else 0)
 EOF
 $PY /tmp/neb_py2c.py "$SRC"
 $PY "$REPO/firmware/tests/py2_crashwatch.py" "$SRC" 2>/dev/null
+$PY "$REPO/firmware/tests/py2_bootclock.py" "$SRC"

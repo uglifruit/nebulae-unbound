@@ -10,6 +10,10 @@ try:
     import displaysender        # uf2_6: the companion display
 except Exception:               # whatever happens to it, the module carries on without it
     displaysender = None
+try:
+    import bootclock            # uf2_13 (experimental): the CPU clock from neb_clock.txt
+except Exception:
+    bootclock = None
 #import shutil
 
 class FileLoader(object):
@@ -68,6 +72,11 @@ class FileLoader(object):
                 lines.extend(displaysender.launch(True))  # uf2_6: start the companion display (once per boot)
             except Exception:
                 pass
+            try:
+                lines.extend(bootclock.copy_from_usb())     # uf2_13: neb_clock.txt mirrored to the card
+                lines.extend(bootclock.apply())             # and /boot/config.txt's arm_freq set to match
+            except Exception:
+                pass
             for line in lines:
                 print "uf2: " + line
             news = [line for line in lines if "up to date" not in line]     # not on every load
@@ -83,6 +92,11 @@ class FileLoader(object):
             self.launch_bootled(0)
             try:
                 for line in displaysender.launch(False):    # uf2_11: the card's copy of display/ (once per boot)
+                    print "uf2: " + line
+            except Exception:
+                pass
+            try:
+                for line in bootclock.apply():              # uf2_13: the card's neb_clock.txt (the boot reset it)
                     print "uf2: " + line
             except Exception:
                 pass

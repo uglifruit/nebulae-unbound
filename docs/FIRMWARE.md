@@ -10,6 +10,53 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-19: uf2_13, an EXPERIMENTAL CPU clock (`neb_clock.txt`)** (the owner asked for "a configuration
+file that changes the underclocking option"; picks: a boot clock, in its own file, 600-1500 MHz). Not installed yet.
+uf2_12 plus `bootclock.py`.
+- **Why it needs the firmware:** the Pi 4 runs at 1200 MHz because `/boot/config.txt` says `arm_freq=1200` (the Pi
+  3-era Nebulae file; see "What the SD image showed"), and the stock boot (`scripts/startup.sh`, which we never
+  change) copies `localfiles/config.txt` over `/boot/config.txt` at every boot. Linux's cpufreq can't go above
+  that line, so a lasting change has to be written again after the stock copy, every boot.
+- **What it does:** at each instrument load `bootclock.apply()` sets the `arm_freq=` line of `/boot/config.txt` to
+  the clock in `neb_clock.txt` (or back to the stock line when there's none). Nothing else in the file changes:
+  `core_freq`, `gpu_freq` and `over_voltage` stay stock (the SPI and I2C buses that read the knobs and drive the
+  LEDs run off the core clock). The new file goes in beside the old and is renamed over it after an fsync, so a
+  power cut leaves one or the other. The Pi reads the file only at power-on, so a change applies from the **next**
+  power-on.
+- **The file:** `firmware/neb_clock.txt` (an example, `arm_freq = 1500`) to the stick root. Each load with the stick
+  in mirrors it to `config/neb_clock.txt` (so the clock holds without the stick) and removes the card copy when the
+  stick has none; `ufmigrate` carries it over a firmware update. Values outside 600-1500 are clamped, a bad line
+  means stock.
+- **Self-reverting:** delete the file from the stick, or install any earlier firmware, and the stock boot's own copy
+  puts `arm_freq=1200` back: the module is stock from the power-on after. If a clock ever stopped the Pi booting,
+  `config.txt` is on the SD card's FAT boot partition, which Windows can edit (set `arm_freq=1200`).
+- **The log** (stick `neb_log.txt`, the data for the experiment):
+  - "clock: 1500 MHz written to /boot/config.txt (EXPERIMENTAL), from the next power-on" when this boot didn't start
+    at the chosen clock (`vcgencmd get_config arm_freq`; the every-boot rewrite after the stock copy is silent);
+  - at every load while a clock is chosen: "clock: asked 1500 MHz, booted at 1500 MHz, running 1500 MHz, 58.4 C, no
+    throttling" (`measure_clock arm`, `measure_temp`, `get_throttled` in words: under-voltage, clock capped,
+    throttled, soft temperature limit, now or since boot);
+  - "clock: neb_clock.txt gone from the stick: stock 1200 MHz from the next power-on", once.
+  Without the file nothing runs (no `vcgencmd`, no write: stock is already in place).
+- **Files changed** (compared file by file with uf2_12's archive): `bootclock.py` (new), `fileloader.py` (with the
+  stick: `copy_from_usb()` + `apply()`; without: `apply()` from the card copy; both guarded), `ufmigrate.py`
+  (`CARRY`), the VERSION line.
+- **Install:** `firmware/dist/v2_1_2_uf2_13/neb_update.zip` to the stick root, unplug every CV/gate cable, power on,
+  wait for the update LEDs and the reboot. `neb_log.txt`: "Firmware updated to: v2_1_2_uf2_13". It includes uf2_12.
+  Revert: uf2_12's zip (stock clock again from the power-on after).
+- **Test:**
+  1. Without `neb_clock.txt`: nothing new in `neb_log.txt`; everything plays as before.
+  2. Copy `neb_clock.txt` (1500) to the stick, power on, load anything: the "written ... from the next power-on"
+     line and "booted at 1200".
+  3. Power off and on, load your heaviest instrument (spectral, an SC patch), play a few minutes, load again: "booted
+     at 1500, running 1500", the temperature, and whether it throttled. Under-voltage would mean the rail can't feed
+     the faster Pi: go back.
+  4. Delete the file, power on: "gone from the stick"; power on again: stock (no clock lines).
+- **Tests:** 137 logic (8 new: `TestBootClock`), 15 build, `tools/py2check.sh` (Python 2.7.18) 44 files clean,
+  crashwatch 20/20, and `firmware/tests/py2_bootclock.py` 12/12 (new: the module's Python 2.7 on Linux, where the
+  rename replaces the old file).
+- `neb_update.zip` sha256 `94324ab94cc077fb9d12d165e8b39a45ce72494caf145ba82b438f3720953b8a`.
+
 **Built 2026-12-16: uf2_12, the stick's `records/` folder** (for sc_turntable, SC 16: the owner asked for the
 records to have their own folder rather than the stick's root, which every Csound instrument loads whole).
 uf2_11 plus one more entry in `stickfolders.FOLDERS`: the stick's `records/` is mirrored to `/home/alarm/records/`
@@ -378,7 +425,7 @@ To restore later, use **Write** with the same image (any card of 8 GB or more).
     confirm.
   - `config.txt` is byte-for-byte the Pi 3-era `Code/localfiles/config.txt` (`arm_freq=1200`, `gpu_freq=75`,
     `core_freq=400`). So this Pi 4 runs underclocked from its 1500 MHz default. Left as is (see "Deliberately not
-    fixed").
+    fixed"); uf2_13 adds an experimental `neb_clock.txt` to choose it, To do).
   - `cmdline.txt`: `root=/dev/mmcblk0p2 rw rootwait …`.
 
 **2. Measure the stock Pitch response (`patches/99_pitchlog.pd`).**
