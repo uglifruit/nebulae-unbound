@@ -10,3 +10,7 @@ SDImage/
 !firmware/base/**/*.pyc
 !firmware/src/**/__pycache__/
 !firmware/src/**/*.pyc
+
+# the owner's ODT backups (tools/manual_odt.py --into-owner makes one each run): theirs, never in git
+docs/manual/Nebulae PD instruments (backup *).odt
+docs/manual/.~lock.*
