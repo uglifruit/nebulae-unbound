@@ -1,0 +1,33 @@
+=== before
+/dev/root / ext4 rw,relatime 0 0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       5.5G  5.1G   47M 100% /
+586M	/var/cache/pacman/pkg
+564M	/var/log/journal
+Archived and active journals take up 563.6M in the file system.
+=== package installers
+460
+files removed
+=== system log
+[Journal]
+SystemMaxUse=50M
+Vacuuming done, freed 0B of archived journals from /run/log/journal.
+Vacuuming done, freed 0B of archived journals from /var/log/journal.
+Deleted archived journal /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@d9a1bf20ca06402fa9876388efee4b4a-00000000000123b8-0005e05fc9cc2bb3.journal (66.0M).
+Deleted archived journal /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@d9a1bf20ca06402fa9876388efee4b4a-0000000000024894-0005e0600f83b2fc.journal (66.0M).
+Deleted archived journal /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@d9a1bf20ca06402fa9876388efee4b4a-0000000000036e02-0005e06055ea2f17.journal (65.2M).
+Deleted archived journal /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/user-1000@3f70ea5a61c94643b9f97133d92ea2f1-00000000000398d8-0005e060601c6af2.journal (2.5M).
+Deleted archived journal /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/user-1000@3f70ea5a61c94643b9f97133d92ea2f1-00000000000398e8-0005e060ca97db36.journal (2.5M).
+Deleted archived journal /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@e3e2597298164f6f96e60c2ff3683f34-0000000000044e45-0005e060ec9b18df.journal (68.1M).
+Deleted archived journal /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@e3e2597298164f6f96e60c2ff3683f34-000000000005766d-0005e06130e5abff.journal (68.2M).
+Deleted archived journal /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@e3e2597298164f6f96e60c2ff3683f34-0000000000069e4a-0005e061662f502f.journal (67.4M).
+Deleted archived journal /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@e3e2597298164f6f96e60c2ff3683f34-000000000007c5d8-0005e06199fd1501.journal (67.8M).
+Deleted archived journal /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89/system@e3e2597298164f6f96e60c2ff3683f34-000000000008ecbc-0005e061cf0d733b.journal (62.8M).
+Vacuuming done, freed 536.9M of archived journals from /var/log/journal/e3fc1afd823f43fbb8628704c84d6d89.
+=== after
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       5.5G  4.0G  1.2G  78% /
+40K	/var/cache/pacman/pkg
+27M	/var/log/journal
+Archived and active journals take up 26.6M in the file system.
+=== end

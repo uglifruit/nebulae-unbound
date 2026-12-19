@@ -12,6 +12,10 @@ Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidd
 ## To do
 **Built 2026-12-19: uf2_14, display/ copies with a small reserve and one log line** (the owner's pick after the card
 was found at 47 MB free). uf2_13 plus a change in `stickfolders.py`:
+**Installed and working 2026-12-19** (`firmware/device/neb_cleanup_2026-12-19.txt`): the cleanup took the card from
+47 MB to 1.2 GB free (460 package files; journal 564 -> 27 MB, capped at 50 MB); before it, the new single line
+"display/: NOT copied 178 files (1 MB) ..."; after it, "display/: copied 178 files". The clock came back to 1500 MHz
+one power-on after the install (the update's own reboot starts at the stock line), 37-42 C, no throttling.
 - a TREE (`display/`, 1.5 MB) keeps only `TREE_MIN_FREE` = 50 MB free on the card, not the 300 MB the audio folders
   (`radio/`, `words/`, `records/`) keep;
 - the files a TREE can't copy make one line ("display/: NOT copied 167 files (1 MB): the card would have less than
