@@ -308,6 +308,17 @@ class ControlHandler(object):
         if self.pdSock.is_connected():
             self.pdSock.close()
 
+    def reset_gate_level(self):
+        """uf2_16: 1 while Reset's gate jack is high or its button is held, else 0 (read after this pass's update).
+        Never raises."""
+        try:
+            inp = self.channeldict["reset"].input
+            g = 0 if inp.ignore_gate else inp.getRawValues("gate", skip_update=True)[0]
+            b = 0 if inp.ignore_button else inp.getRawValues("button", skip_update=True)[0]
+            return 1 if (g or b) else 0
+        except Exception:
+            return 0
+
     def enterPureDataMode(self):
         self.prev_control_mode = self.control_mode
         if self.modeChangeControl is not None:
@@ -562,6 +573,10 @@ class ControlHandler(object):
                 chn.update()
                 temp_str = chn.name + ' ' + str(chn.getValue())
                 msgs.append(temp_str)
+            if self.currentBank == "supercollider":
+                # uf2_16: Reset's gate level too (the "reset" channel is a 10 ms pulse per rising edge), last in the
+                # pass's bundle so a patch reading it already has this pass's pitch. SuperCollider only: Pd untouched
+                msgs.append("resetgate " + str(self.reset_gate_level()))
             try:
                 self.pdSock.send(msgs)
             except:

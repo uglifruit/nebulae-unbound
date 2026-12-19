@@ -5,7 +5,9 @@ options; docs/SC_MULTISAMPLE.md). After the norns scripts timber and mx.samples 
 Your sample sets live in the stick's samples/ folder, one subfolder per instrument (firmware uf2_15 copies it to the
 module): samples/clarinet/C4_v1.wav, F#2.wav, Bb4_v2_rr3.flac ... Each file is named by its note (C4 = middle C;
 # or b); _v1, _v2 .. are velocity layers (v1 the softest), _rr1, _rr2 .. round robins. Notes without a sample are
-pitched from the nearest one. Played by gates on Reset at 1V/oct, 8 voices (the oldest is stolen).
+pitched from the nearest one. Played by gates on Reset at 1V/oct, 8 voices (the oldest is stolen). A note sustains
+while its gate is high with firmware uf2_16 (the gate level, "resetgate"); on older firmware each gate plays the
+whole sample. A note starts 12 ms after its gate, so the pitch that comes with the gate is the one it plays.
 
   Pitch + V/oct   the note (click = C3), in semitones
   Speed           octave: none between the clicks, -1 / -2 anticlockwise, +1 / +2 clockwise
@@ -15,7 +17,7 @@ pitched from the nearest one. Played by gates on Reset at 1V/oct, 8 voices (the 
   Window          tone: a low-pass that opens with velocity (dark -> fully open)
   Start           where in the sample a note starts (the start -> 90 % in)
   Blend           space: dry -> a big room
-  Reset           a gate plays a note at Pitch (held = sustained, released = the release)
+  Reset           a gate plays a note at Pitch (held = sustained, released = the release; firmware uf2_16)
   File            tap = the next instrument; held 1 s = the previous
   Freeze          the sustain pedal: lit = notes ring on after their gates
   Record          lit = sample your input (up to 20 s); unlit = it becomes an instrument tuned to Pitch's note
@@ -269,7 +271,8 @@ if(~nrtTest.isNil, {
 					startF = (~ctl[\start].clip(0, 1) * 0.9 * frames).asInteger;
 					x = Synth.head(~vg, if(item[2] == 1, \ms_voice1, \ms_voice2), [\out, ~bus, \buf, item[0],
 						\frames, frames, \rate, 2 ** ((note - root + (detune / 100)) / 12), \startF, startF,
-						\amp, ~msAmp.(vel), \vel, vel, \pan, sp * 0.7 * 1.0.rand2, \loopLen, ~msLoop.(frames, startF),
+						\amp, ~msAmp.(vel), \vel, vel, \pan, sp * 0.7 * 1.0.rand2,
+						\loopLen, if(~gateMode, { ~msLoop.(frames, startF) }, { 0 }),         // one-shots don't loop
 						\overlap, ~ctl[\overlap], \size, ~ctl[\size], \window, ~ctl[\window],
 						\window_alt, ~ctl[\window_alt]]);
 					~voices.add(x);
@@ -282,14 +285,42 @@ if(~nrtTest.isNil, {
 		};
 		~noteOff = {
 			if(~held.notNil, {
-				if(~sustain, { ~sustained.add(~held) }, { ~held.set(\gate, 0) });
+				if(~sustain, { ~sustained.add(~held) }, {
+					~held.set(\gate, 0);
+					if(~msLog == true, { "MSLOG release".postln });
+				});
 				~held = nil;
 			});
 		};
+		// Gates. The firmware's "reset" is a 10 ms pulse per rising edge; firmware uf2_16 also sends "resetgate", the
+		// real gate level (the jack high or the button held), so a note sustains while the gate is high. Without it
+		// (older firmware) each pulse plays a one-shot note: the whole sample. A note starts ~msCatch after its gate,
+		// so a sequencer's pitch, which arrives with the gate or a poll pass later, is the one it plays (on the module
+		// the note was a step behind). A gate that ends before its note has started releases it as soon as it does
+		~msCatch = 0.012;
+		~gateMode = false;
+		~pending = false;
+		~releaseNow = false;
+		~noteSoon = {
+			~pending = true;
+			~releaseNow = false;
+			SystemClock.sched(~msCatch, {
+				~pending = false;
+				~noteOn.();
+				if(~releaseNow, { ~noteOff.() });
+				nil
+			});
+		};
+		~lastGate = 0;
+		OSCdef(\neb_resetgate, { |msg|
+			~gateMode = true;
+			if((msg[1] > 0.5) and: { ~lastGate < 0.5 } and: { ~settled.() }, { ~noteSoon.() });
+			if((msg[1] < 0.5) and: { ~lastGate > 0.5 }, { if(~pending, { ~releaseNow = true }, { ~noteOff.() }) });
+			~lastGate = msg[1];
+		}, '/neb/resetgate', recvPort: 3000);
 		~lastReset = 0;
 		OSCdef(\neb_reset, { |msg|
-			if((msg[1] > 0.5) and: { ~lastReset < 0.5 } and: { ~settled.() }, { ~noteOn.() });
-			if((msg[1] < 0.5) and: { ~lastReset > 0.5 }, { ~noteOff.() });
+			if(~gateMode.not and: { msg[1] > 0.5 } and: { ~lastReset < 0.5 } and: { ~settled.() }, { ~noteSoon.() });
 			~lastReset = msg[1];
 		}, '/neb/reset', recvPort: 3000);
 

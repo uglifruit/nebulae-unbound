@@ -4,6 +4,7 @@ Built 2026-12-19, the last of the owner's norns round 2 shortlist (docs/INSTRUME
 scripts timber and mx.samples: **ideas only**, no code. Guide: `docs/manual/19j_sc_multisample.md`. Patch:
 `sc/19_sc_multisample.scd`. Tests: `tools/sc_multisample_tests.py`. Firmware: uf2_15 (the `samples/` folder).
 Demo set: the Philharmonia Orchestra's clarinet, converted by `tools/ms_convert.py` (the owner's download).
+Gate length: firmware uf2_16 (`resetgate`).
 
 ## Decided with the owner (walk-through, 2026-12-16)
 | Step | Decision |
@@ -29,7 +30,8 @@ Demo set: the Philharmonia Orchestra's clarinet, converted by `tools/ms_convert.
 | 8 | **Voices**: one synth per note, `BufRd` (cubic) on a `Sweep` from the start (exact to well past 30 s), then for loop sustain a `Phasor` (double) over the sample's end; a 5 ms fade at the sample's end when not looping, then the voice frees itself. A stolen voice is released in 10 ms (`gate -1.01`). Mono and stereo files each have their own SynthDef (mono loads half the memory) | `PlayBuf` (can't loop a region) |
 | 9 | **Loop sustain** is a plain loop over the last 60 % -> 5 % of the sample (at least 2048 frames), no crossfade: smooth on steady sustains, a click on others | a crossfaded loop (two heads) |
 | 10 | **Detune and spread**: each note ±30 cents × alt Overlap at random and panned ±0.7 × it | fixed spread |
-| 11 | **Gates**: one gate line, so one note is held at a time; others ring in their release or on the pedal. Freeze up releases every pedal-held note | — |
+| 11 | **Gates**: one gate line, so one note is held at a time; others ring in their release or on the pedal. Freeze up releases every pedal-held note. **Hardware 2026-12-19:** the firmware's `reset` is a 10 ms pulse per rising edge (`digitaldata.output_period`), so every note was released 10 ms in (both clarinets sounded alike, soft notes vanished) -> firmware uf2_16 sends `resetgate`, the real level (owner's pick); on older firmware each pulse plays the whole sample (no loop) | a one-shot player |
+| 11b | **The pitch catch**: on the module the note was a step behind a sequencer (the pitch arrives with the gate's pass or the next). A note now starts 12 ms after its gate (2 poll passes); a gate that ends first still plays its note, released at once | start at once and retune for 12 ms (the wrong sample when the root changes) |
 | 12 | **Loading**: a new instrument loads in the background (16 files, then a sync) while the old one plays; its buffers go 6 s later. Each file up to its first 30 s, each instrument up to 600 s of audio (115 MB as mono floats); files past the budget are counted in the log line | load everything |
 | 13 | **Your sample**: 20 s stereo, tuned to the note Pitch and Speed show when Record goes off, under 0.1 s dropped; it's the instrument after the last stick one (File from it = the first). The input is heard while sampling | saving to the stick |
 | 14 | **No samples**: a built-in soft FM tone at C4 (2.5 s), so the instrument works out of the box | silence |

@@ -365,38 +365,67 @@ def sc_buttons(samples=None):
                 send(n, v)
             for k in range(0, 49, 4):
                 send("pitch", 0.6 + k / 60)
-                tap("reset", 0.2, 0.1)
+                send("resetgate", 1)
+                time.sleep(0.2)
+                send("resetgate", 0)
+                time.sleep(0.1)
             sock.sock.sendto(scsender.osc_message("/nebtest/cpu", 0), ("127.0.0.1", 3000))
             time.sleep(0.5)
             return lines
+        def pulse():                            # what firmware before uf2_16 sends: a 10 ms reset pulse
+            send("reset", 1)
+            time.sleep(0.01)
+            send("reset", 0)
+
+        def gate(hold=0.15, after=0.4):         # uf2_16: the gate level, with the pulse as before
+            send("resetgate", 1)
+            pulse()
+            time.sleep(max(0, hold - 0.01))
+            send("resetgate", 0)
+            time.sleep(after)
         for n, v in [("record", 0), ("source", 0), ("filestate", 0), ("freeze", 0), ("speed", 0.5), ("size", 0.0),
                      ("size_alt", 0), ("pitch", 0.8), ("density", 0.9)]:
             send(n, v)
-        tap("reset")                            # in the first second: ignored
-        time.sleep(1.0)
-        tap("reset")                            # C4, layer 2
+        pulse()                                 # in the first second: ignored
+        time.sleep(1.2)
+        pulse()                                 # no resetgate yet: a one-shot (no release), C4 layer 2
+        time.sleep(0.8)                         # the 0.5 s sample ends, the voice frees itself
         send("density", 0.2)
-        tap("reset")                            # C4, layer 1
+        gate()                                  # resetgate seen: gate mode. C4 layer 1, released at the gate's end
         send("pitch", 0.6 + 16 / 60)            # E4
         send("source", 1)                       # round robin on
         time.sleep(0.1)
-        tap("reset")
-        tap("reset")
+        gate()
+        gate()
         send("source", 0)
         time.sleep(0.1)
         send("size", 1.0)                       # long release: voices pile up
-        tap("reset", after=0.1)
-        tap("reset", after=0.1)
+        gate(after=0.1)
+        gate(after=0.1)
         send("size_alt", 1.0)                   # one voice: the next note steals
         time.sleep(0.1)
-        tap("reset", after=0.2)
+        gate(after=0.2)
         send("size_alt", 0)
         send("size", 0.0)
-        send("freeze", 1)                       # sustain
+        send("freeze", 1)                       # sustain: the gate's end doesn't release
         time.sleep(0.1)
-        tap("reset")
+        gate()
         send("freeze", 0)
         time.sleep(0.3)
+        send("resetgate", 1)                    # the pitch 3 ms after its gate (as on the module): C5 played
+        t3 = time.perf_counter() + 0.003        # (time.sleep on Windows sleeps ~15 ms: wait exactly)
+        while time.perf_counter() < t3:
+            pass
+        send("pitch", 1.0)
+        time.sleep(0.15)
+        send("resetgate", 0)
+        time.sleep(0.4)
+        send("resetgate", 1)                    # a 4 ms gate: the note still plays, and releases at once
+        t4 = time.perf_counter() + 0.004
+        while time.perf_counter() < t4:
+            pass
+        send("resetgate", 0)
+        time.sleep(0.4)
         tap("filestate")                        # instrument 2
         time.sleep(0.5)
         tap("filestate", 1.4)                   # held: the previous (1)
@@ -406,7 +435,7 @@ def sc_buttons(samples=None):
         time.sleep(0.6)
         send("record", 0)
         time.sleep(0.4)
-        tap("reset")                            # plays your sample
+        gate()                                  # plays your sample
         tap("filestate")                        # from your sample: the next = instrument 1
         time.sleep(0.6)
         sock.sock.sendto(scsender.osc_message("/nebtest/cpu", 0), ("127.0.0.1", 3000))
@@ -425,26 +454,30 @@ def sc_buttons(samples=None):
     got = [re.sub(r"sampled 0\.[5-7] s", "sampled 0.6 s", e) for e in ev]
     want = ["sc_multisample instrument 1 a_sine (4 samples, 2.0 s)",
             "MSLOG note C4 from C4 layer 2 rr 1 voices 1",
-            "MSLOG note C4 from C4 layer 1 rr 1 voices 1",
+            "MSLOG note C4 from C4 layer 1 rr 1 voices 1", "MSLOG release",
             "sc_multisample round robin on",
-            "MSLOG note E4 from E4 layer 1 rr 1 voices 1",
-            "MSLOG note E4 from E4 layer 1 rr 2 voices 1",
+            "MSLOG note E4 from E4 layer 1 rr 1 voices 1", "MSLOG release",
+            "MSLOG note E4 from E4 layer 1 rr 2 voices 1", "MSLOG release",
             "sc_multisample round robin off",
-            "MSLOG note E4 from E4 layer 1 rr 1 voices 1",
-            "MSLOG note E4 from E4 layer 1 rr 1 voices 2",
-            "MSLOG note E4 from E4 layer 1 rr 1 voices 1",
+            "MSLOG note E4 from E4 layer 1 rr 1 voices 1", "MSLOG release",
+            "MSLOG note E4 from E4 layer 1 rr 1 voices 2", "MSLOG release",
+            "MSLOG note E4 from E4 layer 1 rr 1 voices 1", "MSLOG release",
             "sc_multisample sustain on",
             "MSLOG note E4 from E4 layer 1 rr 1 voices 1",
             "sc_multisample sustain off",
+            "MSLOG note C5 from E4 layer 1 rr 1 voices 1", "MSLOG release",
+            "MSLOG note C5 from E4 layer 1 rr 1 voices 1", "MSLOG release",
             "sc_multisample instrument 2 b_mono (1 samples, 0.5 s)",
             "sc_multisample instrument 1 a_sine (4 samples, 2.0 s)",
             "sc_multisample sampling",
             "sc_multisample sampled 0.6 s at C4",
-            "MSLOG note C4 from C4 layer 1 rr 1 voices 1",
+            "MSLOG note C4 from C4 layer 1 rr 1 voices 1", "MSLOG release",
             "sc_multisample instrument 1 a_sine (4 samples, 2.0 s)"]
-    check(got == want, "load = instrument 1; first-second gate ignored; velocity -> layer; round robin in turn only "
-                       "when on; a long release piles voices up; one voice steals; sustain; File tap = 2, held = "
-                       "back to 1; sampling; your sample plays; File from it = instrument 1:\n       %s" % got)
+    check(got == want, "load = instrument 1; first-second pulse ignored; pulses alone = one-shots; resetgate = gate "
+                       "mode, released at each gate's end; velocity -> layer; round robin only when on; voices pile "
+                       "up / one voice steals; sustain holds past the gate; the pitch 3 ms after its gate is the one "
+                       "played; a 4 ms gate plays and releases; File tap = 2, held = 1; sampling; your sample plays; "
+                       "File from it = instrument 1:\n       %s" % got)
     cpu = [ln for ln in lines if ln.startswith("NEBTEST cpu")]
     print("  info " + (cpu[0] if cpu else "no CPU reading") + " (scsynth on the PC, %)")
     return lines

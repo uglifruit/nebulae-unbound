@@ -9,7 +9,7 @@ title = sc_multisample: your sample sets, played
 about = A SuperCollider multisample player. Each instrument is a folder of samples on the stick, one file per note (and per loudness, and per take); a gate on Reset plays a note at Pitch, 1V/oct, up to eight at once. Velocity picks the take and the tone, notes without a sample are pitched from the nearest one, and Record turns your input into an instrument on the spot.
 
 [main]
-pitch = NOTE, 1V/oct | The note, in semitones (the click = C3). It's read when a note starts, so a sequencer's steps land cleanly
+pitch = NOTE, 1V/oct | The note, in semitones (the click = C3). It's read 12 ms after the gate, so a sequencer's pitch that changes with its gate is the one that plays
 speed = OCTAVE | Octave: none between the clicks; one and two octaves down anticlockwise, up clockwise
 start = SAMPLE START | Where in the sample each note starts: the beginning, up to 90 % of the way in
 size = RELEASE | Release: 20 ms to 5 s, also for notes already sounding
@@ -22,7 +22,7 @@ record.led = on = sampling
 file = NEXT INSTR | tap (button or gate): The next instrument in samples (round to the first after the last). The old one plays on until the new one has loaded / held 1 s: The previous instrument
 source = ROUND ROBIN | Round robin: on, each repeat of a note takes the next _rr take; off, always the first
 source.led = on = round robin
-reset = NOTE | Plays a note at Pitch. Held, it sustains; released, it fades with Size. Eight voices: a ninth note takes the oldest
+reset = NOTE | Plays a note at Pitch. Held, it sustains; released, it fades with Size (firmware uf2_16; on older firmware each gate plays the whole sample). Eight voices: a ninth note takes the oldest
 reset.note = gate
 freeze = SUSTAIN PEDAL | The sustain pedal: while it's on, notes ring on after their gates; off, they fade
 freeze.led = on = pedal down

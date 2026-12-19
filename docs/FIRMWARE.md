@@ -10,6 +10,22 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-19: uf2_16, Reset's gate level for SuperCollider** (sc_multisample on hardware: notes cut short, a
+step behind, some missed; the owner's pick: "Firmware + gates"). The `reset` channel is a 10 ms pulse per rising edge
+(`digitaldata.output_period`), so a patch never knew a gate's length. Now, in the Pd/SC stream and for the
+SuperCollider bank only, each pass ends with `resetgate 0|1`: 1 while Reset's jack is high or its button is held
+(`ControlHandler.reset_gate_level()`, the channel's raw states after this pass's update; an ignored jack or button
+doesn't count). Last in the bundle, after `pitch`. Pd and Csound get nothing new. Files changed (compared file by file
+with uf2_15's archive): `controlhandler.py`, the VERSION line.
+- **Install:** `firmware/dist/v2_1_2_uf2_16/neb_update.zip` to the stick root, unplug every CV/gate cable, power on,
+  wait for the update LEDs and the reboot. `neb_log.txt`: "Firmware updated to: v2_1_2_uf2_16". Revert: uf2_15's zip
+  (sc_multisample then plays one-shots).
+- **Test:** `19_sc_multisample`, a sequencer into Pitch and Reset: each note at its own step's pitch, sustained for the
+  gate's length (Size small), File switching to the staccato clarinet audibly.
+- **Tests:** 143 logic (3 new: `TestScResetGate`), 15 build, `tools/py2check.sh` 44 files clean, crashwatch 20/20,
+  bootclock 12/12.
+- `neb_update.zip` sha256 `58c6e3d4c6289d370b497e4d6cec1e0c2f68588f007ef78c518623212048d220`.
+
 **Built 2026-12-19: uf2_15, the stick's `samples/` folder** (for sc_multisample, SC 19: one subfolder per
 instrument). uf2_14 plus `stickfolders.AUDIO_TREES`: the stick's `samples/` is mirrored to `/home/alarm/samples/` like
 `display/` (subfolders, one summary line, gone files and folders removed) but audio files only, keeping the audio

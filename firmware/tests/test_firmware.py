@@ -856,6 +856,59 @@ class TestPdMode(unittest.TestCase):
         self.assertEqual(self.names(ch.pdSock.sent[-1]), alts + primary)
 
 
+class FakeResetInput(object):
+    def __init__(self, gate=0, button=0):
+        self.gate, self.button, self.ignore_gate, self.ignore_button = gate, button, False, False
+
+    def getRawValues(self, kind, skip_update=False):
+        assert skip_update                                  # this pass's update has already read them
+        return (self.gate, 0) if kind == "gate" else (self.button, 0)
+
+
+class TestScResetGate(unittest.TestCase):
+    """uf2_16: SuperCollider gets Reset's gate level as resetgate (the reset channel is a 10 ms pulse)."""
+
+    def make(self, bank):
+        ch_mod = py2shim.load("controlhandler")
+        py2shim.FakeControlChannel.script = {}
+        ch = ch_mod.ControlHandler(None, 0, None, instr="x", bank=bank)
+        ch.pdSock = FakePdSock()
+        ch.enterPureDataMode()
+        return ch
+
+    def test_level_follows_jack_and_button(self):
+        ch = self.make("supercollider")
+        inp = FakeResetInput()
+        ch.channeldict["reset"].input = inp
+        got = []
+        for gate, button in [(0, 0), (1, 0), (1, 0), (0, 0), (0, 1), (1, 1), (0, 0)]:
+            inp.gate, inp.button = gate, button
+            ch.updateAll()
+            got.append(ch.pdSock.sent[-1][-1])
+        self.assertEqual(got, ["resetgate 0", "resetgate 1", "resetgate 1", "resetgate 0", "resetgate 1",
+                               "resetgate 1", "resetgate 0"])
+        inp.gate, inp.ignore_gate = 1, True                 # an ignored jack doesn't count
+        ch.updateAll()
+        self.assertEqual(ch.pdSock.sent[-1][-1], "resetgate 0")
+
+    def test_last_in_the_bundle_and_sc_only(self):
+        ch = self.make("supercollider")
+        ch.channeldict["reset"].input = FakeResetInput(gate=1)
+        ch.updateAll()
+        names = [m.split()[0] for m in ch.pdSock.sent[-1]]
+        self.assertEqual(names[-1], "resetgate")
+        self.assertLess(names.index("pitch"), names.index("resetgate"))
+        pd = self.make("puredata")
+        pd.channeldict["reset"].input = FakeResetInput(gate=1)
+        pd.updateAll()
+        self.assertFalse(any(m.startswith("resetgate") for m in pd.pdSock.sent[-1]))
+
+    def test_never_raises(self):
+        ch = self.make("supercollider")
+        ch.channeldict["reset"].input = None               # no input object at all
+        self.assertEqual(ch.reset_gate_level(), 0)
+
+
 class FakeLogger(object):
     usb_status = False
 

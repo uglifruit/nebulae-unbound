@@ -2559,7 +2559,7 @@ Guide: [`19j_sc_multisample.md`](docs/manual/19j_sc_multisample.md) · display f
 
 | Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
 |---|---|---|---|---|
-| main | Pitch | **NOTE, 1V/oct** | The note, in semitones (the click = C3). It's read when a note starts, so a sequencer's steps land cleanly |  |
+| main | Pitch | **NOTE, 1V/oct** | The note, in semitones (the click = C3). It's read 12 ms after the gate, so a sequencer's pitch that changes with its gate is the one that plays |  |
 | main | Speed | **OCTAVE** | Octave: none between the clicks; one and two octaves down anticlockwise, up clockwise |  |
 | main | Start | **SAMPLE START** | Where in the sample each note starts: the beginning, up to 90 % of the way in |  |
 | main | Size | **RELEASE** | Release: 20 ms to 5 s, also for notes already sounding |  |
@@ -2570,7 +2570,7 @@ Guide: [`19j_sc_multisample.md`](docs/manual/19j_sc_multisample.md) · display f
 | main | Record | **SAMPLE** | Sample your input: press, play (you hear it), press again. Up to 20 s; it becomes an instrument tuned to Pitch's note, so play the note Pitch shows. It lasts until the next instrument load; File moves on from it | LED: on = sampling |
 | main | File | **NEXT INSTR** | tap (button or gate): The next instrument in samples (round to the first after the last). The old one plays on until the new one has loaded / held 1 s: The previous instrument |  |
 | main | Source | **ROUND ROBIN** | Round robin: on, each repeat of a note takes the next _rr take; off, always the first | LED: on = round robin |
-| main | Reset | **NOTE** | Plays a note at Pitch. Held, it sustains; released, it fades with Size. Eight voices: a ninth note takes the oldest | small print: gate |
+| main | Reset | **NOTE** | Plays a note at Pitch. Held, it sustains; released, it fades with Size (firmware uf2_16; on older firmware each gate plays the whole sample). Eight voices: a ninth note takes the oldest | small print: gate |
 | main | Freeze | **SUSTAIN PEDAL** | The sustain pedal: while it's on, notes ring on after their gates; off, they fade | LED: on = pedal down |
 | alt | Start | **Loop sustain** | Loop sustain: off, then held notes loop the end of the sample, a long loop (60 %) down to a short one (5 %) | default: off |
 | alt | Size | **Voices** | Voices: 8 down to 1 (one voice = each note cuts the last) | default: 8 |

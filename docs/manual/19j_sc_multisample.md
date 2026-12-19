@@ -7,7 +7,7 @@ instrument on the spot.
 
 **Bank:** SuperCollider (the page and button are in `nebulae_banks.txt` on the stick).
 
-**Samples:** a folder called `samples` on the stick (needs firmware uf2_15), with one folder per instrument inside:
+**Samples:** a folder called `samples` on the stick (needs firmware uf2_15; uf2_16 for notes that sustain while the gate is held), with one folder per instrument inside:
 `samples/clarinet/`, `samples/piano/` … Name each file by its note: `C4.wav`, `F#2.wav`, `Bb4.flac` (C4 = middle
 C; `#` or `b`). Add `_v1`, `_v2` … for loudness layers (v1 the softest) and `_rr1`, `_rr2` … for round-robin
 takes: `C4_v2_rr3.wav`. Other words in the name are ignored (`Piano_C4_v2.wav`). WAV, AIFF or FLAC, mono or
@@ -37,7 +37,7 @@ repository converts any Philharmonia set).
 ## Controls
 | Control | Does |
 |---|---|
-| **Pitch** + 1 V/oct | The note, in semitones (the click = C3). It's read when a note starts, so a sequencer's steps land cleanly |
+| **Pitch** + 1 V/oct | The note, in semitones (the click = C3). It's read 12 ms after the gate, so a sequencer's pitch that changes with its gate is the one that plays |
 | **Speed** | Octave: none between the clicks; one and two octaves down anticlockwise, up clockwise |
 | **Density** (+ CV) | Velocity, read at each note: which loudness layer plays, how loud (30 dB from softest to loudest) and how bright. A CV into Density gives per-note dynamics |
 | **Size** | Release: 20 ms to 5 s, also for notes already sounding |
@@ -48,7 +48,7 @@ repository converts any Philharmonia set).
 
 | Button / jack | Does | LED |
 |---|---|---|
-| **Reset** (button or gate) | Plays a note at Pitch. Held, it sustains; released, it fades with Size. Eight voices: a ninth note takes the oldest | — |
+| **Reset** (button or gate) | Plays a note at Pitch. Held, it sustains; released, it fades with Size (firmware uf2_16; on older firmware each gate plays the whole sample). Eight voices: a ninth note takes the oldest | — |
 | **File** tap (button or gate) | The next instrument in `samples` (round to the first after the last). The old one plays on until the new one has loaded | — |
 | **File** held 1 s | The previous instrument | — |
 | **Freeze** (button or gate) | The sustain pedal: while it's on, notes ring on after their gates; off, they fade | on = pedal down |
@@ -88,6 +88,8 @@ Alt values only count once you move the knob.
 - No `samples` folder (or firmware before uf2_15)? It plays a built-in soft tone at C4, and Record still works.
 - A new folder copies to the module at the next instrument load with the stick in, and then works without the
   stick. The card keeps 300 MB free: a set too big for that is left out (`neb_log.txt` says so).
-- Notes sound late by the module's output latency (about 30 ms) after each Reset gate.
+- Notes sound about 40 ms after each Reset gate: 12 ms waiting for the pitch, the rest the module's output latency.
+- Very short triggers (under about 5 ms) can be missed: the firmware checks the gate jack once per pass. Gates or
+  triggers of 10 ms and more are safe.
 - The output goes through a limiter at −0.5 dB. CPU on the PC: about 1.5 % with the clarinet. Not measured on the
   module yet.
