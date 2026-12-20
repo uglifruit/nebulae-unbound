@@ -161,10 +161,11 @@ whole sample. A note starts 12 ms after its gate, so the pitch that comes with t
 	}),
 	// samples the input until gate 0 or the buffer is full, then reports the length
 	SynthDef(\ms_rec, { |buf = 0, gate = 1, maxf = 960000|
-		var n = A2K.kr(Sweep.ar(0, SampleRate.ir));
+		var n = A2K.kr(Sweep.ar(0, SampleRate.ir)), in = SoundIn.ar([0, 1]);
 		var tr = Trig1.kr(((gate < 0.5) + (n >= maxf)) > 0, 1);
-		RecordBuf.ar(SoundIn.ar([0, 1]), buf, loop: 0);
-		SendReply.kr(tr, '/ms_rec', n);
+		var pk = A2K.kr(RunningMax.ar(in[0].abs.max(in[1].abs)));
+		RecordBuf.ar(in, buf, loop: 0);
+		SendReply.kr(tr, '/ms_rec', [n, pk]);
 		FreeSelf.kr(TDelay.kr(tr, 0.02));
 	})
 ];
@@ -200,17 +201,22 @@ if(~nrtTest.isNil, {
 		~count = { ~insts.size + (if(~recInst.notNil, 1, 0)) };
 		~announce = { |idx, inst, extra|
 			("sc_multisample instrument " ++ (idx + 1) ++ " " ++ inst[\name] ++ " (" ++ extra ++ ")").postln };
-		// loads instrument idx in the background (the old one plays until the new one is ready)
+		// loads instrument idx in the background (the old one plays until the new one is ready). File taps while a
+		// load runs aren't lost (hardware 2026-12-20: a 185-file set takes seconds on the module's card): ~want is
+		// where the taps lead, and when a load ends it goes on to ~want, skipping the sets in between
+		~want = nil;
+		~step = { |d| ~want = ((~want ? ~instIdx) + d) % ~count.(); ~loadInst.(~want) };
 		~loadInst = { |idx|
 			var spec;
-			if(idx >= ~insts.size, {
-				if(~recInst.notNil, { ~cur = ~recInst; ~instIdx = idx; ~announce.(idx, ~recInst, "your sample") });
-			}, {
-				if(~loading.not, {
+			if(~loading.not, {
+				if(idx >= ~insts.size, {
+					if(~recInst.notNil, { ~cur = ~recInst; ~instIdx = idx; ~announce.(idx, ~recInst, "your sample") });
+					~want = nil;
+				}, {
 					~loading = true;
 					spec = ~insts[idx];
 					Routine({
-						var entries = [], secs = 0, over = 0, bufs = [], old;
+						var entries = [], secs = 0, over = 0, bufs = [], old, t1 = Main.elapsedTime;
 						if(spec[1] == \tone, {
 							var b = Buffer.loadCollection(s, ~msTone.(s.sampleRate), 1);
 							s.sync;
@@ -243,8 +249,10 @@ if(~nrtTest.isNil, {
 						~loading = false;
 						~announce.(idx, ~cur, entries.size.asString ++ " samples, " ++ secs.round(0.1) ++ " s"
 							++ (if(over > 0, { ", " ++ over ++ " over the " ++ ~neb.budget ++ " s budget" }, { "" })));
+						("ms_timing loaded in " ++ (Main.elapsedTime - t1).round(0.01) ++ " s").postln;
 						// the old samples go once their notes have rung out
 						if(old.notNil, { SystemClock.sched(6, { old[\bufs].do(_.free); nil }) });
+						if(~want.notNil and: { ~want != idx }, { ~loadInst.(~want) }, { ~want = nil });
 					}).play(SystemClock);
 				});
 			});
@@ -370,15 +378,22 @@ if(~nrtTest.isNil, {
 			~lastRec = v;
 		}, '/neb/record', recvPort: 3000);
 		OSCdef(\ms_rec, { |msg|
-			var n = msg[3].asInteger, note = ~msNote.();
+			var n = msg[3].asInteger, note = ~msNote.(), pk = msg[4] ? 1;
 			~recSynth = nil;
 			~out.set(\mon, 0);
+			// hardware 2026-12-20: Record with nothing at the input made a silent instrument (every note silent).
+			// A sample that never reached -60 dB is dropped and the instrument stays
+			if(pk < (~msSilent ? 0.001), {
+				("sc_multisample nothing heard while sampling (peak " ++ pk.ampdb.round(1) ++ " dB), dropped").postln;
+			}, {
 			if(n > (0.1 * s.sampleRate), {
 				~recInst = (name: "your sample", map: ~msMap.([[note, 1, 1, [~recBuf, n, 2]]]), bufs: []);
 				~cur = ~recInst;
 				~instIdx = ~insts.size;
+				~want = nil;
 				("sc_multisample sampled " ++ (n / s.sampleRate).round(0.1) ++ " s at " ++ ~msName.(note)).postln;
 			}, { "sc_multisample sample too short, dropped".postln });
+			});
 		}, '/ms_rec');
 		// File: a tap (released within 1 s) = the next instrument; held 1 s = the previous
 		~lastFile = 0;
@@ -395,14 +410,14 @@ if(~nrtTest.isNil, {
 				SystemClock.sched(1.0, {
 					if(~fileDown and: { ~filePress == id }, {
 						~fileHeld = true;
-						~loadInst.((~instIdx - 1) % ~count.());
+						~step.(-1);
 					});
 					nil
 				});
 			});
 			if((msg[1] < 0.5) and: { ~lastFile > 0.5 } and: { ~fileDown }, {
 				~fileDown = false;
-				if(~fileHeld.not, { ~loadInst.((~instIdx + 1) % ~count.()) });
+				if(~fileHeld.not, { ~step.(1) });
 			});
 			~lastFile = msg[1];
 		}, '/neb/filestate', recvPort: 3000);

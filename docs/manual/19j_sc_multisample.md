@@ -53,10 +53,10 @@ phrases. The note-by-note list is `samples/PERCUSSION_MAP.txt` on the stick (`to
 | Button / jack | Does | LED |
 |---|---|---|
 | **Reset** (button or gate) | Plays a note at Pitch. Held, it sustains; released, it fades with Size (firmware uf2_16; on older firmware each gate plays the whole sample). Eight voices: a ninth note takes the oldest | — |
-| **File** tap (button or gate) | The next instrument in `samples` (round to the first after the last). The old one plays on until the new one has loaded | — |
+| **File** tap (button or gate) | The next instrument in `samples` (round to the first after the last). The old one plays on until the new one has loaded (a big set takes a few seconds); taps meanwhile count, so three taps go three sets on | — |
 | **File** held 1 s | The previous instrument | — |
 | **Freeze** (button or gate) | The sustain pedal: while it's on, notes ring on after their gates; off, they fade | on = pedal down |
-| **Record** (button or gate) | Sample your input: press, play (you hear it), press again. Up to 20 s; it becomes an instrument tuned to Pitch's note, so play the note Pitch shows. It lasts until the next instrument load; File moves on from it | on = sampling |
+| **Record** (button or gate) | Sample your input: press, play (you hear it), press again. Up to 20 s; it becomes an instrument tuned to Pitch's note, so play the note Pitch shows. It lasts until the next instrument load; File moves on from it. If nothing reached the input (nothing patched), the sample is dropped and the instrument stays | on = sampling |
 | **Source** (button or gate) | Round robin: on, each repeat of a note takes the next `_rr` take; off, always the first | on = round robin |
 
 ## Alt layer (hold Source)

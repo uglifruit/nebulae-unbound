@@ -1,0 +1,63 @@
+nebconfigbegin
+ksmps,64
+-B,2048
+-b,512
+sr,48000
+nebconfigend
+
+; diag_sclog.instr - writes neb_sclog.txt to the USB stick: the last SuperCollider patch's own log (sclang.log:
+; what it printed, its errors), the samples/ folders on the module, memory and disk. No SSH needed.
+; Use: play a SuperCollider instrument (e.g. 19_sc_multisample: press File a few times, Record), then load this
+; from the Csound bank with the stick in. When three short high beeps repeat every 4 s, the report is on the stick.
+; The SC log lives in /tmp until the next SuperCollider load or power-off, so load this straight after.
+; Audio passes through. Same structure as card_cleanup.instr (worked on the module 2026-12-19).
+; The shell script avoids dollar signs and semicolons (Csound macro and comment characters).
+
+gkscdone init 0
+
+instr 1
+iclr system_i 1, {{rm -f /dev/shm/neb_sclog_ok}}
+ijob system_i 1, {{( sleep 3
+mkdir -p /mnt/memory
+grep -q " /mnt/memory " /proc/mounts || mount /dev/sda1 /mnt/memory
+{
+echo "=== uptime"
+uptime
+echo "=== the SuperCollider work folder"
+ls -la /tmp/neb_sc/
+echo "=== sclang.log (the last SuperCollider patch)"
+tail -n 3000 /tmp/neb_sc/sclang.log
+echo "=== jackd.log"
+tail -n 40 /tmp/neb_sc/jackd.log
+echo "=== samples on the module"
+du -sh /home/alarm/samples/*
+ls -R /home/alarm/samples | head -n 80
+echo "=== memory and disk"
+free -m
+df -h / /tmp
+echo "=== journal (last 200)"
+journalctl -u nebulae --no-pager -o short-monotonic -n 200
+echo "=== end"
+} > /mnt/memory/neb_sclog.txt 2>&1
+sync
+umount /mnt/memory
+touch /dev/shm/neb_sclog_ok ) > /dev/null 2>&1 &}}
+kpoll metro 1
+schedkwhen kpoll, 0, 1, 2, 0, 0.01
+; three short high beeps every 4 s once the report is on the stick
+kph phasor 0.25
+kt = kph * 4
+kok = (gkscdone == 1 && (kt < 0.12 || (kt > 0.3 && kt < 0.42) || (kt > 0.6 && kt < 0.72)) ? 0.2 : 0)
+kok portk kok, 0.004
+aok oscili kok, 1320
+ainl, ainr inch 1, 2
+outs ainl + aok, ainr + aok
+endin
+
+; polls the flag file once a second
+instr 2
+iok system_i 1, {{test -f /dev/shm/neb_sclog_ok}}
+if iok == 0 then
+gkscdone init 1
+endif
+endin

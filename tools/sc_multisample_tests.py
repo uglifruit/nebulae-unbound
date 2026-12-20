@@ -315,6 +315,8 @@ s = Server.default;
 ("NEBTEST port " ++ thisProcess.openUDPPort(3000)).postln;
 ~msDir = "%s";
 ~msLog = true;
+~msSilent = -1;                                     // no input here: keep silent samples unless a test asks
+OSCdef(\\nebtest_silent, { |msg| ~msSilent = msg[1] }, '/nebtest/silent', recvPort: 3000);
 OSCdef(\\nebtest_cpu, { ("NEBTEST cpu " ++ s.avgCPU.round(0.1) ++ " peak " ++ s.peakCPU.round(0.1)).postln },
     '/nebtest/cpu', recvPort: 3000);
 "%s".load;
@@ -383,7 +385,9 @@ def sc_buttons(samples=None):
                         time.sleep(0.06)
                         send("resetgate", 0)
                         time.sleep(0.12)
-                time.sleep(0.5)
+                for k in range(3):                                    # three quick taps while loading: 4 -> 2
+                    tap("filestate", hold=0.1, after=0.05)
+                time.sleep(8.0)
             return lines
         def pulse():                            # what firmware before uf2_16 sends: a 10 ms reset pulse
             send("reset", 1)
@@ -444,6 +448,14 @@ def sc_buttons(samples=None):
         tap("filestate", 1.4)                   # held: the previous (1)
         time.sleep(0.5)
         send("pitch", 0.8)
+        sock.sock.sendto(scsender.osc_message("/nebtest/silent", 0.001), ("127.0.0.1", 3000))
+        time.sleep(0.1)
+        send("record", 1)                       # the module's check: a silent sample is dropped
+        time.sleep(0.6)
+        send("record", 0)
+        time.sleep(0.4)
+        sock.sock.sendto(scsender.osc_message("/nebtest/silent", -1), ("127.0.0.1", 3000))
+        time.sleep(0.1)
         send("record", 1)                       # sample 0.6 s of the input
         time.sleep(0.6)
         send("record", 0)
@@ -464,7 +476,7 @@ def sc_buttons(samples=None):
     errs = [ln for ln in lines if "ERROR" in ln]
     check(not errs, f"no sclang errors ({errs[:2]})")
     import re
-    got = [re.sub(r"sampled 0\.[5-7] s", "sampled 0.6 s", e) for e in ev]
+    got = [re.sub(r"\(peak .* dB\)", "(peak x dB)", re.sub(r"sampled 0\.[5-7] s", "sampled 0.6 s", e)) for e in ev]
     want = ["sc_multisample instrument 1 a_sine (4 samples, 2.0 s)",
             "MSLOG note C4 from C4 layer 2 rr 1 voices 1",
             "MSLOG note C4 from C4 layer 1 rr 1 voices 1", "MSLOG release",
@@ -483,13 +495,16 @@ def sc_buttons(samples=None):
             "sc_multisample instrument 2 b_mono (1 samples, 0.5 s)",
             "sc_multisample instrument 1 a_sine (4 samples, 2.0 s)",
             "sc_multisample sampling",
+            "sc_multisample nothing heard while sampling (peak x dB), dropped",
+            "sc_multisample sampling",
             "sc_multisample sampled 0.6 s at C4",
             "MSLOG note C4 from C4 layer 1 rr 1 voices 1", "MSLOG release",
             "sc_multisample instrument 1 a_sine (4 samples, 2.0 s)"]
     check(got == want, "load = instrument 1; first-second pulse ignored; pulses alone = one-shots; resetgate = gate "
                        "mode, released at each gate's end; velocity -> layer; round robin only when on; voices pile "
                        "up / one voice steals; sustain holds past the gate; the pitch 3 ms after its gate is the one "
-                       "played; a 4 ms gate plays and releases; File tap = 2, held = 1; sampling; your sample plays; "
+                       "played; a 4 ms gate plays and releases; File tap = 2, held = 1; a silent sample is dropped; sampling; "
+                       "your sample plays; "
                        "File from it = instrument 1:\n       %s" % got)
     cpu = [ln for ln in lines if ln.startswith("NEBTEST cpu")]
     print("  info " + (cpu[0] if cpu else "no CPU reading") + " (scsynth on the PC, %)")
@@ -513,6 +528,8 @@ def sc_realset():
         names = [re.sub(r" \(.*", "", ln.split(" ", 3)[3]) for ln in inst]
         check(names[:5] == ["clarinet", "clarinet_short", "percussion", "percussion_fx", "percussion_grooves"],
               f"File steps through the five sets: {names}")
+        check(len(names) >= 7 and names[-1] == "percussion" and len(names) <= 8,
+              f"three quick File taps while a set loads land three sets on (grooves -> percussion): {names[5:]}")
         perc = notes[13:]
         own = [ln for ln in perc if re.match(r"MSLOG note (\S+) from \1 ", ln)]
         check(len(perc) == 42 and len(own) == 39, f"the percussion notes each play their own sample: {len(own)} of "
