@@ -38,6 +38,22 @@ Gate length: firmware uf2_16 (`resetgate`).
 | 15 | Notes aren't logged on the module (the journal; only with `~msLog` in the tests); instruments, sustain, round robin and sampling are | — |
 | 16 | Edges in the first second after load are ignored, as in the turntable and the acid line | — |
 
+## On hardware: what went wrong and what fixed it
+**Works on hardware, 2026-12-20** (the owner: "Yep. That works"): gates sustain, each note at its own step's pitch,
+File steps through all five sets. It took three rounds:
+
+| Round | The owner heard | The cause | The fix |
+|---|---|---|---|
+| 1 (2026-12-19) | Notes cut short, a step behind the sequencer, some missed; File seemed dead | The firmware's `reset` is a 10 ms pulse per rising edge, so every note was released 10 ms in (both clarinets sounded alike); the pitch arrives with the gate's poll pass or the next | Firmware uf2_16 sends `resetgate`, the real gate level; notes start 12 ms after the gate (decisions 11, 11b) |
+| 2 (2026-12-20) | "Pressing SAMPLE stops any sound, and pressing FILE doesn't seem to get to other sample sets" | Guessed: File taps lost during a slow load; a silent recording made the instrument | File taps queue to a target; a sample that never reached −60 dB is dropped. Both kept, but File was still dead |
+| 3 (2026-12-20) | "File STILL didn't change things" | **Measured**: the module's `sclang.log` (`instr/diag_sclog.instr`) showed "No more buffer numbers". The firmware's `maxLogins = 4` leaves each patch 256 of the 1024 buffer numbers; the clarinet (185) plus the next set (185) didn't fit, the load died with `~loading` set, and File was ignored from then on | `s.options.numBuffers = 8192` before boot; a buffer that can't be had is counted, not thrown |
+
+Lessons (also in HANDOFF §6):
+- The PC tests passed every time because they booted with `maxLogins` 1 (all 1024 buffers). The live tests now use the
+  module's server options, and the round-2 patch fails them exactly as on the module.
+- Round 2 guessed without the module's log and cost the owner a test. A patch's own log is now one instrument away:
+  load `zz_sc_log` (Csound bank) straight after the SuperCollider instrument; `neb_sclog.txt` on the stick.
+
 ## The demo set (`tools/ms_convert.py`)
 The owner's Philharmonia clarinet folder: 846 MP3s, D3 to C7, four dynamics (pianissimo, piano, forte, fortissimo)
 in four lengths (0.25, 0.5, 1, 1.5 s), plus long notes and phrases. Converted twice: `clarinet` (the 1.5 s notes)
