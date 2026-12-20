@@ -311,6 +311,8 @@ def sc_nrt():
 WRAP = """(
 Server.local.options.numInputBusChannels = 0;
 Server.local.options.numOutputBusChannels = 2;
+Server.local.options.maxLogins = 4;                 // as on the module (scengine.py's startup file, Technobear's):
+Server.local.options.memSize = 16 * 8192;           // maxLogins 4 = a quarter of the buffer numbers each (2026-12-20)
 s = Server.default;
 ("NEBTEST port " ++ thisProcess.openUDPPort(3000)).postln;
 ~msDir = "%s";
@@ -425,7 +427,7 @@ def sc_buttons(samples=None):
         send("size_alt", 0)
         send("size", 0.0)
         send("freeze", 1)                       # sustain: the gate's end doesn't release
-        time.sleep(0.1)
+        time.sleep(0.3)                         # (the last 0.5 s note has ended: 0.1 s left it ringing on a busy PC)
         gate()
         send("freeze", 0)
         time.sleep(0.3)

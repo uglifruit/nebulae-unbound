@@ -172,6 +172,11 @@ whole sample. A note starts 12 ms after its gate, so the pitch that comes with t
 
 // ---- live -----------------------------------------------------------------------------------------------------------
 if(~nrtTest.isNil, {
+	// hardware 2026-12-20 (neb_sclog.txt): "No more buffer numbers" on the second set's load, so File did nothing.
+	// The firmware's startup file sets Technobear's maxLogins = 4, which splits the server's buffer numbers four
+	// ways: 1024 -> 256 for this patch, and two sets of 185 samples don't fit while the old one waits to be freed.
+	// 8192 -> 2048 each (the table costs a few hundred kB)
+	s.options.numBuffers = 8192;
 	s.waitForBoot({
 		var t0;
 		~neb.defs.do(_.add);
@@ -216,7 +221,7 @@ if(~nrtTest.isNil, {
 					~loading = true;
 					spec = ~insts[idx];
 					Routine({
-						var entries = [], secs = 0, over = 0, bufs = [], old, t1 = Main.elapsedTime;
+						var entries = [], secs = 0, over = 0, bufs = [], old, t1 = Main.elapsedTime, failed = 0;
 						if(spec[1] == \tone, {
 							var b = Buffer.loadCollection(s, ~msTone.(s.sampleRate), 1);
 							s.sync;
@@ -232,10 +237,14 @@ if(~nrtTest.isNil, {
 									ch = sf.numChannels.clip(1, 2);
 									sf.close;
 									if((secs + (nf / fsr)) > ~neb.budget, { over = over + 1 }, {
-										secs = secs + (nf / fsr);
-										b = Buffer.readChannel(s, path, 0, nf, (0 .. (ch - 1)));
-										bufs = bufs.add(b);
-										entries = entries.add([p[0], p[1], p[2], [b, nf, ch]]);
+										// a file that can't get a buffer is counted, not thrown: a throw here ended the
+										// load with ~loading still set, and File was dead from then on
+										b = try { Buffer.readChannel(s, path, 0, nf, (0 .. (ch - 1))) } { nil };
+										if(b.isNil, { failed = failed + 1 }, {
+											secs = secs + (nf / fsr);
+											bufs = bufs.add(b);
+											entries = entries.add([p[0], p[1], p[2], [b, nf, ch]]);
+										});
 										if((k % 16) == 15, { s.sync });
 									});
 								});
@@ -248,7 +257,8 @@ if(~nrtTest.isNil, {
 						~instIdx = idx;
 						~loading = false;
 						~announce.(idx, ~cur, entries.size.asString ++ " samples, " ++ secs.round(0.1) ++ " s"
-							++ (if(over > 0, { ", " ++ over ++ " over the " ++ ~neb.budget ++ " s budget" }, { "" })));
+							++ (if(over > 0, { ", " ++ over ++ " over the " ++ ~neb.budget ++ " s budget" }, { "" }))
+							++ (if(failed > 0, { ", " ++ failed ++ " NOT loaded (no buffer)" }, { "" })));
 						("ms_timing loaded in " ++ (Main.elapsedTime - t1).round(0.01) ++ " s").postln;
 						// the old samples go once their notes have rung out
 						if(old.notNil, { SystemClock.sched(6, { old[\bufs].do(_.free); nil }) });

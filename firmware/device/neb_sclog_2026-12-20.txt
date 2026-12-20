@@ -1,0 +1,424 @@
+=== uptime
+ 00:55:24 up 1 min,  0 users,  load average: 1.23, 0.44, 0.16
+=== the SuperCollider work folder
+total 16
+drwxr-xr-x  3 root root  140 Jun 13 00:54 .
+drwxrwxrwt 10 root root  220 Jun 13 00:54 ..
+drwxr-xr-x  4 root root   80 Jun 13 00:54 home
+-rw-r--r--  1 root root 1420 Jun 13 00:55 jackd.log
+-rw-r--r--  1 root root    5 Jun 13 00:54 ready
+-rw-r--r--  1 root root 3218 Jun 13 00:54 sclang.log
+-rw-r--r--  1 root root  183 Jun 13 00:54 sclang_conf.yaml
+=== sclang.log (the last SuperCollider patch)
+compiling class library...
+	Found 718 primitives.
+	Compiling directory '/usr/share/SuperCollider/SCClassLibrary'
+	Compiling directory '/usr/share/SuperCollider/Extensions'
+	Compiling directory '/home/alarm/sc_runtime/share/SCClassLibrary'
+	Compiling directory '/home/alarm/sc_runtime/share/Extensions'
+	numentries = 1087230 / 12140892 = 0.09
+	4138 method selectors, 2934 classes
+	method table size 8083832 bytes, big table size 48563568
+	Number of Symbols 11651
+	Byte Code Size 329080
+	compiled 446 files in 0.89 seconds
+
+Info: 4 methods are currently overwritten by extensions. To see which, execute:
+MethodOverride.printAll
+
+compile done
+localhost : setting clientID to 0.
+internal : setting clientID to 0.
+Class tree inited in 0.03 seconds
+
+
+*** Welcome to SuperCollider 3.10.4. *** For help type ctrl-c ctrl-h (Emacs) or :SChelp (vim) or ctrl-U (sced/gedit).
+Booting server 'localhost' on address 127.0.0.1:57110.
+Found 10 LADSPA plugins
+JackDriver: client name is 'SuperCollider'
+SC_AudioDriver: sample rate = 48000.000000, driver's block size = 256
+JackDriver: connected  system:capture_1 to SuperCollider:in_1
+JackDriver: connected  system:capture_2 to SuperCollider:in_2
+JackDriver: connected  SuperCollider:out_1 to system:playback_1
+JackDriver: connected  SuperCollider:out_2 to system:playback_2
+SuperCollider 3 server ready.
+JackDriver: max output latency 10.7 ms
+Requested notification messages from server 'localhost'
+localhost: server process's maxLogins (4) matches with my options.
+localhost: keeping clientID (0) as confirmed by server process.
+Shared memory server interface initialized
+19_sc_multisample running
+sc_multisample instrument 1 clarinet (185 samples, 388.1 s)
+ms_timing loaded in 1.32 s
+ERROR: No more buffer numbers -- free some buffers before allocating more.
+CALL STACK:
+	Exception:reportError
+		arg this = <instance of Error>
+	Nil:handleError
+		arg this = nil
+		arg error = <instance of Error>
+	Thread:handleError
+		arg this = <instance of Thread>
+		arg error = <instance of Error>
+	Thread:handleError
+		arg this = <instance of Routine>
+		arg error = <instance of Error>
+	Object:throw
+		arg this = <instance of Error>
+	Server:nextBufferNumber
+		arg this = <instance of Server>
+		arg n = 1
+		var bufnum = nil
+	Meta_Buffer:readChannel
+		arg this = <instance of Meta_Buffer>
+		arg server = <instance of Server>
+		arg path = "/home/alarm/samples/clarinet..."
+		arg startFrame = 0
+		arg numFrames = 13859
+		arg channels = [*1]
+		arg action = nil
+		arg bufnum = nil
+	< FunctionDef in closed FunctionDef >
+		arg path = "/home/alarm/samples/clarinet..."
+		arg k = 70
+		var p = [*3]
+		var sf = <instance of SoundFile>
+		var nf = 13859
+		var ch = 1
+		var fsr = 48000
+		var b = nil
+	ArrayedCollection:do
+		arg this = [*185]
+		arg function = <instance of Function>
+		var i = 70
+	< FunctionDef in closed FunctionDef >  (no arguments or variables)
+	< FunctionDef in closed FunctionDef >
+		var entries = [*70]
+		var secs = 26.4923125
+		var over = 0
+		var bufs = [*70]
+		var old = nil
+		var t1 = 15.511208139
+	Routine:prStart
+		arg this = <instance of Routine>
+		arg inval = 15.511084806
+^^ The preceding error dump is for ERROR: No more buffer numbers -- free some buffers before allocating more.
+=== jackd.log
+Could not open component .so '/usr/lib/jack/jack_firewire.so': libffado.so.2: cannot open shared object file: No such file or directory
+Could not open component .so '/usr/lib/jack/jack_firewire.so': libffado.so.2: cannot open shared object file: No such file or directory
+jack_get_descriptor : dll 
+jack_get_descriptor returns null for 'jack_firewire.so'
+Could not open component .so '/usr/lib/jack/jack_firewire.so': libffado.so.2: cannot open shared object file: No such file or directory
+jackdmp 1.9.21
+Copyright 2001-2005 Paul Davis and others.
+Copyright 2004-2016 Grame.
+Copyright 2016-2022 Filipe Coelho.
+jackdmp comes with ABSOLUTELY NO WARRANTY
+This is free software, and you are welcome to redistribute it
+under certain conditions; see the file COPYING for details
+JACK server starting in realtime mode with priority 75
+self-connect-mode is "Don't restrict self connect requests"
+creating alsa driver ... hw:0|hw:0|256|2|48000|0|0|nomon|swmeter|soft-mode|32bit
+configuring for 48000Hz, period = 256 frames (5.3 ms), buffer = 2 periods
+ALSA: final selected sample format for capture: 32bit integer little-endian
+ALSA: use 2 periods for capture
+ALSA: final selected sample format for playback: 32bit integer little-endian
+ALSA: use 2 periods for playback
+JackEngine::XRun: client = SuperCollider was not finished, state = Running
+JackAudioDriver::ProcessGraphAsyncMaster: Process error
+Jack main caught signal 15
+=== samples on the module
+36M	/home/alarm/samples/clarinet
+6.9M	/home/alarm/samples/clarinet_short
+3.9M	/home/alarm/samples/percussion
+16M	/home/alarm/samples/percussion_fx
+21M	/home/alarm/samples/percussion_grooves
+/home/alarm/samples:
+clarinet
+clarinet_short
+percussion
+percussion_fx
+percussion_grooves
+
+/home/alarm/samples/clarinet:
+A#3_v1.wav
+A#3_v2.wav
+A#3_v3.wav
+A#3_v4.wav
+A#4_v1.wav
+A#4_v2.wav
+A#4_v3.wav
+A#4_v4.wav
+A#5_v1.wav
+A#5_v2.wav
+A#5_v3.wav
+A#5_v4.wav
+A#6_v1.wav
+A#6_v2.wav
+A#6_v3.wav
+A#6_v4.wav
+A3_v1.wav
+A3_v2.wav
+A3_v3.wav
+A3_v4.wav
+A4_v1.wav
+A4_v2.wav
+A4_v3.wav
+A4_v4.wav
+A5_v1.wav
+A5_v2.wav
+A5_v3.wav
+A5_v4.wav
+A6_v1.wav
+A6_v2.wav
+A6_v3.wav
+A6_v4.wav
+B3_v1.wav
+B3_v2.wav
+B3_v3.wav
+B3_v4.wav
+B4_v1.wav
+B4_v2.wav
+B4_v3.wav
+B5_v1.wav
+B5_v2.wav
+B5_v3.wav
+B5_v4.wav
+B6_v1.wav
+B6_v2.wav
+B6_v3.wav
+B6_v4.wav
+C#4_v1.wav
+C#4_v2.wav
+C#4_v3.wav
+C#4_v4.wav
+C#5_v1.wav
+C#5_v2.wav
+C#5_v3.wav
+C#5_v4.wav
+C#6_v1.wav
+C#6_v2.wav
+C#6_v3.wav
+C#6_v4.wav
+C4_v1.wav
+C4_v2.wav
+C4_v3.wav
+C4_v4.wav
+C5_v1.wav
+C5_v2.wav
+C5_v3.wav
+C5_v4.wav
+C6_v1.wav
+C6_v2.wav
+C6_v3.wav
+C6_v4.wav
+C7_v1.wav
+=== memory and disk
+               total        used        free      shared  buff/cache   available
+Mem:            3882         344        3287           6         250        3488
+Swap:              0           0           0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       5.5G  4.1G  1.1G  80% /
+tmpfs           1.9G   20K  1.9G   1% /tmp
+=== journal (last 200)
+[   20.498644] alarmpi checkfirmware.sh[382]: Mounting USB Device
+[   20.498644] alarmpi checkfirmware.sh[382]: Launching LED program
+[   20.498644] alarmpi checkfirmware.sh[382]: led process created: <subprocess.Popen object at 0xb45b3a70>
+[   20.498644] alarmpi checkfirmware.sh[382]: Erasing /home/alarm/audio
+[   20.498644] alarmpi checkfirmware.sh[382]: Contents of /home/alarm/audio after erasure:
+[   20.498644] alarmpi checkfirmware.sh[382]: Erasing /home/alarm/instr
+[   20.498644] alarmpi checkfirmware.sh[382]: Contents of /home/alarm/instr after erasure:
+[   20.498644] alarmpi checkfirmware.sh[382]: Erasing /home/alarm/pd
+[   20.498644] alarmpi checkfirmware.sh[382]: Contents of /home/alarm/pd after erasure:
+[   20.498644] alarmpi checkfirmware.sh[382]: Erasing /home/alarm/sc
+[   20.498644] alarmpi checkfirmware.sh[382]: Contents of /home/alarm/sc after erasure:
+[   20.498644] alarmpi checkfirmware.sh[382]: uf2: SuperCollider runtime up to date
+[   20.498644] alarmpi checkfirmware.sh[382]: uf2: display: started (display_report.txt on the stick)
+[   20.498644] alarmpi checkfirmware.sh[382]: uf2: clock: asked 1500 MHz, booted at 1500 MHz, running 1500 MHz, 26.7 C, no throttling
+[   20.498644] alarmpi checkfirmware.sh[382]: Unmounting USB Device
+[   20.498644] alarmpi checkfirmware.sh[382]: Sync filebuffers to disk.
+[   20.498644] alarmpi checkfirmware.sh[382]: Audio Directory Detected - Checking Capacity
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/00_GW_Mbira_Fast.wav is 3.55988121033 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/01_AB_DRM_Glitch_Drum_Loop_1.wav is 3.57362937927 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/02_MF_Cymbals.wav is 1.65729522705 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/03_TH_tape_loop_01.wav is 2.19737243652 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/04_POB_crinkle2.wav is 1.03044128418 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/05_MF_Harmonics.wav is 2.69169235229 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/06_POB_lfo2.wav is 0.883239746094 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/07_ML_Moon_Beats.wav is 1.69302558899 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/08_GW_Serbian_Protest.wav is 4.8918762207 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/09_TH_tape_loop_09.wav is 1.96072387695 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/10_ML_Piano_B.wav is 3.32217597961 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/11_walking-forest-road-gravel-and-grass.flac is 1.61596775055 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/12_wind-artic-cold.flac is 1.83403491974 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/21_heart-beat.flac is 0.572378158569 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/22_water-sandy-beach-calm-waves-nature-sounds.flac is 10.0826683044 MB
+[   20.498644] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/31_voices-four-whispering.flac is 0.274698257446 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/32_storm-evil-atmosphere.flac is 3.96683979034 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/41_fire-sound-efftect.flac is 1.50607204437 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/42_hunted-mystery-horror-sounds.flac is 4.49010372162 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/51_rain-soft-ambient.flac is 9.71509647369 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/52_thunder-natural.flac is 5.89377880096 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/61_birds-morning-clean.flac is 13.8929519653 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/62_birds-singing-nature-sound.flac is 1.93268203735 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/71_night-ambience.flac is 2.9356174469 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/72_owl-hooting.flac is 0.335377693176 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/Atmos.wav is 1.70520210266 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/avalon.wav is 0.0312919616699 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/Kick.wav is 0.116992950439 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/Piano1.wav is 0.745964050293 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/Piano2.wav is 0.7038230896 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/ROM A.wav is 0.0312919616699 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/ROM B.wav is 0.0312919616699 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/ROM C.wav is 0.0312919616699 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/SnareCrickets.wav is 0.355792999268 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/Stabs.wav is 0.192922592163 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: Total Size: 74.9198246002 MB
+[   20.503677] alarmpi checkfirmware.sh[382]: Printing List of Loaded Files
+[   20.503677] alarmpi checkfirmware.sh[382]: =============================
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/00_GW_Mbira_Fast.wav
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/01_AB_DRM_Glitch_Drum_Loop_1.wav
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/02_MF_Cymbals.wav
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/03_TH_tape_loop_01.wav
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/04_POB_crinkle2.wav
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/05_MF_Harmonics.wav
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/06_POB_lfo2.wav
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/07_ML_Moon_Beats.wav
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/08_GW_Serbian_Protest.wav
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/09_TH_tape_loop_09.wav
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/10_ML_Piano_B.wav
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/11_walking-forest-road-gravel-and-grass.flac
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/12_wind-artic-cold.flac
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/21_heart-beat.flac
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/22_water-sandy-beach-calm-waves-nature-sounds.flac
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/31_voices-four-whispering.flac
+[   20.503677] alarmpi checkfirmware.sh[382]: /home/alarm/audio/32_storm-evil-atmosphere.flac
+[   21.209220] alarmpi sudo[613]:     root : PWD=/ ; USER=root ; COMMAND=/usr/bin/pkill -1 -f /home/alarm/QB_Nebulae_V2/Code/nebulae/bootleds.py
+[   21.210821] alarmpi sudo[613]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=0)
+[   21.234229] alarmpi sudo[613]: pam_unix(sudo:session): session closed for user root
+[   83.596497] alarmpi checkfirmware.sh[382]: /hom0dBFS level = 32768.0
+[   83.596497] alarmpi checkfirmware.sh[382]: --Csound version 6.11 (double samples) Jun  9 2022
+[   83.596497] alarmpi checkfirmware.sh[382]: [commit: none]
+[   83.597996] alarmpi checkfirmware.sh[382]: libsndfile-1.1.0
+[   83.823440] alarmpi checkfirmware.sh[696]: sh: line 1: /home/alarm/QB_Nebulae_V2/Code/log/neb_log.txt: No such file or directory
+[   83.828199] alarmpi checkfirmware.sh[697]: sh: line 1: /home/alarm/QB_Nebulae_V2/Code/log/neb_log.txt: No such file or directory
+[   83.832895] alarmpi checkfirmware.sh[699]: sh: line 1: /home/alarm/QB_Nebulae_V2/Code/log/neb_log.txt: No such file or directory
+[   83.838868] alarmpi checkfirmware.sh[701]: sh: line 1: /home/alarm/QB_Nebulae_V2/Code/log/neb_log.txt: No such file or directory
+[   84.024060] alarmpi sudo[703]:     root : PWD=/ ; USER=root ; COMMAND=/usr/bin/pkill -1 -f /home/alarm/QB_Nebulae_V2/Code/nebulae/bootleds.py
+[   84.025457] alarmpi sudo[703]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=0)
+[   84.048665] alarmpi sudo[703]: pam_unix(sudo:session): session closed for user root
+[   84.166956] alarmpi checkfirmware.sh[705]: /home/alarm/QB_Nebulae_V2/Code/nebulae/leddriver.py:104: RuntimeWarning: This channel is already in use, continuing anyway.  Use GPIO.setwarnings(False) to disable warnings.
+[   84.166956] alarmpi checkfirmware.sh[705]:   GPIO.setup(self.pin, GPIO.OUT)
+[   92.508588] alarmpi checkfirmware.sh[382]: e/alarm/audio/41_fire-sound-efftect.flac
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/42_hunted-mystery-horror-sounds.flac
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/51_rain-soft-ambient.flac
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/52_thunder-natural.flac
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/62_birds-singing-nature-sound.flac
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/71_night-ambience.flac
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/72_owl-hooting.flac
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/Atmos.wav
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/avalon.wav
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/Kick.wav
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/ROM A.wav
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/ROM B.wav
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/ROM C.wav
+[   92.508588] alarmpi checkfirmware.sh[382]: /home/alarm/audio/SnareCrickets.wav
+[   92.508588] alarmpi checkfirmware.sh[382]: =============================
+[   92.508588] alarmpi checkfirmware.sh[382]: SuperCollider: starting
+[   92.508588] alarmpi checkfirmware.sh[382]: Found Previously saved settings
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading speed value: 0.625
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading pitch value: 0.6
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading start value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading size value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading blend value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading density value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading overlap value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading window value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading freeze value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading record value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading file value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading source value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading speed_alt value: 23.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading pitch_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading start_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading size_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading blend_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading density_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading overlap_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading window_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading reset_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading freeze_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading source_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading record_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: Loading file_alt value: 0.0
+[   92.508588] alarmpi checkfirmware.sh[382]: This is a dummy function for initializing a worker thread.
+[   92.508588] alarmpi checkfirmware.sh[382]: SC patch load -- Resetting Secondary Settings
+[   92.508588] alarmpi checkfirmware.sh[382]: Killing LED program
+[   92.508588] alarmpi checkfirmware.sh[382]: entering instr selector
+[   92.508588] alarmpi checkfirmware.sh[382]: Button 4 pressed in Instr Sel: loading
+[   92.508588] alarmpi checkfirmware.sh[382]: Received Reload Request from UI
+[   92.508588] alarmpi checkfirmware.sh[382]: Reloading zz_sc_log from user
+[   92.508588] alarmpi checkfirmware.sh[382]: Nebulae Starting
+[   92.508588] alarmpi checkfirmware.sh[382]: Mounting USB Device
+[   92.508588] alarmpi checkfirmware.sh[382]: USB drive is now mounted.
+[   92.508588] alarmpi checkfirmware.sh[382]: Unmounting USB Device
+[   92.508588] alarmpi checkfirmware.sh[382]: USB drive is now safe to eject.
+[   92.508588] alarmpi checkfirmware.sh[382]: Adding to Local Log
+[   92.508588] alarmpi checkfirmware.sh[382]: Mounting USB Device
+[   92.508588] alarmpi checkfirmware.sh[382]: Launching LED program
+[   92.508588] alarmpi checkfirmware.sh[382]: led process created: <subprocess.Popen object at 0xb45b3eb0>
+[   92.508588] alarmpi checkfirmware.sh[382]: Erasing /home/alarm/audio
+[   92.508588] alarmpi checkfirmware.sh[382]: Contents of /home/alarm/audio after erasure:
+[   92.508588] alarmpi checkfirmware.sh[382]: Erasing /home/alarm/instr
+[   92.508588] alarmpi checkfirmware.sh[382]: Contents of /home/alarm/instr after erasure:
+[   92.508588] alarmpi checkfirmware.sh[382]: Erasing /home/alarm/pd
+[   92.508588] alarmpi checkfirmware.sh[382]: Contents of /home/alarm/pd after erasure:
+[   92.508588] alarmpi checkfirmware.sh[382]: Erasing /home/alarm/sc
+[   92.514785] alarmpi checkfirmware.sh[382]: Contents of /home/alarm/sc after erasure:
+[   92.514785] alarmpi checkfirmware.sh[382]: uf2: SuperCollider runtime up to date
+[   92.514785] alarmpi checkfirmware.sh[382]: uf2: clock: asked 1500 MHz, booted at 1500 MHz, running 1500 MHz, 34.0 C, no throttling
+[   92.514785] alarmpi checkfirmware.sh[382]: Unmounting USB Device
+[   92.514785] alarmpi checkfirmware.sh[382]: Sync filebuffers to disk.
+[   92.514785] alarmpi checkfirmware.sh[382]: Audio Directory Detected - Checking Capacity
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/00_GW_Mbira_Fast.wav is 3.55988121033 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/01_AB_DRM_Glitch_Drum_Loop_1.wav is 3.57362937927 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/02_MF_Cymbals.wav is 1.65729522705 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/03_TH_tape_loop_01.wav is 2.19737243652 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/04_POB_crinkle2.wav is 1.03044128418 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/05_MF_Harmonics.wav is 2.69169235229 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/06_POB_lfo2.wav is 0.883239746094 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/07_ML_Moon_Beats.wav is 1.69302558899 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/08_GW_Serbian_Protest.wav is 4.8918762207 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/09_TH_tape_loop_09.wav is 1.96072387695 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/10_ML_Piano_B.wav is 3.32217597961 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/11_walking-forest-road-gravel-and-grass.flac is 1.61596775055 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/12_wind-artic-cold.flac is 1.83403491974 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/21_heart-beat.flac is 0.572378158569 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/22_water-sandy-beach-calm-waves-nature-sounds.flac is 10.0826683044 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/31_voices-four-whispering.flac is 0.274698257446 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/32_storm-evil-atmosphere.flac is 3.96683979034 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/41_fire-sound-efftect.flac is 1.50607204437 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/42_hunted-mystery-horror-sounds.flac is 4.49010372162 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/51_rain-soft-ambient.flac is 9.71509647369 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/52_thunder-natural.flac is 5.89377880096 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/61_birds-morning-clean.flac is 13.8929519653 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/62_birds-singing-nature-sound.flac is 1.93268203735 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/71_night-ambience.flac is 2.9356174469 MB
+[   92.514785] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/72_owl-hooting.flac is 0.335377693176 MB
+[   92.517171] alarmpi checkfirmware.sh[382]: File: /home/alarm/audio/Atmos.wav is 1.70520210266 MB
+[   92.517171] alarmpi checkfirmware.sh[382]: Filerealtime mode enabled
+[   92.533176] alarmpi checkfirmware.sh[382]: rtaudio: ALSA module enabled
+[   92.533176] alarmpi checkfirmware.sh[382]: rtmidi: ALSA Raw MIDI module enabled
+[   92.533725] alarmpi checkfirmware.sh[382]: displays suppressed
+[   92.535756] alarmpi checkfirmware.sh[382]: 0dBFS level = 1.0
+[   94.489037] alarmpi checkfirmware.sh[382]: orch now loaded
+[   94.489037] alarmpi checkfirmware.sh[382]: audio buffered in 512 sample-frame blocks
+[   94.492238] alarmpi checkfirmware.sh[382]: reading 2048-byte blks of shorts from adc:hw:0,0 (RAW)
+[   94.492874] alarmpi checkfirmware.sh[382]: writing 1024 sample blks of 64-bit floats to dac:hw:0,0
+[   94.492874] alarmpi checkfirmware.sh[382]: SECTION 1:
+[   94.492874] alarmpi checkfirmware.sh[382]: Initialising spinlock...
+[   94.493275] alarmpi checkfirmware.sh[382]: Starting realtime mode queue: 0xaff90010 thread: 0x15038d0
+[   94.535783] alarmpi sudo[844]:     root : PWD=/ ; USER=root ; COMMAND=/usr/bin/pkill -1 -f /home/alarm/QB_Nebulae_V2/Code/nebulae/bootleds.py
+[   94.536928] alarmpi sudo[844]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=0)
+[   94.560799] alarmpi sudo[844]: pam_unix(sudo:session): session closed for user root
+=== end

@@ -398,6 +398,12 @@ python tools/wavcheck.py spec C:/path/to/scratch/s_pitch.wav 0.5 7 0.5      # rm
 - Message ordering: `[t b b b]` fires right to left. Everything sent in one logical instant lands in the same DSP block,
   which is how 04_glitch keeps per-slice parameters and the counter reset aligned.
 - `python -I` hides user site-packages (`pypdf` and `pymupdf` are installed there). Drop `-I` for your own scripts.
+- **SuperCollider buffers on the module:** the firmware's startup file sets Technobear's `maxLogins = 4`, which gives
+  each client a quarter of `numBuffers`: **256 buffer numbers** per patch by default. Past that, `Buffer.*` throws
+  "No more buffer numbers" (sc_multisample's File was dead on hardware, 2026-12-20). A patch that holds many buffers
+  sets `s.options.numBuffers` before `s.waitForBoot` (sc_multisample: 8192). Live PC tests should set
+  `maxLogins = 4` too, or they get all 1024 and pass. A module patch's own log: `instr/diag_sclog.instr`
+  (`/tmp/neb_sc/sclang.log` to `neb_sclog.txt` on the stick).
 - Downloads and untrusted material go in the session scratchpad, which is session-only. `tools/csound609/` holds the
   persistent Csound 6.09.1 copy.
 - **GitHub:** the MCP server fails to connect; use the `gh` CLI (logged in as `uglifruit`). Plain `git push origin
