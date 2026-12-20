@@ -8,7 +8,8 @@ three files (same size, random bytes) while its file system stayed clean, so a s
 For each .scd / .pd / .instr / .tgz / .zip in the root and each file in radio/: OK when some repo file with the same
 content exists (looked up by content, so renamed stick copies such as P_bounce.pd = patches/14_bounce.pd match), BAD
 when a repo file of the same name exists but none has the same content, "no source" otherwise. .tgz files are also
-fully decompressed. Each file in display/ (the companion display) must equal the repo's display/ file of that path.
+fully decompressed. Each file in display/ (the companion display) must equal the repo's display/ file of that path,
+and each file in samples/ its converted copy in firmware/dist/samples_demo/samples/ (where there is one).
 """
 import gzip
 import hashlib
@@ -71,23 +72,29 @@ def main():
                 verdict += "; ARCHIVE BROKEN: %s" % e
                 bad += 1
         print("%-34s %s" % (os.path.relpath(p, stick), verdict))
-    # the companion display folder: every file must equal the repo's display/ file of the same path
-    sd = os.path.join(stick, "display")
-    if os.path.isdir(sd):
+    # the companion display folder: every file must equal the repo's display/ file of the same path; the sample sets
+    # the same against firmware/dist/samples_demo (tools/ms_convert.py, tools/perc_convert.py; the owner's own sets
+    # have no source and are only counted)
+    for folder, base, quiet in [("display", ROOT, False),
+                                ("samples", os.path.join(ROOT, "firmware", "dist", "samples_demo"), True)]:
+        sd = os.path.join(stick, folder)
+        if not os.path.isdir(sd):
+            continue
         n = missing = 0
         for top, dirs, fs in os.walk(sd):
             dirs[:] = [d for d in dirs if d != "__pycache__"]
             for f in fs:
                 rel = os.path.relpath(os.path.join(top, f), stick)
-                src = os.path.join(ROOT, rel)
+                src = os.path.join(base, rel)
                 n += 1
                 if not os.path.isfile(src):
                     missing += 1
-                    print("%-34s no source in the repo" % rel)
+                    if not quiet:
+                        print("%-34s no source in the repo" % rel)
                 elif digest(src) != digest(os.path.join(stick, rel)):
                     bad += 1
                     print("%-34s BAD (differs from the repo)" % rel)
-        print("%-34s %d files checked against the repo, %d without a source" % ("display/", n, missing))
+        print("%-34s %d files checked against the repo, %d without a source" % (folder + "/", n, missing))
     print("\n%d bad" % bad)
     sys.exit(1 if bad else 0)
 

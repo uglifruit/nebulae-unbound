@@ -53,6 +53,23 @@ and `clarinet_short` (0.25 s), each 47 notes × 3-4 layers (185 files; 37 MB and
 - **Not in git**: the output is in `firmware/dist/samples_demo/` (gitignored) and on the stick. Philharmonia's
   samples are free to use in music, not to pass on as a library, and the repository is public.
 
+## The percussion kits (`tools/perc_convert.py`)
+**2026-12-20, the owner** (Philharmonia's percussion folder, 39 instruments, 149 MP3s): "could they be laid out
+chromatically for me". Unpitched, so no tuning: one sound per semitone from C3 up, each note with its own sample, so
+each plays at its natural pitch (notes past the top borrow the last sound, pitched). A hand-written map in the
+script, three instruments (File order after the clarinets):
+- `percussion`: 40 single hits C3..D#6, ordered bass drums, surdo, djundjun, djembe, tom, snare, whip, wood, bells,
+  tambourine, scrapers, shakers, ratchet, vibraslap, flexatone, spring coil, bell tree, triangle, cymbals, motor horn,
+  squeaker, whistles (52 files, 41 s).
+- `percussion_fx`: 36 long sounds C3..B5 (43 files, 170 s); `percussion_grooves`: 37 phrases C3..C6 (42 files, 228 s).
+- A sound in several dynamics = that note's velocity layers. Levels: each note's loudest layer peaks at −3 dB, the
+  softer layers keep half their difference. Files capped at 30 s (the player's limit), with a 2 s fade.
+- Gates: a short gate cuts a hit at its end, so the guide says to turn Size up for one-shots (a 5 s release outlasts
+  every hit). A one-shot mode per instrument was not built (it needs a marker the firmware's audio-only copy keeps).
+- The map (`samples/PERCUSSION_MAP.txt`) is a text file, which the player and the firmware's copy skip.
+- realset test: File steps clarinet -> clarinet_short -> percussion -> percussion_fx -> percussion_grooves, and 39 of
+  42 test notes play their own sample (the 3 above each set's top borrow the last). CPU on the PC 1.5 %.
+
 ## Firmware uf2_15
 uf2_14 + `stickfolders.AUDIO_TREES = [("samples", "samples")]`: the stick's `samples/` is mirrored to
 `/home/alarm/samples/` at each instrument load with `mirror_tree` (subfolders, one summary line, files and folders

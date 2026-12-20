@@ -16,7 +16,11 @@ out.
 
 **The demo:** `samples/clarinet` (1.5 s notes) and `samples/clarinet_short` (staccato), D3 to C7, four
 loudness layers, made from the Philharmonia Orchestra's free clarinet samples (`tools/ms_convert.py` in the
-repository converts any Philharmonia set).
+repository converts any Philharmonia set). Then three percussion kits from Philharmonia's percussion, laid out
+chromatically: one sound per semitone from C3 (Pitch's click), so a sequencer's notes pick the instrument.
+`percussion` = 40 single hits (bass drums low, then skins, wood, shakers, metal, cymbals, horns and whistles, C3 to
+D#6), `percussion_fx` = 36 long sounds (rolls, gongs, tam-tams, shakers, glissandos), `percussion_grooves` = 37 played
+phrases. The note-by-note list is `samples/PERCUSSION_MAP.txt` on the stick (`tools/perc_convert.py`).
 
 ## Panel map
 ```
@@ -74,7 +78,9 @@ Alt values only count once you move the knob.
 3. Turn **Density** down and up: soft, breathy notes to loud, bright ones. An envelope or random CV into Density
    gives every note its own dynamic.
 4. **Size** for a longer release, **Blend** for a room, **Freeze** to hold everything you play.
-5. **File**: the staccato clarinet. Hold **File** to go back.
+5. **File**: the staccato clarinet (the difference shows with gates longer than a quarter second). File again: the
+   percussion kit. Turn **Size** up so each hit rings out however short the gate, and sequence notes from C3 up.
+   Hold **File** to go back.
 6. Press **Record**, sing or play a note matching Pitch, press again: now you're playing your own sound.
 
 ## Making your own sets

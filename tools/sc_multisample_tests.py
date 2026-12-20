@@ -371,6 +371,19 @@ def sc_buttons(samples=None):
                 time.sleep(0.1)
             sock.sock.sendto(scsender.osc_message("/nebtest/cpu", 0), ("127.0.0.1", 3000))
             time.sleep(0.5)
+            if os.path.isdir(os.path.join(samples, "percussion")):    # tools/perc_convert.py: File on to each set
+                send("size", 1.0)
+                for k in range(3):
+                    tap("filestate", after=3.0 if k == 0 else 4.0)  # clarinet_short, then each percussion set
+                    if k == 0:
+                        tap("filestate", after=4.0)
+                    for st in range(0, 40, 3):                        # every third semitone, C3 up
+                        send("pitch", 0.6 + st / 60)
+                        send("resetgate", 1)
+                        time.sleep(0.06)
+                        send("resetgate", 0)
+                        time.sleep(0.12)
+                time.sleep(0.5)
             return lines
         def pulse():                            # what firmware before uf2_16 sends: a 10 ms reset pulse
             send("reset", 1)
@@ -494,7 +507,19 @@ def sc_realset():
     inst = [ln for ln in lines if ln.startswith("sc_multisample instrument")]
     notes = [ln for ln in lines if ln.startswith("MSLOG note")]
     check(bool(inst) and "clarinet (" in inst[0], f"the clarinet set loads: {inst[:1]}")
-    check(len(notes) == 13 and not any("ERROR" in ln for ln in lines), f"13 notes C3 .. C7 played ({len(notes)})")
+    check(len(notes) >= 13 and not any("ERROR" in ln for ln in lines), f"13 notes C3 .. C7 played ({len(notes)})")
+    if os.path.isdir(os.path.join(d, "percussion")):
+        import re
+        names = [re.sub(r" \(.*", "", ln.split(" ", 3)[3]) for ln in inst]
+        check(names[:5] == ["clarinet", "clarinet_short", "percussion", "percussion_fx", "percussion_grooves"],
+              f"File steps through the five sets: {names}")
+        perc = notes[13:]
+        own = [ln for ln in perc if re.match(r"MSLOG note (\S+) from \1 ", ln)]
+        check(len(perc) == 42 and len(own) == 39, f"the percussion notes each play their own sample: {len(own)} of "
+              f"{len(perc)} (fx ends at B5 and grooves at C6: the 3 notes above borrow the last)")
+        print("  info " + " | ".join(ln.split(" ", 4)[2] + "<-" + ln.split(" ", 5)[4] for ln in perc[:6]))
+        for ln in inst:
+            print("  info " + ln)
     cpu = [ln for ln in lines if ln.startswith("NEBTEST cpu")]
     print("  info " + (cpu[0] if cpu else "no CPU reading"))
 
