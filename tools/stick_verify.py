@@ -20,6 +20,16 @@ import tarfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_DIRS = ["sc", "patches", "instr", "firmware/dist", "bt"]
 EXTS = (".scd", ".pd", ".instr", ".tgz", ".zip", ".wav", ".flac", ".aif", ".aiff")
+# files the owner edits on the stick: never compared (and never to be overwritten by a display copy). mode.txt = the
+# HDMI mode (the owner's 7" screen: CEA 4, 2026-12-21)
+OWNER_FILES = ("display/mode.txt",)
+
+
+def owner_setting(path):
+    """The uncommented lines of an owner file, or 'defaults'."""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        lines = [l.strip() for l in f if l.strip() and not l.lstrip().startswith("#")]
+    return ", ".join(lines) if lines else "defaults (all commented out)"
 
 
 def digest(path):
@@ -87,7 +97,9 @@ def main():
                 rel = os.path.relpath(os.path.join(top, f), stick)
                 src = os.path.join(base, rel)
                 n += 1
-                if not os.path.isfile(src):
+                if rel.replace("\\", "/") in OWNER_FILES:
+                    print("%-34s the owner's setting (not compared): %s" % (rel, owner_setting(os.path.join(stick, rel))))
+                elif not os.path.isfile(src):
                     missing += 1
                     if not quiet:
                         print("%-34s no source in the repo" % rel)
