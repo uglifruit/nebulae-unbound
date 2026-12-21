@@ -389,7 +389,7 @@ Guide: [`04_glitch_README.md`](patches/04_glitch_README.md) · display files: [`
 
 Guide: [`05_spectral_README.md`](patches/05_spectral_README.md) · display files: [`spectral.map.txt`](display/info/spectral.map.txt), [`spectral.help.txt`](display/info/spectral.help.txt)
 
-**about** (top of the card): WIP: CURRENT CLICKY
+**about** (top of the card): WIP: CURRENT CLICKY. sc_spectral (SuperCollider bank, 20_sc_spectral.scd) is the same instrument, same panel, rebuilt without the clicks: on the module this Pd version runs late on CPU once every 10.7 ms.
 
 | Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
 |---|---|---|---|---|
@@ -2567,8 +2567,8 @@ Guide: [`19j_sc_multisample.md`](docs/manual/19j_sc_multisample.md) · display f
 | main | Overlap | **ATTACK** | Attack: 1 ms to 2 s |  |
 | main | Window | **TONE** | Tone: a low-pass filter, dark to fully open; softer notes are darker (two octaves at velocity 0). It follows the knob in sounding notes too |  |
 | main | Blend | **SPACE** | Space: dry to a big room |  |
-| main | Record | **SAMPLE** | Sample your input: press, play (you hear it), press again. Up to 20 s; it becomes an instrument tuned to Pitch's note, so play the note Pitch shows. It lasts until the next instrument load; File moves on from it | LED: on = sampling |
-| main | File | **NEXT INSTR** | tap (button or gate): The next instrument in samples (round to the first after the last). The old one plays on until the new one has loaded / held 1 s: The previous instrument |  |
+| main | Record | **SAMPLE** | Sample your input: press, play (you hear it), press again. Up to 20 s; it becomes an instrument tuned to Pitch's note, so play the note Pitch shows. It lasts until the next instrument load; File moves on from it. If nothing reached the input (nothing patched), the sample is dropped and the instrument stays | LED: on = sampling |
+| main | File | **NEXT INSTR** | tap (button or gate): The next instrument in samples (round to the first after the last). The old one plays on until the new one has loaded (a big set takes a few seconds); taps meanwhile count, so three taps go three sets on / held 1 s: The previous instrument |  |
 | main | Source | **ROUND ROBIN** | Round robin: on, each repeat of a note takes the next _rr take; off, always the first | LED: on = round robin |
 | main | Reset | **NOTE** | Plays a note at Pitch. Held, it sustains; released, it fades with Size (firmware uf2_16; on older firmware each gate plays the whole sample). Eight voices: a ninth note takes the oldest | small print: gate |
 | main | Freeze | **SUSTAIN PEDAL** | The sustain pedal: while it's on, notes ring on after their gates; off, they fade | LED: on = pedal down |
@@ -2582,6 +2582,41 @@ Guide: [`19j_sc_multisample.md`](docs/manual/19j_sc_multisample.md) · display f
 | Knob page | Quick-reference card (hold Source still 2 s) |
 |---|---|
 | ![sc_multisample: the knob page](docs/img/display/sc_multisample_knobs.png) | ![sc_multisample: the quick-reference card](docs/img/display/sc_multisample_card.png) |
+
+</details>
+
+<details>
+<summary><b>sc_spectral</b> · SPECTRAL CLOUDS — Spectral Clouds+ rebuilt without the clicks</summary>
+
+Guide: [`19k_sc_spectral.md`](docs/manual/19k_sc_spectral.md) · display files: [`sc_spectral.map.txt`](display/info/sc_spectral.map.txt), [`sc_spectral.help.txt`](display/info/sc_spectral.help.txt)
+
+**about** (top of the card): The same instrument as the Pd spectral (Spectral Clouds+, after Spectral Clouds / your WorkshopSpectral), with the same panel and the same sound, rebuilt in SuperCollider on our own SpecBands UGen. The Pd version did all its spectral work in one burst every 10.7 ms and clicked on the module; this one spreads the work evenly. Your input is split into log-spaced bands, each with a random gain, and a probability threshold shuts the quiet ones: moving holes carved through the spectrum. Freeze, sealed freeze, gather, re-capture, spectral pitch on V/oct, band drift, stereo spread and a tape delay. It needs the sc_runtime.tgz on the stick that carries SpecBands.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **SPECTRAL PITCH** | Spectral pitch, −36 to +24 semitones (click = no shift). On a sealed freeze, a playable chord |  |
+| main | Speed | **DRIFT** | Drift: the hole pattern climbs (right) or falls (left) through the spectrum and wraps round; centre = still, further = faster |  |
+| main | Start | **RE-ROLL RATE** | Re-roll rate: anticlockwise = only on Reset; turning up = new gains on their own, from about every 3 s to every frame |  |
+| main | Size | **BANDS 4..128** | Bands: 4 (broad sweeps, like a random multiband gate) to 128 (fine, comb-like shimmer) |  |
+| main | Density | **PROBABILITY** | Probability: how many bands are open. Low = sparse ringing bands; noon = your sound with holes; high = nearly the full sound |  |
+| main | Overlap | **TEXTURE** | Texture: phase scramble. Transients smear into a wash and the image widens |  |
+| main | Window | **SMOOTHING** | Smoothing: anticlockwise = the gains snap; then 50 ms to 3 s morphs between gain patterns |  |
+| main | Blend | **dry &lt;-&gt; wet** | Dry ↔ wet (both delayed the same, so any mix is clean) |  |
+| main | Record | **GATHER** | Gather: keep the loudest of what is held and what comes in, fading slowly. With Freeze on, new sound adds to the hold | LED: on = gathering |
+| main | File | **RECAPTURE** | Re-capture: the current input becomes the held spectrum, without unfreezing |  |
+| main | Source | **SEALED** | Sealed: a frozen sound keeps its own phases and rings on by itself. Hold Source for the alt layer | LED: on = sealed |
+| main | Reset | **RE-ROLL** | Re-roll every band gain now. Clock it (Start anticlockwise) for rhythmic patterns |  |
+| main | Freeze | **FREEZE** | Freeze the spectrum: the magnitudes hold, the phase comes from the live input | LED: on = frozen |
+| alt | Start | **Stereo spread** | Stereo spread: the left and right band patterns drift apart | default: linked |
+| alt | Size | **Gather decay** | Gather decay: about 1 s (anticlockwise) to 60 s (clockwise) to silence | default: ~8 s |
+| alt | Density | **Tape wow** | Tape wow | default: light |
+| alt | Overlap | **Tape feedback** | Tape feedback | default: about 0.4 |
+| alt | Window | **Tape time** | Tape time, 25 ms to 2 s | default: 224 ms |
+| alt | Blend | **Tape mix** | Tape mix (anticlockwise = off) | default: off |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_spectral: the knob page](docs/img/display/sc_spectral_knobs.png) | ![sc_spectral: the quick-reference card](docs/img/display/sc_spectral_card.png) |
 
 </details>
 

@@ -171,6 +171,15 @@ round robin. Samples: the stick's `samples/<instrument>/` (firmware uf2_15); `to
 Philharmonia set into one. Tests: `python tools/sc_multisample_tests.py`, `python tools/sc_osc_tests.py
 sc/19_sc_multisample.scd`.
 
+## 20_sc_spectral: Spectral Clouds+, without the clicks
+Guide `docs/manual/19k_sc_spectral.md`, design `docs/SC_SPECTRAL.md`. The Pd `05_spectral` (same panel, same
+algorithm) on our own C++ UGen **SpecBands** (`sc/ugens/specsnap/src/core/bands.*`, built with SpecSnap by
+`tools/specsnap_build.sh`, shipped in `sc_runtime.tgz` by `tools/scbundle.py --specsnap`). A hop's work is spread
+over 8 blocks (Pd ran it in one tick: the clicks), latency 2560 samples. Density = probability, Size = bands,
+Window = smoothing, Overlap = texture, Start = re-roll rate, Speed = drift, Pitch = spectral pitch, Blend = dry/wet;
+Reset = re-roll, Freeze, Source = sealed, Record = gather, File = re-capture; alt: spread, gather decay, tape.
+Tests: `python tools/sc_spectral_tests.py` (+ `test_bands` in the UGen build).
+
 ## How they were tested
 `python tools/sc_nrt_tests.py` renders each patch in SuperCollider 3.10.4, the module's version, on the PC, with
 scripted knob moves, and checks the audio:

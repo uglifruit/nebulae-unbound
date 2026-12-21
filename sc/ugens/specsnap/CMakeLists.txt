@@ -53,3 +53,26 @@ if(SPECSNAP_TESTS)
   add_executable(snapfile tests/snapfile.cpp)
   target_link_libraries(snapfile PRIVATE specsnap_core m)
 endif()
+
+# SpecBands ("Spectral Clouds+", docs/SC_SPECTRAL.md): a second plugin from the same project and the same pinned
+# pffft, built as its own .so so SpecSnap.so stays byte-identical
+add_library(specbands_core STATIC src/core/bands.cpp vendor/pffft/pffft.c vendor/pffft/pffft_common.c)
+target_include_directories(specbands_core PUBLIC src/core vendor/pffft)
+set_property(TARGET specbands_core PROPERTY POSITION_INDEPENDENT_CODE ON)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^arm")
+  target_compile_definitions(specbands_core PUBLIC PFFFT_ENABLE_NEON)
+endif()
+
+if(SC_PATH)
+  add_library(SpecBands MODULE src/bands_plugin.cpp)
+  target_include_directories(SpecBands PRIVATE ${SC_PATH}/include/plugin_interface ${SC_PATH}/include/common)
+  target_link_libraries(SpecBands PRIVATE specbands_core m)
+  set_source_files_properties(src/bands_plugin.cpp PROPERTIES COMPILE_OPTIONS "-fexceptions")
+  set_target_properties(SpecBands PROPERTIES PREFIX "" SUFFIX ".so" CXX_VISIBILITY_PRESET hidden
+                        LINK_FLAGS "-Wl,--as-needed -Wl,--build-id=none")
+endif()
+
+if(SPECSNAP_TESTS)
+  add_executable(test_bands tests/test_bands.cpp)
+  target_link_libraries(test_bands PRIVATE specbands_core m)
+endif()

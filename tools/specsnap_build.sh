@@ -6,7 +6,7 @@
 #    armhf for the module (toolchain-armhf.cmake) and native for the tests.
 # 3. The core tests run natively (SSE) and under qemu-arm (the NEON build).
 # 4. The plugin's ABI is checked against what the module's scsynth accepts (the stock plugins' attributes).
-# Output: firmware/dist/specsnap/SpecSnap.so (+ .sha256). Needs: arm-linux-gnueabihf-g++, cmake, git, qemu-user-static.
+# Output: firmware/dist/specsnap/SpecSnap.so and SpecBands.so (+ .sha256 each; SpecBands = sc_spectral's engine). Needs: arm-linux-gnueabihf-g++, cmake, git, qemu-user-static.
 set -e
 REPO=/mnt/c/Users/andyu/Documents/NebulaePD
 SC_COMMIT=95e9507e4f9c07755e297acef29fd0bccc433ed3     # tag Version-3.10.4
@@ -38,11 +38,16 @@ echo "=== core tests, native"
 $W/build-native/test_core
 echo "=== core tests, armhf under qemu"
 qemu-arm-static -L /usr/arm-linux-gnueabihf $W/build-arm/test_core
+echo "=== SpecBands core tests, native"
+$W/build-native/test_bands
+echo "=== SpecBands core tests, armhf under qemu"
+qemu-arm-static -L /usr/arm-linux-gnueabihf $W/build-arm/test_bands
 
-echo "=== ABI of SpecSnap.so"
-SO=$W/build-arm/SpecSnap.so
 RE=arm-linux-gnueabihf-readelf
 fail=0
+abi_check() {
+SO=$1
+echo "=== ABI of $(basename $SO)"
 $RE -A $SO | grep -q 'Tag_ABI_VFP_args: VFP registers' || { echo "FAIL not hard-float"; fail=1; }
 $RE -A $SO | grep -q 'Tag_Advanced_SIMD_arch: NEON' || { echo "FAIL no NEON tag"; fail=1; }
 needed=$($RE -d $SO | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | tr '\n' ' ')
@@ -71,9 +76,14 @@ done
 exported=$(arm-linux-gnueabihf-objdump -T $SO | grep ' g ' | grep ' \.text' | awk '{print $NF}' | sort | tr '\n' ' ')
 echo "exported functions: $exported"
 [ "$exported" = "api_version load server_type " ] || { echo "FAIL exports more than the entry points"; fail=1; }
+}
+abi_check $W/build-arm/SpecSnap.so
+abi_check $W/build-arm/SpecBands.so
 [ $fail = 0 ] || exit 1
 
-cp $SO $OUT/SpecSnap.so
-cp $REPO/sc/ugens/specsnap/classes/SpecSnap.sc $OUT/SpecSnap.sc
-(cd $OUT && sha256sum SpecSnap.so > SpecSnap.so.sha256 && cat SpecSnap.so.sha256)
+for U in SpecSnap SpecBands; do
+    cp $W/build-arm/$U.so $OUT/$U.so
+    cp $REPO/sc/ugens/specsnap/classes/$U.sc $OUT/$U.sc
+    (cd $OUT && sha256sum $U.so > $U.so.sha256 && cat $U.so.sha256)
+done
 echo "BUILD OK"

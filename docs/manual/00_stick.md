@@ -111,6 +111,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **sc_tapedeck** | SuperCollider | A tape machine for your input, with a loop that wears away |
 | **sc_cmdloop** | SuperCollider | A looper played by a sequence of commands |
 | **sc_multisample** | SuperCollider | Your sample sets played on V/oct: velocity layers, round robins (a `samples` folder on the stick; firmware uf2_15) |
+| **sc_spectral** | SuperCollider | Spectral Clouds+ (the Pd spectral) rebuilt without the clicks (needs the new `sc_runtime.tgz`) |
 | **999_fw_backup** | Csound | Utility: firmware backup and inventory (parked in `parked/`, see Utilities) |
 
 ## Also on the stick

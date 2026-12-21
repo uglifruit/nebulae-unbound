@@ -6,7 +6,7 @@ tagline = Spectral Clouds+
 engine = Pd
 bank = puredata
 title = 05_spectral — Spectral Clouds+ for the Nebulae (user guide)
-about = WIP: CURRENT CLICKY
+about = WIP: CURRENT CLICKY. sc_spectral (SuperCollider bank, 20_sc_spectral.scd) is the same instrument, same panel, rebuilt without the clicks: on the module this Pd version runs late on CPU once every 10.7 ms.
 
 [main]
 pitch = SPECTRAL PITCH, 1V/oct | 

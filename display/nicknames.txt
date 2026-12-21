@@ -63,6 +63,7 @@ sc_turntable = TURNTABLE
 sc_tapedeck = TAPE DECK
 sc_cmdloop = COMMAND LOOPER
 sc_multisample = SAMPLE PLAYER
+sc_spectral = SPECTRAL CLOUDS   # Spectral Clouds / WorkshopSpectral (the Pd spectral, rebuilt)
 mimic = PHRASE RECORDER
 tabla = TABLA
 sc_west = WEST COAST

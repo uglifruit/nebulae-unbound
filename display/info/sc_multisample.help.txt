@@ -22,7 +22,14 @@ instrument up to 600 s of audio. Files without a note name are left out.
 The demo: samples/clarinet (1.5 s notes) and samples/clarinet_short
 (staccato), D3 to C7, four loudness layers, made from the Philharmonia
 Orchestra's free clarinet samples (tools/ms_convert.py in the repository
-converts any Philharmonia set).
+converts any Philharmonia set). Then three percussion kits from
+Philharmonia's percussion, laid out chromatically: one sound per semitone
+from C3 (Pitch's click), so a sequencer's notes pick the instrument.
+percussion = 40 single hits (bass drums low, then skins, wood, shakers,
+metal, cymbals, horns and whistles, C3 to D#6), percussion_fx = 36 long
+sounds (rolls, gongs, tam-tams, shakers, glissandos), percussion_grooves =
+37 played phrases. The note-by-note list is samples/PERCUSSION_MAP.txt on
+the stick (tools/perc_convert.py).
 
 Panel map
 ---------
@@ -66,13 +73,16 @@ Controls
     oldest
 - File tap (button or gate): The next instrument in samples (round to the
     first after the last). The old one plays on until the new one has loaded
+    (a big set takes a few seconds); taps meanwhile count, so three taps go
+    three sets on
 - File held 1 s: The previous instrument
 - Freeze (button or gate): The sustain pedal: while it's on, notes ring on
     after their gates; off, they fade; LED: on = pedal down
 - Record (button or gate): Sample your input: press, play (you hear it),
     press again. Up to 20 s; it becomes an instrument tuned to Pitch's note,
     so play the note Pitch shows. It lasts until the next instrument load;
-    File moves on from it; LED: on = sampling
+    File moves on from it. If nothing reached the input (nothing patched),
+    the sample is dropped and the instrument stays; LED: on = sampling
 - Source (button or gate): Round robin: on, each repeat of a note takes the
     next _rr take; off, always the first; LED: on = round robin
 
@@ -104,7 +114,10 @@ Quick start
    envelope or random CV into Density gives every note its own dynamic.
 4. Size for a longer release, Blend for a room, Freeze to hold everything
    you play.
-5. File: the staccato clarinet. Hold File to go back.
+5. File: the staccato clarinet (the difference shows with gates longer than
+   a quarter second). File again: the percussion kit. Turn Size up so each
+   hit rings out however short the gate, and sequence notes from C3 up. Hold
+   File to go back.
 6. Press Record, sing or play a note matching Pitch, press again: now you're
    playing your own sound.
 

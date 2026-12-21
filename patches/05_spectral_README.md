@@ -1,6 +1,7 @@
 # 05_spectral — Spectral Clouds+ for the Nebulae (user guide)
 
-WIP: CURRENT CLICKY
+WIP: CURRENT CLICKY. **sc_spectral** (SuperCollider bank, `20_sc_spectral.scd`) is the same instrument, same
+panel, rebuilt without the clicks: on the module this Pd version runs late on CPU once every 10.7 ms.
 
 A spectral instrument in the spirit of **WorkshopSpectral** (the Workshop Computer adaptation of Julius Kammerl's
 **Spectral Clouds**). It is the same idea, grown up for the Nebulae rather than copied.

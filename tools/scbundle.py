@@ -2,9 +2,9 @@
 """Build the SuperCollider runtime bundle and the probe's stick folder (docs/FIRMWARE.md, Stage 2).
 
   python tools/scbundle.py      # -> firmware/dist/sc_probe/  (copy its contents to the USB stick root)
-  python tools/scbundle.py --specsnap   # the same runtime + our SpecSnap UGen (firmware/dist/specsnap, built by
+  python tools/scbundle.py --specsnap   # the same runtime + our UGens SpecSnap + SpecBands (firmware/dist/specsnap, built by
                                         # tools/specsnap_build.sh) -> firmware/dist/stage_snap/ with the instrument
-                                        # sc/10_sc_snap.scd (utility/: the check patch sc/10_sc_snapcheck.scd)
+                                        # sc/10_sc_snap.scd + sc/20_sc_spectral.scd (utility/: sc/10_sc_snapcheck.scd)
 
 Inputs (gitignored, under external/), checked against pinned sha256s:
   technobear_fw/neb_update*.zip   Technobear's 2.2.2 firmware: supercollider 3.10.4-2 + sc3-plugins 3.10.0-3 (armv7h)
@@ -132,17 +132,22 @@ SNAP_STAGE = os.path.join(REPO, "firmware", "dist", "stage_snap")
 
 
 def add_specsnap(b):
-    """Our SpecSnap UGen (tools/specsnap_build.sh): the plugin into plugins/, its class into share/Extensions/."""
-    so = os.path.join(SPECSNAP, "SpecSnap.so")
-    with open(os.path.join(SPECSNAP, "SpecSnap.so.sha256")) as f:
-        want = f.read().split()[0]
-    if sha256(so) != want:
-        sys.exit("firmware/dist/specsnap/SpecSnap.so doesn't match its .sha256: rebuild with tools/specsnap_build.sh")
-    with open(so, "rb") as f:
-        b.add("plugins/SpecSnap.so", 0o755, f.read())
-    with open(os.path.join(REPO, "sc", "ugens", "specsnap", "classes", "SpecSnap.sc"), "rb") as f:
-        b.add("share/Extensions/SpecSnap/SpecSnap.sc", 0o644, f.read().replace(b"\r\n", b"\n"))
-    return want
+    """Our UGens (tools/specsnap_build.sh): SpecSnap (sc_snap) and SpecBands (sc_spectral), each plugin into
+    plugins/ and its class into share/Extensions/. Returns their sha256s."""
+    shas = []
+    for unit in ("SpecSnap", "SpecBands"):
+        so = os.path.join(SPECSNAP, unit + ".so")
+        with open(os.path.join(SPECSNAP, unit + ".so.sha256")) as f:
+            want = f.read().split()[0]
+        if sha256(so) != want:
+            sys.exit("firmware/dist/specsnap/%s.so doesn't match its .sha256: rebuild with tools/specsnap_build.sh"
+                     % unit)
+        with open(so, "rb") as f:
+            b.add("plugins/%s.so" % unit, 0o755, f.read())
+        with open(os.path.join(REPO, "sc", "ugens", "specsnap", "classes", unit + ".sc"), "rb") as f:
+            b.add("share/Extensions/%s/%s.sc" % (unit, unit), 0o644, f.read().replace(b"\r\n", b"\n"))
+        shas.append(want)
+    return shas
 
 
 def main():
@@ -189,17 +194,18 @@ def main():
         os.makedirs(SNAP_STAGE)
         with open(os.path.join(SNAP_STAGE, "sc_runtime.tgz"), "wb") as f:
             f.write(data)
-        # the instrument at the root; the hardware check patch as a utility (stick root only when wanted)
-        for name, dest in (("10_sc_snap.scd", "10_sc_snap.scd"), ("10_sc_snapcheck.scd", "utility/10_sc_snapcheck.scd")):
+        # the instruments at the root; the hardware check patch as a utility (stick root only when wanted)
+        for name, dest in (("10_sc_snap.scd", "10_sc_snap.scd"), ("20_sc_spectral.scd", "20_sc_spectral.scd"),
+                           ("10_sc_snapcheck.scd", "utility/10_sc_snapcheck.scd")):
             with open(os.path.join(REPO, "sc", name), "rb") as f:
                 text = f.read().replace(b"\r\n", b"\n")
             os.makedirs(os.path.dirname(os.path.join(SNAP_STAGE, dest)), exist_ok=True)
             with open(os.path.join(SNAP_STAGE, dest), "wb") as f:
                 f.write(text)
-        print("bundle + SpecSnap.so %s: %d files, %.1f MB, sha256 %s" % (
-            so_sha[:12], len(b.files), len(data) / 1e6, hashlib.sha256(data).hexdigest()))
-        print("wrote %s: sc_runtime.tgz + 10_sc_snap.scd -> copy both to the stick root (utility/: the check patch)"
-              % os.path.relpath(SNAP_STAGE, REPO))
+        print("bundle + SpecSnap.so %s + SpecBands.so %s: %d files, %.1f MB, sha256 %s" % (
+            so_sha[0][:12], so_sha[1][:12], len(b.files), len(data) / 1e6, hashlib.sha256(data).hexdigest()))
+        print("wrote %s: sc_runtime.tgz + 10_sc_snap.scd + 20_sc_spectral.scd -> copy them to the stick root "
+              "(utility/: the check patch)" % os.path.relpath(SNAP_STAGE, REPO))
         return
     data = b.tgz()
 
