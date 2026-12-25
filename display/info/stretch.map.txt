@@ -17,7 +17,7 @@ density = LAYERS 1-4, offset in time | Layers: fully anticlockwise = one reader.
 overlap = BLUR | Blur. The spectrum is smoothed over time, from none up to 2 s: changes melt into each other and sounds hang on
 window = SMEAR | Smear. Anticlockwise = clear and precise. Turning up reads each analysis frame from a slightly different place, so the sound turns washy and diffuse (paulstretch-like). Past 70 % the phase locking is also released, for the full wash
 blend = dry <-> stretched | Dry input ↔ stretched sound (equal power). Fully clockwise = only the stretch
-record = GRAB | Grab the last N seconds of the input (N = alt Size, default 30 s). It is always listening, so press it after something good happened. The grab plays when Source is on
+record = GRAB | Grab the last N seconds of the input (N = alt Size, default 5 s). It is always listening, so press it after something good happened. The grab plays when Source is on
 file = NEXT | Next file from the stick
 source = FILE/LIVE | Off = stick files. On = the grabbed input. With nothing grabbed yet, the first 5 s you play are grabbed by themselves
 source.led = on = live
@@ -31,8 +31,8 @@ pitch.default = none
 speed = Not used | Not used (it's the Nebulae's input gain)
 start = Layer spread | Layer spread: how far apart the layers sit in the stereo field
 start.default = half
-size = Grab length N | Grab length N: 5 – 120 s
-size.default = 30 s
+size = Grab length N | Grab length N: 5 – 87 s
+size.default = 5 s
 density = How far apart in time the... | How far apart in time the layers read: 0.02 – 4 s
 density.default = ≈ 0.4 s
 overlap = Reverb size | Reverb size

@@ -39,15 +39,18 @@ nebconfigend
 ; Record   grab the last N seconds of the input (it is always listening); heard when Source is on
 ; File     next stick file
 ; Source   off = stick files, on = the grabbed input (LED on)
-; alt (hold Source): Start = layer spread (stereo), Size = grab length N (5-120 s, default 30),
+; alt (hold Source): Start = layer spread (stereo), Size = grab length N (5-87 s, default 5),
 ;   Density = how far apart the layers read in time, Window = tone (dark <-> bright),
 ;   Overlap = reverb size, Blend = reverb amount, Pitch = layer detune (cents), Speed = input gain (Nebulae's own)
 ;
 ; Instruments: 1 = controls, playhead, rolling recorder (always on); 10 = one reader per layer (4 instances);
 ; 90 = blur, tone, reverb, mix, output. They run in that order every k-cycle.
 
-giCapMax = 120                       ; seconds each rolling buffer holds
-giCapN = giCapMax * sr
+; each rolling buffer is 2^22 samples (87.4 s at 48 kHz). It MUST be a power of two: Csound 6.11's tablewa wraps
+; its write position with the table's bit mask, so a 120 s table was written past its end from 120 s on and the
+; module crashed a few seconds later (2026-12-25, a Pi 3 user; the morph crash of 2026-12-16, docs/INSTR.md)
+giCapN = 4194304
+giCapMax = giCapN / sr               ; seconds each rolling buffer holds
 giCap0L ftgen 0, 0, giCapN, 7, 0, giCapN, 0
 giCap0R ftgen 0, 0, giCapN, 7, 0, giCapN, 0
 giCap1L ftgen 0, 0, giCapN, 7, 0, giCapN, 0
@@ -125,7 +128,7 @@ kCapLen init 0
 kNew init 0
 kNew = 0
 kgrab trigger gkrecord, 0.5, 0
-kN = 5 + 115 * gkloopsize_alt * gkloopsize_alt
+kN = 5 + (giCapMax - 5) * gkloopsize_alt * gkloopsize_alt
 if (kgrab == 1 && kFill > 0.5) || (gksource == 1 && kHave == 0 && kFill >= min(kN, 5)) then
     kCapBuf = kRecBuf
     kCapEnd = kWpos

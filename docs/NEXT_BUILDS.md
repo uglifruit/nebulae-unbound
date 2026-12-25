@@ -12,7 +12,9 @@ file brings the status up to date and gives you the build queue.
   for every engine, and Pearls' plugin folder. Its history and to-do list are in `docs/FIRMWARE.md`. No firmware work
   is planned for this queue.
 - **stretch** (Csound, `instr/stretch.instr`) was built on 2026-11-13. It passed its offline tests (13/13 on 6.18,
-  2/2 on 6.09) and is **waiting for the owner's hardware test**.
+  2/2 on 6.09) and is **waiting for the owner's hardware test**. **2026-12-25:** a Pi 3 user reported it reloading
+  after 2-3 minutes: Csound 6.11's `tablewa` overran its 120 s (non-power-of-two) buffers, as in morph. Fixed with
+  2^22-sample buffers (grab N now 5-87 s); old crash reproduced and fix verified on 6.11 under qemu (docs/INSTR.md).
 - **chop** (Pd, `patches/09_chop.pd`) was built on 2026-11-14 after a full design walk-through. It passed its
   offline tests (`python tools/chop_tests.py`, 13 scenarios) and is **waiting for the owner's hardware test**.
   Stick file: `firmware/dist/stage_chop/K_chop.pd` (Pd yellow page, Record).

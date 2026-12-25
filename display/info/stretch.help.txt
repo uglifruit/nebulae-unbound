@@ -61,7 +61,7 @@ Controls
 - Reset (button or gate): Jump back to Start, with a short soft dip. Clock
     it to re-strike in time
 - Record (button or gate): Grab the last N seconds of the input (N = alt
-    Size, default 30 s). It is always listening, so press it after something
+    Size, default 5 s). It is always listening, so press it after something
     good happened. The grab plays when Source is on
 - File: Next file from the stick
 - Source: Off = stick files. On = the grabbed input. With nothing grabbed
@@ -72,7 +72,7 @@ Alt layer (hold Source)
 
 - alt Start: Layer spread: how far apart the layers sit in the stereo field;
     Default: half
-- alt Size: Grab length N: 5 – 120 s; Default: 30 s
+- alt Size: Grab length N: 5 – 87 s; Default: 5 s
 - alt Density: How far apart in time the layers read: 0.02 – 4 s; Default: ≈
     0.4 s
 - alt Window: Tone: dark (−18 dB treble) ↔ bright (+6 dB); noon = flat;
@@ -100,7 +100,7 @@ Quick start
 Notes
 -----
 
-- Long files and long grabs cost memory, not CPU: up to 120 s of input is
+- Long files and long grabs cost memory, not CPU: up to 87 s of input is
   kept twice (one buffer recording while the other plays).
 - CPU with everything on is measured at about 1.2–1.5× the factory granular
   looper (offline, PC).

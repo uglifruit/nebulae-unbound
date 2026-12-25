@@ -207,6 +207,11 @@ VERSION block without the mandatory/reversion lines.
   and the module segfaulted about 39 s after morph loaded (2026-12-16, read from the five reports in neb_crash.txt;
   reproduced with the module's own 6.11 under qemu: "double free" at exit after 32 s). Use 2^n table sizes with
   `tablewa`. (The 2026-12-12 reading here, "wraps its own position every sample", missed the mask.)
+  **stretch had the same bug** (2026-12-25, a Pi 3 user: "after 2-3 minutes it stops and reloads", morph too, from
+  the uf2_8 release's pre-fix copy): its 120 s tables (5,760,000) overran from 120 s on. Under qemu 6.11 the old
+  file aborted at exit after 125 s ("free(): invalid pointer"); the fix (2^22 = 87.4 s, grab N 5-87 s) ran 110 s
+  clean, and a grab spanning the wrap played back right (`firmware/dist/cs611_stretch.sh`, `stretch611/`).
+  Csound 6.11 is on Pi 3 units too, so this hits them the same way.
 - **The module's Csound 6.11 runs on the PC** under qemu-arm-static: `~/cs611root` (WSL) holds `/usr/bin/csound`,
   `libcsound64.so.6.0` and the plugins out of the SD image, plus their libraries (`tools/armroot.py`). Run with
   `OPCODE6DIR64` pointing at an empty folder (with the image's plugins, `csound --version` hangs): about 20× slower

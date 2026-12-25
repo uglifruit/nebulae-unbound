@@ -40,7 +40,7 @@ independent of it.
 |---|---|---|
 | **Freeze** (button or gate) | Pause: holds the current moment, whatever Speed says. Press again to carry on. A gate toggles it | on = paused |
 | **Reset** (button or gate) | Jump back to Start, with a short soft dip. Clock it to re-strike in time | — |
-| **Record** (button or gate) | Grab the last N seconds of the input (N = alt Size, default 30 s). It is always listening, so press it *after* something good happened. The grab plays when Source is on | — |
+| **Record** (button or gate) | Grab the last N seconds of the input (N = alt Size, default 5 s). It is always listening, so press it *after* something good happened. The grab plays when Source is on | — |
 | **File** | Next file from the stick | — |
 | **Source** | Off = stick files. On = the grabbed input. With nothing grabbed yet, the first 5 s you play are grabbed by themselves | on = live |
 
@@ -48,7 +48,7 @@ independent of it.
 | Control | Does | Default |
 |---|---|---|
 | alt **Start** | Layer spread: how far apart the layers sit in the stereo field | half |
-| alt **Size** | Grab length N: 5 – 120 s | 30 s |
+| alt **Size** | Grab length N: 5 – 87 s | 5 s |
 | alt **Density** | How far apart in time the layers read: 0.02 – 4 s | ≈ 0.4 s |
 | alt **Window** | Tone: dark (−18 dB treble) ↔ bright (+6 dB); noon = flat | flat |
 | alt **Overlap** | Reverb size | medium |
@@ -66,7 +66,7 @@ independent of it.
    in time.
 
 ## Notes
-- Long files and long grabs cost memory, not CPU: up to 120 s of input is kept twice (one buffer recording while
+- Long files and long grabs cost memory, not CPU: up to 87 s of input is kept twice (one buffer recording while
   the other plays).
 - CPU with everything on is measured at about 1.2–1.5× the factory granular looper (offline, PC).
 - Files at any sample rate play at the right pitch and speed.
