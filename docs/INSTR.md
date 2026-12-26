@@ -171,6 +171,15 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
   - **Saturation that lets self-oscillation grow smoothly:** a cubic x − 4x³/27 (clamped at ±1.5, flat ±1 there)
     loses gain from the first sample, so past unity the ring settles at about 3·√(1 − 1/G); `clip` method 0 (linear
     below its knee) jumps straight to the knee as soon as G passes 1.
+  - **Every opcode line is its own instance with its own state** (observatory, 2026-12-26): a `biquad` in an
+    `if` branch to "flush" the filters after Clear was a second filter, and the real ones rang on. Flush a filter
+    on its own line instead (here: three samples with its coefficients multiplied by 0).
+  - **Tuning a resonant peak in a loop with a fixed delay** (observatory): move the peak's pole angle until its
+    phase at the note equals ω·D (4 Newton steps on the exact biquad phase, `taninv2`, step ≤ 0.3ω), then set its
+    gain to 1 there; C3-C7 land within 2.4 cents with a 2-sample loop. Skirts of other paths in the loop shift the
+    threshold: normalise the whole loop's response at the note, not just the peak.
+  - **A DC blocker after the final clip** leaves a tail of its learned offset when the signal stops (40 ms after a
+    Clear) and can push the clipped peak past 1. Block DC inside the loop and on the dry input before the mix.
   - `run_csound609.js`: `CS609_MEM=512` for big tables, `CS609_FILES=a.wav,…` to load audio files; there is no live
     input, and `printks` prints only once in that build.
 

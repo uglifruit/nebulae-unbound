@@ -81,6 +81,7 @@ INSTRUMENTS = [
     ("mimic", "Csound", "user", M + "17ip_mimic.md", ""),
     ("tabla", "Csound", "user", M + "17iq_tabla.md", ""),
     ("mutual", "Csound", "user", M + "17ir_mutual.md", ""),
+    ("observatory", "Csound", "user", M + "17is_observatory.md", ""),
     ("ricochet", "Csound", "user", M + "17in_ricochet.md", ""),
     ("murmur", "Csound", "user", M + "17io_murmur.md", ""),
     ("pearls", "Csound", "user", M + "17j_pearls.md", ""),

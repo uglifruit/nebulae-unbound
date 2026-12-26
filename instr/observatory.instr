@@ -1,0 +1,650 @@
+nebconfigbegin
+ksmps,32
+-B,2048
+-b,512
+sr,48000
+freeze,latching,rising
+reset,triggered,rising
+source,latching,falling
+file,incremental,falling
+record,latching,rising
+speed,0.5
+pitch,0.6
+start,0
+size,0.6
+density,0.62
+window,0.1
+overlap,0.5
+blend,0.85
+start_alt,0.3
+size_alt,0.225
+density_alt,0.35
+window_alt,0
+overlap_alt,0.5
+blend_alt,0
+pitch_alt,0
+nebconfigend
+
+; observatory.instr - Feedback Observatory: two no-input-mixer channels feeding each other. Feedback is the sound
+; source: each loop is a mixer channel (gain, three resonant EQ peaks, a broad path) driven into saturation, with
+; a compressor on its own level inside the loop, and the two loops cross-feed. Your input excites, ducks, recolours
+; and jolts the network; Reset strikes it; Breath lets it play with nothing patched; Insert puts another module in
+; loop B. In the spirit of the Bastl Dark Matter and no-input mixing; our own design.
+; NebulaePD, 2026-12-26, after the owner's brief; walk-through: no-input mixer core, Csound, insert on the right
+; channel, Pitch = Colour, mixer channel + compressor, Excite / Breath / Clear + Lock + Insert, Pulse = rings,
+; alt layer as proposed. Decisions and alternatives: docs/OBSERVATORY.md. MIT.
+;
+; Pitch    COLOUR: the loops' EQ peak, 1 V/oct (click = C5); in tune with Tension fully anticlockwise
+; Start    TENSION: the loop's delay, 2 samples .. 25 ms (bends the pitch, then splits it into comb modes)
+; Size     RESONANCE: the peaks' sharpness (broad hash -> whistles, plinks)
+; Density  ENERGY: feedback gain; rings longer and longer, sustains by itself from ~2 o'clock (Drive low)
+; Window   DRIVE: the channel's gain into the saturation, 0 .. +24 dB (more eager, harder)
+; Overlap  DYNAMICS: off at noon; clockwise your input feeds energy, anticlockwise it suppresses
+; Blend    MIX: input <-> loops (equal power)
+; Speed    COUPLING: off between the clicks; clockwise in phase, anticlockwise inverted (B -> A)
+; Reset    EXCITE: a strike into both loops (alt Start: a click -> longer, darker noise bursts)
+; Freeze   BREATH (LED): internal noise feeds both loops (alt Density = its level)
+; Record   LOCK (LED): the input follower and the compressors hold their gains (a pocket stays put)
+; Source   INSERT (LED): Out R = a send from loop B, In R = its return (replacing B's own feedback);
+;          Out L = the mix, mono. Hold Source = the alt layer
+; File     tap = CLEAR (silent at once, starts afresh); held = DAMP (the rings die while you hold it)
+; alt (hold Source): Start = STRIKE, Size = SPREAD (loop B's interval: unison, fifth, octave, octave + fifth,
+;     two octaves, plateaus between), Density = BREATH level, Window = PUMP (the in-loop compressors), Overlap =
+;     RESPONSE (gain -> + colour -> + tension jolts), Blend = DRIVE SHAPE (soft -> hard -> asymmetric),
+;     Pitch = DETUNE (loop B, 0 .. 100 cents); Speed = the Nebulae's input gain
+; Pulse out: high while the loops sound (above -30 dB, off below -36 dB)
+;
+; Instruments: 1 launcher, 10 controls, 12 a strike (one per Reset), 20 the engine (one per-sample opcode) + out.
+; Csound 6.09/6.11 rules kept: no arrays; no i-rate if around audio code; i-rate clamps by conditionals.
+
+giBuf = 0.2                                      ; each loop's delay buffer (s)
+giDmin = 2 / sr                                  ; the shortest loop delay (a cubic read needs a sample either side)
+giDmax = 0.025                                   ; Tension's longest
+giDtop = 0.15                                    ; the longest read, jolts included
+giDt = 1 / sr
+giSm = 1 - exp(-1 / (0.002 * sr))                ; per-sample smoothing of the delay times (2 ms)
+giCs = 1 - exp(-1 / (0.001 * sr))                ; and of the peak's tuning (1 ms)
+giKill = 1 / (0.005 * sr)                        ; Clear: the loop fades out over 5 ms,
+giOpen = 1 / (0.001 * sr)                        ; then opens again over 1 ms (nothing old gets back in)
+giSl = 1 - exp(-ksmps / (sr * 0.03))             ; controls: 30 ms
+giAr = 1 - exp(-ksmps / (sr * 0.005))            ; output level: 5 ms up,
+giFr = exp(-ksmps / (sr * 0.15))                 ; 0.15 s down
+giLim = 0.6                                      ; above this the output level eases at 3:1
+giEs = 1 - exp(-ksmps / (sr * 0.1))              ; the loops' levels, as Coupling hears them: 0.1 s
+giJd = exp(-ksmps / (sr * 0.12))                 ; a tension jolt dies away in 0.12 s
+giEa = 1 - exp(-1 / (0.001 * sr))                ; the compressors' detectors: 1 ms up,
+giEr = exp(-1 / (0.02 * sr))                     ; 20 ms down
+giCa = 1 - exp(-1 / (0.002 * sr))                ; their clamp: 2 ms
+giBlp = 1 - exp(-6.2831853 * 5000 / sr)         ; the broad path: a low-pass at 5 kHz,
+giBhp = exp(-6.2831853 * 60 / sr)                ; a high-pass at 60 Hz
+giLo = 0.437                                     ; the low and high EQ peaks, as ratios of Colour
+giHi = 2.71                                      ; (inharmonic: the loops can jump to them)
+; SPREAD: knob (x 1024) -> loop B's interval in semitones, with plateaus on the intervals
+giSp ftgen 0, 0, 1025, -27, 0, 0, 60, 0, 200, 7, 260, 7, 420, 12, 480, 12, 640, 19, 700, 19, 860, 24, 920, 24, 1024, 31
+
+maxalloc 12, 6                                   ; strikes ringing at once (a fast trigger stream can't pile up)
+
+; per-loop coefficients (written by instr 10, read by the engine): mid peak c1 c2 g, low peak, high peak
+gkA1 init 0
+gkA2 init 0
+gkAg init 0
+gkAl1 init 0
+gkAl2 init 0
+gkAlg init 0
+gkAh1 init 0
+gkAh2 init 0
+gkAhg init 0
+gkB1 init 0
+gkB2 init 0
+gkBg init 0
+gkBl1 init 0
+gkBl2 init 0
+gkBlg init 0
+gkBh1 init 0
+gkBh2 init 0
+gkBhg init 0
+gkWm init 1
+gkSide init 0.55
+gkBrd init 0
+gkNa init 1
+gkNb init 1
+gkDa init 0.0001
+gkDb init 0.0001
+gkK init 1
+gkFaa init 0
+gkFab init 0
+gkFba init 0
+gkFbb init 0
+gkXa init 0
+gkXb init 0
+gkShp init 0
+gkPd init 1
+gkPthr init 0.5
+gkPr init 0.001
+gkLock init 0
+gkIns init 0
+gkClr init 0
+gkBr init 0
+gkMx init 0.85
+gkM init 0
+gkEa init 0
+gkEb init 0
+gkOn init 0
+gkOnA init 0
+gaExA init 0
+gaExB init 0
+
+; one EQ peak: zeros at DC and Nyquist, its poles at kf with quality kQ, its gain 1 at kf. kD0 (samples): the
+; loop delay to make up for, so the loop rings at kf (the peak moves up until its phase cancels the delay's)
+opcode Peak, kkk, kkk
+kf, kQ, kD0 xin
+kw limit 6.2831853 * kf / sr, 0.0026, 2.75
+kR = exp(-0.5 * kw / kQ)
+kc2 = kR * kR
+kgo = 1.5707963 - kw
+ktg limit kw * kD0, 0, 1.2
+kth = kw
+kstp = 0.3 * kw
+kn = 0
+while kn < 4 do
+    kc1 = 2 * kR * cos(kth)
+    kre = 1 - kc1 * cos(kw) + kc2 * cos(2 * kw)
+    kim = kc1 * sin(kw) - kc2 * sin(2 * kw)
+    kph taninv2 kim, kre
+    kerr = kgo - kph - ktg
+    kd limit kerr * (1 - kR), -kstp, kstp
+    kth limit kth - kd, 0.001, 3.1
+    kn = kn + 1
+od
+kc1 = 2 * kR * cos(kth)
+kre = 1 - kc1 * cos(kw) + kc2 * cos(2 * kw)
+kim = kc1 * sin(kw) - kc2 * sin(2 * kw)
+kg = sqrt(kre * kre + kim * kim) / (2 * sin(kw))
+xout kc1, kc2, kg
+endop
+
+; the same without the delay correction (the low and high peaks)
+opcode Side, kkk, kk
+kf, kQ xin
+kw limit 6.2831853 * kf / sr, 0.0026, 2.75
+kR = exp(-0.5 * kw / kQ)
+kc1 = 2 * kR * cos(kw)
+kc2 = kR * kR
+kre = 1 - kc1 * cos(kw) + kc2 * cos(2 * kw)
+kim = kc1 * sin(kw) - kc2 * sin(2 * kw)
+kg = sqrt(kre * kre + kim * kim) / (2 * sin(kw))
+xout kc1, kc2, kg
+endop
+
+; one peak's response at kw (radians/sample): real and imaginary parts
+opcode Resp, kk, kkkk
+kc1, kc2, kg, kw xin
+knr = kg * (1 - cos(2 * kw))
+kni = kg * sin(2 * kw)
+kdr = 1 - kc1 * cos(kw) + kc2 * cos(2 * kw)
+kdi = kc1 * sin(kw) - kc2 * sin(2 * kw)
+kdd = kdr * kdr + kdi * kdi
+xout (knr * kdr + kni * kdi) / kdd, (kni * kdr - knr * kdi) / kdd
+endop
+
+; 1 / the loop's whole EQ gain at its Colour kf (mid, low and high peaks and the broad path, weighted), 0.25 .. 4
+opcode EqGain, k, kkkkkkkkkkkkk
+kf, km1, km2, kmg, kl1, kl2, klg, kh1, kh2, khg, kwm, kws, kwb xin
+kw limit 6.2831853 * kf / sr, 0.0026, 2.75
+kmr, kmi Resp km1, km2, kmg, kw
+klr, kli Resp kl1, kl2, klg, kw
+khr, khi Resp kh1, kh2, khg, kw
+; broad: one-pole low-pass a / (1 - (1-a) z^-1), then high-pass (1 - z^-1) / (1 - r z^-1)
+kb = 1 - giBlp
+klpd = (1 - kb * cos(kw)) * (1 - kb * cos(kw)) + kb * kb * sin(kw) * sin(kw)
+klpr = giBlp * (1 - kb * cos(kw)) / klpd
+klpi = -giBlp * kb * sin(kw) / klpd
+khnr = 1 - cos(kw)
+khni = sin(kw)
+khdr = 1 - giBhp * cos(kw)
+khdi = giBhp * sin(kw)
+khdd = khdr * khdr + khdi * khdi
+khpr = (khnr * khdr + khni * khdi) / khdd
+khpi = (khni * khdr - khnr * khdi) / khdd
+kbr = klpr * khpr - klpi * khpi
+kbi = klpr * khpi + klpi * khpr
+ktr = kwm * kmr + kws * (klr + khr) + kwb * kbr
+kti = kwm * kmi + kws * (kli + khi) + kwb * kbi
+kmag = sqrt(ktr * ktr + kti * kti)
+kn limit 1 / (kmag + 0.000001), 0.25, 4
+xout kn
+endop
+
+; the saturation: soft (cubic) -> hard (clip) -> asymmetric (an offset tanh, slope 1 at 0), crossfaded by ksh
+opcode Shape, a, ak
+ax, ksh xin
+if ksh < 0.5 then
+    as limit ax, -1.5, 1.5
+    as = as - 0.14814815 * as * as * as
+    ah limit ax, -1, 1
+    ay = as + (ah - as) * (ksh * 2)
+else
+    ah limit ax, -1, 1
+    aa = (tanh(ax + 0.5) - 0.46211716) * 1.2715053
+    ay = ah + (aa - ah) * (ksh * 2 - 1)
+endif
+xout ay
+endop
+
+; the network, sample by sample: both loops read, filtered, driven, compressed, DC-blocked, cross-fed and
+; written back (no block lag anywhere in the loop)
+opcode Obs, aa, aaa
+ainA, ainB, aret xin
+setksmps 1
+kDa init 0.0001
+kDb init 0.0001
+kc1a init 0
+kc1b init 0
+kyA init 0
+kyB init 0
+keA init 0
+keB init 0
+kfA init 0
+kfB init 0
+kcA init 1
+kcB init 1
+kbA1 init 0
+kbA2 init 0
+kxA init 0
+kbB1 init 0
+kbB2 init 0
+kxB init 0
+kzA init 0
+kzB init 0
+kdA init 0
+kdB init 0
+ks init 10
+kc0 init 0
+kkl init 1
+kdn init 0
+kfl init 0
+; ---- Clear: fade the loop out over 5 ms, flush every filter, and from then on read nothing written before
+if gkClr != kc0 then
+    kc0 = gkClr
+    kdn = 1
+endif
+if kdn == 1 then
+    kkl = kkl - giKill
+    if kkl <= 0 then
+        kkl = 0
+        kdn = 0
+        kfl = 3
+        ks = 0
+        kyA = 0
+        kyB = 0
+        keA = 0
+        keB = 0
+        kfA = 0
+        kfB = 0
+        kcA = 1
+        kcB = 1
+        kbA1 = 0
+        kbA2 = 0
+        kxA = 0
+        kbB1 = 0
+        kbB2 = 0
+        kxB = 0
+        kzA = 0
+        kzB = 0
+        kdA = 0
+        kdB = 0
+    endif
+elseif kfl == 0 then
+    kkl = (kkl < 1 ? kkl + giOpen : 1)
+endif
+ks = (ks < 10 ? ks + giDt : ks)
+; ---- the delay times (Tension, jolts), smoothed
+kDa = kDa + (gkDa - kDa) * giSm
+kDb = kDb + (gkDb - kDb) * giSm
+kga limit (ks - kDa) * 2000, 0, 1
+kgb limit (ks - kDb) * 2000, 0, 1
+kga = kga * kkl
+kgb = kgb * kkl
+; ---- read both loops before writing either
+adA delayr giBuf
+arA deltap3 kDa
+adB delayr giBuf
+arB deltap3 kDb
+arA = arA * kga
+arB = arB * kgb
+; ---- the EQ: three resonant peaks (the mid one at Colour, tuned against the delay) + the broad path
+kc1a = kc1a + (gkA1 - kc1a) * giCs
+kc1b = kc1b + (gkB1 - kc1b) * giCs
+; (a flush after Clear: three samples through zeroed coefficients empty each filter's memory. It has to be the
+; same opcode line: in Csound every line is its own instance with its own state)
+kfo = 1
+if kfl > 0 then
+    kfl = kfl - 1
+    kfo = 0
+endif
+amA biquad arA, gkAg * kfo, 0, -gkAg * kfo, 1, -kc1a * kfo, gkA2 * kfo
+alA biquad arA, gkAlg * kfo, 0, -gkAlg * kfo, 1, -gkAl1 * kfo, gkAl2 * kfo
+ahA biquad arA, gkAhg * kfo, 0, -gkAhg * kfo, 1, -gkAh1 * kfo, gkAh2 * kfo
+amB biquad arB, gkBg * kfo, 0, -gkBg * kfo, 1, -kc1b * kfo, gkB2 * kfo
+alB biquad arB, gkBlg * kfo, 0, -gkBlg * kfo, 1, -gkBl1 * kfo, gkBl2 * kfo
+ahB biquad arB, gkBhg * kfo, 0, -gkBhg * kfo, 1, -gkBh1 * kfo, gkBh2 * kfo
+; the broad path: a one-pole high-pass (~60 Hz) and low-pass (~5 kHz), k-rate so Clear can zero it
+krA downsamp arA
+krB downsamp arB
+kbA1 = kbA1 + giBlp * (krA - kbA1)
+kbB1 = kbB1 + giBlp * (krB - kbB1)
+kbA2 = kbA1 - kxA + giBhp * kbA2
+kxA = kbA1
+kbB2 = kbB1 - kxB + giBhp * kbB2
+kxB = kbB1
+afA = (gkWm * amA + gkSide * (alA + ahA) + gkBrd * a(kbA2)) * (gkK * gkNa * (1 + gkXa * kzB))
+afB = (gkWm * amB + gkSide * (alB + ahB) + gkBrd * a(kbB2)) * (gkK * gkNb * (1 + gkXb * kzA))
+; ---- the saturation (Drive's gain is gkK above). Coupling also lets the other loop's last sample move that gain at
+; audio rate (cross-modulation, not a copy of its sound): sum and difference tones, the radio between the two
+asA Shape afA, gkShp
+asB Shape afB, gkShp
+ksA downsamp asA
+ksB downsamp asB
+; ---- the compressor on each loop's own level (Pump), with hysteresis: past the threshold it clamps the gain down
+; (2 ms) and holds it there until the loop has fallen 26 dB below the threshold, then lets go (Pump's release).
+; If the clamped loop still sustains it just sits lower (breathing); if not, it dies, regrows, and clamps again
+; (bursts, at a rate set by how fast this loop grows: Energy, Drive, Resonance, Colour)
+if gkLock == 0 then
+    kaA = abs(ksA)
+    kaB = abs(ksB)
+    keA = (kaA > keA ? keA + (kaA - keA) * giEa : keA * giEr)
+    keB = (kaB > keB ? keB + (kaB - keB) * giEa : keB * giEr)
+    kfA = (kfA == 0 && keA > gkPthr ? 1 : (kfA == 1 && keA < gkPthr * 0.05 ? 0 : kfA))
+    kfB = (kfB == 0 && keB > gkPthr ? 1 : (kfB == 1 && keB < gkPthr * 0.05 ? 0 : kfB))
+    kcA = (kfA == 1 ? kcA + (gkPd - kcA) * giCa : kcA + (1 - kcA) * gkPr)
+    kcB = (kfB == 1 ? kcB + (gkPd - kcB) * giCa : kcB + (1 - kcB) * gkPr)
+endif
+kyA = ksA * kcA
+kyB = ksB * kcB
+; ---- DC block (the asymmetric shape makes DC; nothing else in the loop passes it)
+kzA = kyA - kdA + 0.9995 * kzA
+kdA = kyA
+kzB = kyB - kdB + 0.9995 * kzB
+kdB = kyB
+; ---- the coupling matrix (Energy x Coupling), plus what comes in; Insert: the return replaces B's own feedback
+kia downsamp ainA
+kib downsamp ainB
+kre downsamp aret
+kbo = kzB + (kre - kzB) * gkIns
+kwa = kia + gkFaa * kzA + gkFab * kzB
+kwb = kib + gkFba * kzA + gkFbb * kbo
+delayw a(kwa)
+delayw a(kwb)
+xout a(kzA), a(kzB)
+endop
+
+instr 1
+event_i "i", 10, 0, -1
+event_i "i", 20, 0, -1
+endin
+
+instr 10
+kt timeinsts
+; ---- File: held = DAMP; a tap (under 0.3 s) = CLEAR at its release
+kfp trigger gkfilestate, 0.5, 0
+kfr trigger gkfilestate, 0.5, 1
+kpt init -10
+if kfp == 1 then
+    kpt = kt
+endif
+if kfr == 1 && kt - kpt < 0.3 && kt > 0.5 then
+    gkClr = gkClr + 1
+endif
+kdm init 0
+kdm = kdm + ((gkfilestate > 0.5 && kt > 0.5 && kt - kpt >= 0.3 ? 1 : 0) - kdm) * giSl
+; ---- Dynamics (Overlap): bipolar, 5 % dead zone at noon; Response (alt Overlap): gain -> + colour -> + jolts
+kov = min(max(gkoverlap, 0), 1) * 2 - 1
+kdy = (abs(kov) < 0.05 ? 0 : (abs(kov) - 0.05) / 0.95)
+kdy = (kov < 0 ? -kdy : kdy)
+krsp = min(max(gkoverlap_alt, 0), 1)
+kwc limit (krsp - 0.15) / 0.35, 0, 1
+kwj limit (krsp - 0.55) / 0.4, 0, 1
+km = gkM
+; a jolt: each onset in the input knocks the delay (clockwise longer, anticlockwise shorter), flicks the colour
+; (up / down, to half an octave) and kicks the gain; it dies away in 0.12 s
+kJ init 0
+kon0 init 0
+if gkOn != kon0 then
+    kon0 = gkOn
+    if gkLock == 0 then
+        kJ = gkOnA * kwj * kdy
+    endif
+endif
+kJ = kJ * giJd
+; ---- Coupling (Speed): its amount here (kcp0, -1 .. 1, 0 between the clicks); what it does is below
+ksp0 = min(max(gkspeed, 0), 1) - 0.5
+kcp = (abs(ksp0) <= 0.125 ? 0 : (abs(ksp0) - 0.125) / 0.375)
+kcp = (ksp0 < 0 ? -kcp : kcp)
+kcp0 init 0
+kcp0 = kcp0 + (kcp - kcp0) * giSl
+kcc = abs(kcp0)
+; the loops' own levels (rms from instr 20, held by Lock), slowed to 0.1 s: with Coupling each one's level moves
+; the other's gain and colour. Clockwise A leads and B follows; anticlockwise the other way round
+kEa init 0
+kEb init 0
+kEa = kEa + (gkEa - kEa) * giEs
+kEb = kEb + (gkEb - kEb) * giEs
+kEan = min(1, kEa * 1.5)
+kEbn = min(1, kEb * 1.5)
+; ---- Colour (Pitch, 1 V/oct, C5 at the click), Spread + Detune for loop B, the input's colour push; with
+; Coupling each loop's level pushes the other's colour away from it (A down, B up, to a quarter octave)
+kcm = pow(2, kdy * km * kwc + 0.5 * kJ)
+kfa = 523.2511 * pow(2, (gkpitch - 0.6) * 5) * kcm
+ksp tablei min(max(gkloopsize_alt, 0), 1) * 1024, giSp
+krb = pow(2, (ksp + min(max(gkpitch_alt, 0), 1)) / 12)
+kfb = kfa * krb
+kfa = kfa * pow(2, -0.25 * kcc * kEbn)
+kfb = kfb * pow(2, 0.25 * kcc * kEan)
+kfa limit kfa, 20, 12000
+kfb limit kfb, 20, 12000
+; ---- Resonance (Size): Q 0.7 .. 60 at the mid peak; the side peaks follow, gentler (and quieter when it's low);
+; the broad path crossfades with the mid peak (all broad at the bottom -> none at the top). Each loop's whole EQ is
+; then normalised to a gain of 1 at its Colour, so Energy's threshold is the same at every setting
+kres = min(max(gkloopsize, 0), 1)
+kQ = 0.7 * pow(60 / 0.7, kres)
+kQs = 1 + 0.25 * kQ
+kwb = 0.7 * (1 - kres) * (1 - kres)
+kws = 0.55 * (0.4 + 0.6 * kres)
+gkBrd = kwb
+gkWm = 1 - kwb
+gkSide = kws
+kA1, kA2, kAg Peak kfa, kQ, 2
+kB1, kB2, kBg Peak kfb, kQ, 2
+kAl1, kAl2, kAlg Side kfa * giLo, kQs
+kAh1, kAh2, kAhg Side kfa * giHi, kQs
+kBl1, kBl2, kBlg Side kfb * giLo, kQs
+kBh1, kBh2, kBhg Side kfb * giHi, kQs
+gkA1 = kA1
+gkA2 = kA2
+gkAg = kAg
+gkAl1 = kAl1
+gkAl2 = kAl2
+gkAlg = kAlg
+gkAh1 = kAh1
+gkAh2 = kAh2
+gkAhg = kAhg
+gkB1 = kB1
+gkB2 = kB2
+gkBg = kBg
+gkBl1 = kBl1
+gkBl2 = kBl2
+gkBlg = kBlg
+gkBh1 = kBh1
+gkBh2 = kBh2
+gkBhg = kBhg
+; the high side peak fades out as it nears Nyquist (it would fold)
+kfa1 limit (14000 - kfa * giHi) / 4000, 0, 1
+kfb1 limit (14000 - kfb * giHi) / 4000, 0, 1
+gkAhg = gkAhg * kfa1
+gkBhg = gkBhg * kfb1
+kNa EqGain kfa, kA1, kA2, kAg, kAl1, kAl2, kAlg, kAh1, kAh2, kAhg * kfa1, 1 - kwb, kws, kwb
+kNb EqGain kfb, kB1, kB2, kBg, kBl1, kBl2, kBlg, kBh1, kBh2, kBhg * kfb1, 1 - kwb, kws, kwb
+gkNa = kNa
+gkNb = kNb
+; ---- Tension (Start): 2 samples .. 25 ms; loop B's spreads with its interval (and sits a little apart)
+kte = min(max(gkloopstart, 0), 1)
+kD = (giDmin * pow(giDmax / giDmin, kte) + 0.004 * max(kJ, 0)) * pow(2, 2 * kJ)
+gkDa limit kD, giDmin, giDtop
+gkDb limit kD * 1.0718 / krb, giDmin, giDtop
+; ---- Drive (Window): 0 .. +24 dB into the saturation; shape on alt Blend
+kdr0 init 0.1
+kdr0 = kdr0 + (min(max(gkwindow, 0), 1) - kdr0) * giSl
+gkK = pow(10, kdr0 * 24 / 20)
+gkShp = min(max(gkblend_alt, 0), 1)
+; ---- Energy (Density): 0 .. 0.55 short rings (to 0.9), .. 0.72 longer and longer (to 0.999), .. 0.88 it
+; sustains and grows (to 1.7), .. 1 wild (to 3). Eased in over 0.5 s at load.
+kd = min(max(gkdensity, 0), 1)
+kGh = (kd < 0.88 ? 0.999 + 0.701 * (kd - 0.72) / 0.16 : 1.7 + 1.3 * (kd - 0.88) / 0.12)
+kG = (kd < 0.55 ? 0.9 * kd / 0.55 : (kd < 0.72 ? 1 - 0.1 * pow(0.01, (kd - 0.55) / 0.17) : kGh))
+kG = kG * min(1, kt / 0.5)
+; Dynamics on the gain: clockwise playing pushes it up (to x2), anticlockwise it ducks it (to 0); a jolt kicks it
+kG = kG * (kdy >= 0 ? 1 + kdy * km : 1 + kdy * km) * (1 + 0.6 * abs(kJ))
+; Damp (File held): the gain eased down to 0.3 (the rings die within a fraction of a second)
+kG = kG * (1 - kdm) + kdm * min(kG, 0.3)
+; ---- Coupling (Speed): off between the clicks; then each loop sends to the other on top of its own feedback (as
+; a mixer's aux sends add), up to 0.9 x Energy, clockwise in phase, anticlockwise B -> A inverted (which partly
+; cancels: near the threshold it calms the loops),
+; and the leader / follower gains (below): the follower lives off the leader, the leader is pushed down by it
+kGa = kG * (kcp0 >= 0 ? 1 - 0.8 * kcc * kEbn : 1 - 0.9 * kcc + 1.5 * kcc * kEbn)
+kGb = kG * (kcp0 >= 0 ? 1 - 0.9 * kcc + 1.5 * kcc * kEan : 1 - 0.8 * kcc * kEan)
+gkFaa = kGa
+gkFab = kG * 0.9 * kcp0
+gkFba = kG * 0.9 * kcc
+gkFbb = kGb
+gkXa = kcp0
+gkXb = kcc
+; ---- Pump (alt Window): the in-loop compressors. Off at the bottom; then the clamp deepens (to -30 dB), the
+; threshold falls and the release lengthens (30 ms .. 1.2 s): gentle breathing -> hard pumping, stutters
+kpu = min(max(gkwindow_alt, 0), 1)
+gkPd = (kpu < 0.02 ? 1 : 1 - 0.97 * pow(kpu, 0.7))
+gkPthr = 0.5 - 0.35 * kpu
+gkPr = 1 - exp(-1 / (sr * 0.03 * pow(40, kpu)))
+; ---- Reset: EXCITE. alt Start = STRIKE: a click at the bottom; above, noise bursts 1 ms .. 300 ms, darker
+krs trigger gkreset, 0.5, 0
+if krs == 1 && kt > 0.3 then
+    kst = min(max(gkloopstart_alt, 0), 1)
+    kdur = (kst < 0.05 ? 0.05 : 7 * 0.001 * pow(300, (kst - 0.05) / 0.95) + 0.02)
+    event "i", 12, 0, kdur, kst
+endif
+; ---- Freeze = BREATH (alt Density its level, -80 .. -20 dB); Record = LOCK; Source = INSERT
+kbr init 0
+kbr = kbr + ((gkfreeze > 0.5 ? 1 : 0) - kbr) * giSl
+gkBr = kbr * ampdb(-80 + 60 * min(max(gkdensity_alt, 0), 1))
+gkLock = (gkrecord > 0.5 ? 1 : 0)
+kin0 init 0
+kin0 = kin0 + ((gksource > 0.5 ? 1 : 0) - kin0) * giSl
+gkIns = kin0
+kmx0 init 0.85
+kmx0 = kmx0 + (min(max(gkblend, 0), 1) - kmx0) * giSl
+gkMx = kmx0
+endin
+
+; a strike: a click (STRIKE at the bottom) or a noise burst, decaying in 1 .. 300 ms and darker as it lengthens
+instr 12
+is = p4
+iimp = (is < 0.05 ? 1 : 0)
+ix = (is < 0.05 ? 0 : (is - 0.05) / 0.95)
+iL = 0.001 * pow(300, ix)
+ifc = 12000 * pow(400 / 12000, ix)
+ig = (1 - iimp) * 0.6 * pow(12000 / ifc, 0.5) * pow(0.001 / iL, 0.2)
+aimp mpulse 0.9 * iimp, 0
+aenv expon 1, iL, 0.36788
+anA rand 1, 0.21
+anB rand 1, 0.77
+anA tone anA, ifc                                ; (two poles: 12 dB/octave, really darker)
+anB tone anB, ifc
+anA tone anA, ifc
+anB tone anB, ifc
+gaExA = gaExA + aimp + anA * aenv * ig
+gaExB = gaExB + aimp + anB * aenv * ig
+endin
+
+instr 20
+ainL, ainR inch 1, 2
+ainL limit ainL, -2, 2
+ainR limit ainR, -2, 2
+kt timeinsts
+; ---- the input's envelope (Dynamics) and its onsets (Response's jolts); Lock holds the envelope
+aab = (abs(ainL) + abs(ainR)) * 0.5
+aev follow2 aab, 0.002, 0.15
+afs follow2 aab, 0.0005, 0.02
+asl follow2 aab, 0.03, 0.3
+kev downsamp aev
+kfs downsamp afs
+ksl downsamp asl
+if gkLock == 0 then
+    gkM = min(1, kev * 4)
+endif
+karm init 1
+if karm == 1 && kfs > 2 * ksl + 0.02 then
+    karm = 0
+    gkOn = gkOn + 1
+    gkOnA = min(1, kfs * 3)
+elseif karm == 0 && kfs < 1.3 * ksl then
+    karm = 1
+endif
+; ---- into the loops: left -> A, right -> B (each with some of the other, so a mono input reaches both);
+; in Insert, the right input is the return and only the left one comes in
+kins = gkIns
+aiA = ainL + 0.35 * ainR * (1 - kins)
+aiB = (ainR * (1 - kins) + 0.35 * ainL)
+anA rand 1, 0.13
+anB rand 1, 0.57
+anA tone anA, 3000
+anB tone anB, 3000
+abr interp gkBr * 4 + 0.00003                    ; Breath (x4: the 3 kHz filter took 12 dB), and a whisper
+ayA, ayB Obs aiA * 0.5 + gaExA + anA * abr, aiB * 0.5 + gaExB + anB * abr, ainR
+; ---- the wet pair: A left, B right (a little of each in the other); Insert: the mix in the middle
+awL = (ayA + 0.2 * ayB) * 0.7
+awR = (ayB + 0.2 * ayA) * 0.7
+awM = (ayA + ayB) * 0.42
+aiw interp kins
+awL = awL + (awM - awL) * aiw
+awR = awR + (awM - awR) * aiw
+; the dry input, DC-blocked here (the loops block their own DC inside, so nothing after the mix needs to)
+adL dcblock ainL, 0.9995
+adR0 dcblock ainR, 0.9995
+adR = adR0 + (adL - adR0) * aiw
+; ---- MIX (Blend), equal power
+kgw = sin(gkMx * 1.5707963)
+kgd = cos(gkMx * 1.5707963)
+aL = awL * kgw + adL * kgd
+aR = awR * kgw + adR * kgd
+; ---- the output's level eases above 0.6 (5 ms up, 0.15 s down, 3:1); the tips soft-clipped
+kpl max_k aL, 1, 1
+kpr max_k aR, 1, 1
+kp = max(kpl, kpr)
+kenv init 0
+kenv = (kp > kenv ? kenv + (kp - kenv) * giAr : kenv * giFr)
+kgn = (kenv > giLim ? (giLim + (kenv - giLim) / 3) / kenv : 1)
+kgn = kgn * min(1, kt / 0.05)
+agn interp kgn
+aL clip aL * agn, 0, 1, 0.85
+aR clip aR * agn, 0, 1, 0.85
+; ---- Insert: Out R = the send from loop B (soft-clipped), crossfaded in
+asd clip ayB * 0.8, 0, 1, 0.85
+aR = aR + (asd - aR) * aiw
+outs aL, aR
+; ---- the loops' levels for Coupling (held by Lock); Pulse: high while they sound (above -30 dB, off below -36)
+kla rms ayA
+klb rms ayB
+if gkLock == 0 then
+    gkEa = kla
+    gkEb = klb
+endif
+kwl = (kla + klb) * 0.5
+kpg init 0
+if kpg == 0 && kwl > 0.0316 then
+    kpg = 1
+elseif kpg == 1 && kwl < 0.0158 then
+    kpg = 0
+endif
+gkeol = kpg
+gaExA = 0
+gaExB = 0
+endin

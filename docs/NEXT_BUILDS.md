@@ -237,6 +237,17 @@ file brings the status up to date and gives you the build queue.
     DC block's phase lead at 10 Hz moved a 100 ms echo to 110.7 ms); a cubic x − 4x³/27 in the loop makes
     self-oscillation grow smoothly from zero past unity, where a clip with a linear region jumps to its knee; a
     damp as a gain factor kills short lines in milliseconds, so set it as a ring time.
+- **2026-12-26: observatory** (Csound, `instr/observatory.instr`, docs/OBSERVATORY.md): the owner pasted a brief
+  (Feedback Observatory, after the Bastl Dark Matter and no-input mixing: two interacting nonlinear feedback loops,
+  an envelope follower, internal excitation, an external insert). Four walk-through rounds, all recommended:
+  no-input mixer core (distinct from horizon and mutual), Csound, right-channel insert, Pitch = Colour, mixer
+  channel + compressor, Excite / Breath / Clear + Lock + Insert, Pulse = rings, alt as proposed. Tests
+  `tools/observatory_sim.py` + `m609` + 6.11 under qemu. Stick `035_observatory`. Awaiting hardware.
+  - Found on the way: without input or Pump every setting settled into one steady tone, so Coupling also couples
+    the loops' levels (leader / follower) and pushes their colours apart: they chase; a smooth over-compressor in
+    a loop finds a steady level, a clamp with hysteresis pumps; injecting one loop's sound after the other's
+    filters can cancel its own loop when inverted, cross-modulation can't; an `if` branch of flush opcodes flushes
+    nothing (every opcode line is its own instance).
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
   table for now.**
