@@ -5,8 +5,9 @@ platform facts, the test recipes and the Pd checklist (§8), but its §2 status 
 file brings the status up to date and gives you the build queue.
 
 ## 1. Where things stand (2026-11-14)
-- **Git:** `main` has two commits that are **not pushed**: `ca285a7` (INSTRUMENT_IDEAS) and `3b9d630` (stretch),
-  plus whatever commit adds this file. Push only when the owner says so; an unrequested push was blocked once.
+- **Git (updated 2026-12-26):** `main` is pushed to GitHub (`uglifruit/nebulae-unbound`) up to and including mutual
+  and observatory; nothing is waiting to be pushed. Push only when the owner says so; an unrequested push was
+  blocked once.
   `.~lock.Nebulae PD instruments.odt#` is untracked because the owner has their ODT open. Never commit it.
 - **Firmware:** uf2_1 is on the module: a paged selector with Csound user / factory / Pd / SC banks, failure fallback
   for every engine, and Pearls' plugin folder. Its history and to-do list are in `docs/FIRMWARE.md`. No firmware work
@@ -232,7 +233,7 @@ file brings the status up to date and gives you the build queue.
   feedback to self-oscillation, excitation, parallel distortion, stereo). Two walk-through rounds: Csound (the owner
   chose it over the recommended Pd for a lag-free loop), Blend = Drive, two latches for the modulation, Breath +
   Clear/Damp, alt layer as proposed. Tests `tools/mutual_sim.py` + `m609` + 6.11 under qemu. Stick `034_mutual`.
-  Awaiting hardware.
+  Pushed 2026-12-26; awaiting hardware.
   - Found on the way: a tuning compensation for loop filters must stop where the line's "pitch" is sub-audio (the
     DC block's phase lead at 10 Hz moved a 100 ms echo to 110.7 ms); a cubic x − 4x³/27 in the loop makes
     self-oscillation grow smoothly from zero past unity, where a clip with a linear region jumps to its knee; a
@@ -242,7 +243,8 @@ file brings the status up to date and gives you the build queue.
   an envelope follower, internal excitation, an external insert). Four walk-through rounds, all recommended:
   no-input mixer core (distinct from horizon and mutual), Csound, right-channel insert, Pitch = Colour, mixer
   channel + compressor, Excite / Breath / Clear + Lock + Insert, Pulse = rings, alt as proposed. Tests
-  `tools/observatory_sim.py` + `m609` + 6.11 under qemu. Stick `035_observatory`. Awaiting hardware.
+  `tools/observatory_sim.py` + `m609` + 6.11 under qemu. Stick `035_observatory`. Pushed 2026-12-26; awaiting
+  hardware.
   - Found on the way: without input or Pump every setting settled into one steady tone, so Coupling also couples
     the loops' levels (leader / follower) and pushes their colours apart: they chase; a smooth over-compressor in
     a loop finds a steady level, a clamp with hysteresis pumps; injecting one loop's sound after the other's
