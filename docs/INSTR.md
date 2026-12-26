@@ -164,6 +164,13 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
   - **Opposite modulation on the two channels cancels in mono**: L = f(c + m), R = f(c − m) flips the sign of
     every odd-order sideband of m, so they vanish from L + R (and from the tests, which sum the channels). Offset
     the second channel's modulator in phase instead (veil's phase scan, 2026-12-15).
+  - **Tuning a feedback line by taking out its filters' phase delay** (mutual, 2026-12-26): compute it at the
+    line's own frequency 1/T with `taninv2` (one-pole low-pass, DC block), and **only where 1/T is audible**: at a
+    100 ms line's "pitch" (10 Hz) an 8 Hz DC block leads by 0.68 rad = −10.7 ms, which moved the echo to 110.7 ms.
+    Faded in from 20 to 40 Hz, echoes are exact and 110-440 Hz rings land at 0.0 cents.
+  - **Saturation that lets self-oscillation grow smoothly:** a cubic x − 4x³/27 (clamped at ±1.5, flat ±1 there)
+    loses gain from the first sample, so past unity the ring settles at about 3·√(1 − 1/G); `clip` method 0 (linear
+    below its knee) jumps straight to the knee as soon as G passes 1.
   - `run_csound609.js`: `CS609_MEM=512` for big tables, `CS609_FILES=a.wav,…` to load audio files; there is no live
     input, and `printks` prints only once in that build.
 

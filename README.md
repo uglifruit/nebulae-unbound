@@ -867,7 +867,7 @@ Guide: [`15_stretch.md`](docs/manual/15_stretch.md) · display files: [`stretch.
 | main | Overlap | **BLUR** | Blur. The spectrum is smoothed over time, from none up to 2 s: changes melt into each other and sounds hang on |  |
 | main | Window | **SMEAR** | Smear. Anticlockwise = clear and precise. Turning up reads each analysis frame from a slightly different place, so the sound turns washy and diffuse (paulstretch-like). Past 70 % the phase locking is also released, for the full wash |  |
 | main | Blend | **dry &lt;-&gt; stretched** | Dry input ↔ stretched sound (equal power). Fully clockwise = only the stretch |  |
-| main | Record | **GRAB** | Grab the last N seconds of the input (N = alt Size, default 30 s). It is always listening, so press it after something good happened. The grab plays when Source is on |  |
+| main | Record | **GRAB** | Grab the last N seconds of the input (N = alt Size, default 5 s). It is always listening, so press it after something good happened. The grab plays when Source is on |  |
 | main | File | **NEXT** | Next file from the stick |  |
 | main | Source | **FILE/LIVE** | Off = stick files. On = the grabbed input. With nothing grabbed yet, the first 5 s you play are grabbed by themselves | LED: on = live |
 | main | Reset | **TO START** | Jump back to Start, with a short soft dip. Clock it to re-strike in time |  |
@@ -875,7 +875,7 @@ Guide: [`15_stretch.md`](docs/manual/15_stretch.md) · display files: [`stretch.
 | alt | Pitch | **Layer detune** | Layer detune: up to ±30 cents between the layers (turn it past noon) | default: none |
 | alt | Speed | **Not used** | Not used (it's the Nebulae's input gain) |  |
 | alt | Start | **Layer spread** | Layer spread: how far apart the layers sit in the stereo field | default: half |
-| alt | Size | **Grab length N** | Grab length N: 5 – 120 s | default: 30 s |
+| alt | Size | **Grab length N** | Grab length N: 5 – 87 s | default: 5 s |
 | alt | Density | **How far apart in time the...** | How far apart in time the layers read: 0.02 – 4 s | default: ≈ 0.4 s |
 | alt | Overlap | **Reverb size** | Reverb size | default: medium |
 | alt | Window | **Tone** | Tone: dark (−18 dB treble) ↔ bright (+6 dB); noon = flat | default: flat |
@@ -1763,6 +1763,42 @@ Guide: [`17iq_tabla.md`](docs/manual/17iq_tabla.md) · display files: [`tabla.ma
 | Knob page | Quick-reference card (hold Source still 2 s) |
 |---|---|
 | ![tabla: the knob page](docs/img/display/tabla_knobs.png) | ![tabla: the quick-reference card](docs/img/display/tabla_card.png) |
+
+</details>
+
+<details>
+<summary><b>mutual</b> · MUTUAL — Two delay lines that feed, colour and bend each other at audio rate</summary>
+
+Guide: [`17ir_mutual.md`](docs/manual/17ir_mutual.md) · display files: [`mutual.map.txt`](display/info/mutual.map.txt), [`mutual.help.txt`](display/info/mutual.help.txt)
+
+**about** (top of the card): A Csound instrument that is both an effect and a sound source. Two delay lines, A (left) and B (right), feed back into themselves and into each other. Their own sound bends their delay times at audio rate, so they wobble, sing, tear and lock together like a physical system rather than an echo unit. Play an input into it, or strike it, breathe noise into it, and let the network ring on its own. Short times give plucked and struck strings, metallic resonances and hollow tubes; long times give degraded tape echoes and unstable chorus; past unity it sustains, evolves and goes wild.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **TUNE** | Tune: both times together. An octave up halves both, so a ringing line plays the note. The click = the times as Start and Size set them |  |
+| main | Speed | **COUPLING** | Coupling between the lines. Off between the clicks (each line on its own). Clockwise, in phase: more of each goes into the other, and fully clockwise the two become one loop through both lines. Anticlockwise, the same with one direction inverted: hollow, an octave down, odd harmonics. Coupling only moves energy between the lines: it never adds any |  |
+| main | Start | **TIME A** | Time A, the left line: 1 ms to 2 s. Moving it glides like tape, so the echoes and rings bend |  |
+| main | Size | **TIME B** | Time B, the right line: 1 ms to 2 s. Two different times give two different resonances, one per side |  |
+| main | Density | **FEEDBACK** | Feedback: echoes that die away; then (past about 1 o'clock) long, slowly decaying resonances; past about 3 o'clock the network sustains by itself, quietly at first and louder as you turn; at the top it is driven hard into its own saturation: nonlinear and unstable |  |
+| main | Overlap | **INSTABILITY** | Instability: how far each line's own sound bends the delay times, from a slight shimmer of pitch to chaos. Which sound bends which time is set by Record and Source |  |
+| main | Window | **TEXTURE** | Texture of the loop. Noon = clean. Anticlockwise the band narrows each pass (tape, bucket-brigade: darker, thinner); clockwise digital grit (the sample rate falls, then the bits) |  |
+| main | Blend | **DRIVE** | Drive: a distortion in parallel after the network, blended in over the first quarter, then harder. Its level is matched, so it adds harmonics, not loudness |  |
+| main | Record | **SELF** | Self: each line's sound bends its own time | **modes:** Wander: neither lit · Self: Record lit · Cross: Source lit · Mutual: both lit<br>LED: on = self |
+| main | File | **CLEAR** | A tap = Clear: silent at once, the lines start afresh (a strike right after rings normally). Held = Damp: the rings die away while you hold it, like a hand on strings; let go and they carry on |  |
+| main | Source | **CROSS** | Cross: each line's sound bends the other's time. With Record lit too = Mutual (both). With neither lit, Instability is a slow random drift instead (Wander: tape wow, chorus) | LED: on = cross |
+| main | Reset | **EXCITE** | Excite: a strike into both lines, an impulse or a noise burst (alt Start chooses) |  |
+| main | Freeze | **BREATH** | Breath: a continuous low noise feeds both lines (alt Density sets its level), so the network never quite rests | LED: on = breath |
+| alt | Speed | **Input gain** | The Nebulae's input gain |  |
+| alt | Start | **Strike** | Strike: at the bottom a one-sample impulse (a pluck, a struck bar); turning up, noise bursts that last longer (1 to 300 ms) and get darker | default: a short burst |
+| alt | Size | **Stereo** | Stereo: A left and B right, kept apart (an input on the left stays on the left) → blended to the middle. Works on the inputs and the outputs | default: mostly apart |
+| alt | Density | **Breath level** | Breath level (−80 to −20 dB) | default: about −60 dB |
+| alt | Overlap | **Mod tone** | Mod tone: how fast a bend may move. Low = a smooth sway; high = raw audio rate (sidebands, tearing) | default: middle |
+| alt | Window | **Drive shape** | Drive shape: soft → hard clip → asymmetric (adds even harmonics) | default: soft |
+| alt | Blend | **Mix** | Mix: dry ↔ wet, equal power | default: half |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![mutual: the knob page](docs/img/display/mutual_knobs.png) | ![mutual: the quick-reference card](docs/img/display/mutual_card.png) |
 
 </details>
 

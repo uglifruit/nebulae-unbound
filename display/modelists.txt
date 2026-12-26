@@ -56,6 +56,7 @@ contour.alt.overlap = 4, 5, 7, 8, 12, 16, 24, 32, 64 steps
 mimic.window = Pluck, Mallet, Bell, Reed, West, Wave
 tabla.file = teental (16), jhaptaal (10), rupak (7), ektaal (12), keherwa (8), dadra (6)
 tabla.density = dugun, tigun, chaugun
+mutual.record = ~Wander: neither lit, ~Self: Record lit, ~Cross: Source lit, ~Mutual: both lit
 ricochet.reset = displace a horse, reverse two horses, part the two closest, a burst of speed
 murmur.alt.window = free, chromatic, major, minor, pentatonic, whole tone
 murmur.alt.overlap = talking, talking for dark words only, ~a pulse at each sentence's last word

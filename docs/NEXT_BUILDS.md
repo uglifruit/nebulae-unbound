@@ -227,6 +227,16 @@ file brings the status up to date and gives you the build queue.
   m609b; CPU 0.59x. Same stick file (`015_veil`); awaiting hardware.
   - Found on the way: a Doppler shifter's output sits on a grid of twice its window rate (grains made
     pitch-synchronous); opposite modulation on L and R cancels in mono (both in docs/INSTR.md).
+- **2026-12-26: mutual** (Csound, `instr/mutual.instr`, docs/MUTUAL.md): the owner pasted a brief (Mutual
+  Resonance, after the SOMA Lyra-8 FX: two delay lines, audio-rate self/cross/mutual modulation of their times,
+  feedback to self-oscillation, excitation, parallel distortion, stereo). Two walk-through rounds: Csound (the owner
+  chose it over the recommended Pd for a lag-free loop), Blend = Drive, two latches for the modulation, Breath +
+  Clear/Damp, alt layer as proposed. Tests `tools/mutual_sim.py` + `m609` + 6.11 under qemu. Stick `034_mutual`.
+  Awaiting hardware.
+  - Found on the way: a tuning compensation for loop filters must stop where the line's "pitch" is sub-audio (the
+    DC block's phase lead at 10 Hz moved a 100 ms echo to 110.7 ms); a cubic x − 4x³/27 in the loop makes
+    self-oscillation grow smoothly from zero past unity, where a clip with a linear region jumps to its knee; a
+    damp as a gain factor kills short lines in milliseconds, so set it as a ring time.
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
   table for now.**

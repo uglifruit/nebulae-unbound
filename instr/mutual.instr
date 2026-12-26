@@ -1,0 +1,445 @@
+nebconfigbegin
+ksmps,32
+-B,2048
+-b,512
+sr,48000
+freeze,latching,rising
+reset,triggered,rising
+source,latching,falling
+file,incremental,falling
+record,latching,rising
+speed,0.5
+pitch,0.6
+start,0.25
+size,0.32
+density,0.5
+window,0.4
+overlap,0.1
+blend,0
+start_alt,0.3
+size_alt,0.25
+density_alt,0.35
+window_alt,0
+overlap_alt,0.5
+blend_alt,0.5
+pitch_alt,0
+nebconfigend
+
+; mutual.instr - Mutual Resonance: two delay lines that feed, colour and bend each other, an experimental stereo
+; processor and self-playing instrument (in the spirit of the SOMA Lyra-8 FX, extended; not an emulation).
+; NebulaePD, 2026-12-26, after the owner's brief; walk-through: Csound, Blend = Drive, two latches for the modulation,
+; Breath + Clear/Damp, the alt layer as proposed. Decisions and alternatives: docs/MUTUAL.md. MIT.
+;
+; Pitch    TUNE: both times together, 1 V/oct (an octave up halves both; click = as Start/Size set them)
+; Start    TIME A (left line)  1 ms .. 2 s     Size  TIME B (right line)  1 ms .. 2 s
+; Density  FEEDBACK: echoes -> long resonances -> self-oscillation (from ~3 o'clock) -> nonlinear, unstable
+; Speed    COUPLING: off between the clicks; clockwise = in phase (all the way: one loop through both lines);
+;          anticlockwise = one direction inverted (hollow, odd harmonics of the round trip)
+; Window   TEXTURE: noon clean; anticlockwise the band narrows (tape, BBD); clockwise digital grit (rate + bits)
+; Overlap  INSTABILITY: how far the lines' own sound bends their times, at audio rate (subtle -> chaotic)
+; Blend    DRIVE: a parallel distortion after the network, level-matched (character, not loudness)
+; Record   SELF  (LED): each line's sound bends its own time    } both = MUTUAL
+; Source   CROSS (LED): each line's sound bends the other's     } neither = WANDER (a slow random drift)
+; Reset    EXCITE: an impulse or a noise burst into both lines (alt Start picks), button or trigger
+; Freeze   BREATH (LED): continuous low-level noise feeds the lines (alt Density = its level)
+; File     tap = CLEAR (silent at once, starts afresh); held = DAMP (the rings die while you hold it)
+; alt (hold Source): Start = STRIKE (impulse -> longer, darker bursts), Size = STEREO (A left / B right ->
+;     blended, inputs and outputs), Density = BREATH level, Window = DRIVE SHAPE (soft -> hard -> asymmetric),
+;     Overlap = MOD TONE (smooth sway -> raw audio rate), Blend = MIX (dry <-> wet); Speed = the Nebulae's input gain
+;
+; Instruments: 1 launcher, 10 controls, 12 a strike (one per Reset), 20 the engine (one per-sample opcode) + out.
+; Csound 6.09/6.11 rules kept: no arrays; no i-rate if around audio code; i-rate clamps by conditionals.
+
+giBuf = 4.2                                      ; each line's buffer (s)
+giTmax = 4.15                                    ; the longest read, modulation included
+giTmin = 3 / sr                                  ; the shortest (a cubic read needs a sample either side)
+giDt = 1 / sr
+giSm = 1 - exp(-1 / (0.001 * sr))                ; per-sample smoothing of the times (1 ms)
+giKill = 1 / (0.005 * sr)                        ; Clear: the loop fades out over 5 ms,
+giOpen = 1 / (0.001 * sr)                        ; then opens again over 1 ms (nothing old gets back in)
+giGl = 1 - exp(-0.6931 * ksmps / (sr * 0.04))    ; the times glide (half-time 40 ms): a tape-like bend
+giSl = 1 - exp(-ksmps / (sr * 0.03))             ; other controls: 30 ms
+giAr = 1 - exp(-ksmps / (sr * 0.005))            ; output level: 5 ms up,
+giFr = exp(-ksmps / (sr * 0.15))                 ; 0.15 s down
+giLim = 0.6                                      ; above this the output level eases at 3:1
+
+maxalloc 12, 6                                   ; strikes ringing at once (a fast trigger stream can't pile up)
+
+gkTa init 0.05
+gkTb init 0.05
+gkDa init 0
+gkDb init 0
+gkMc init 0.05
+gkSs init 0
+gkSc init 0
+gkWw init 1
+gkWa init 0
+gkWb init 0
+gkLc init 0.9
+gkHr init 0.999
+gkDeg init 0
+gkDr init 1
+gkQ init 65536
+gkFa init 0
+gkFb init 0
+gkFc init 0
+gkFd init 0
+gkClr init 0
+gkBr init 0
+gkSt init 0.25
+gkSh init 0
+gkDv init 0
+gkMx init 0.5
+gaExA init 0
+gaExB init 0
+
+; the loop filters' delay at the line's own pitch (samples), taken out of the delay so V/oct stays in tune:
+; the one-pole low-pass (coefficient kc), the DC block (pole kR), half the hold of the digital grit (kN samples).
+; Only where the line rings at a pitch: faded in from 20 to 40 Hz (an echo, a 10 Hz "pitch", stays exact)
+opcode Comp, k, kkkk
+kT, kc, kR, kN xin
+kw = 6.2831853 / (kT * sr)
+ka = 1 - kc
+klp taninv2 ka * sin(kw), 1 - ka * cos(kw)
+khp taninv2 kR * sin(kw), 1 - kR * cos(kw)
+kwt limit (1 / kT - 20) / 20, 0, 1
+xout ((klp + kw / 2 + khp - 1.5707963) / kw + (kN - 1) / 2) * kwt
+endop
+
+; the network, sample by sample: both lines read, coloured, saturated, mixed and written back, and their own
+; sound bending their read times (no block lag anywhere in the loop)
+opcode Mutual, aa, aa
+ainA, ainB xin
+setksmps 1
+kTa init 0.05
+kTb init 0.05
+kyA init 0
+kyB init 0
+kmA init 0
+kmB init 0
+kLa init 0
+kLb init 0
+kHa init 0
+kHb init 0
+kXa init 0
+kXb init 0
+kph init 0
+kSa init 0
+kSb init 0
+ks init 10
+kc0 init 0
+kkl init 1
+kdn init 0
+; ---- Clear: fade the loop out over 5 ms; from then on nothing written before it can be read back
+if gkClr != kc0 then
+    kc0 = gkClr
+    kdn = 1
+endif
+if kdn == 1 then
+    kkl = kkl - giKill
+    if kkl <= 0 then
+        kkl = 0
+        kdn = 0
+        ks = 0
+        kLa = 0
+        kLb = 0
+        kHa = 0
+        kHb = 0
+        kXa = 0
+        kXb = 0
+        kSa = 0
+        kSb = 0
+        kyA = 0
+        kyB = 0
+        kmA = 0
+        kmB = 0
+    endif
+else
+    kkl = (kkl < 1 ? kkl + giOpen : 1)
+endif
+ks = (ks < 10 ? ks + giDt : ks)
+; ---- the times, and their modulation by the lines' own sound (Self / Cross / both) or a slow wander
+kTa = kTa + (gkTa - kTa) * giSm
+kTb = kTb + (gkTb - kTb) * giSm
+kma = gkSs * kyA + gkSc * kyB + gkWw * gkWa
+kmb = gkSs * kyB + gkSc * kyA + gkWw * gkWb
+kmA = kmA + (kma - kmA) * gkMc
+kmB = kmB + (kmb - kmB) * gkMc
+kta = kTa * exp(gkDa * kmA)
+ktb = kTb * exp(gkDb * kmB)
+kta limit kta, giTmin, giTmax
+ktb limit ktb, giTmin, giTmax
+kga limit (ks - kta) * 500, 0, 1
+kgb limit (ks - ktb) * 500, 0, 1
+kga = kga * kkl
+kgb = kgb * kkl
+; ---- read both lines before writing either (delayr/delayw pairs match in order)
+adA delayr giBuf
+arA deltap3 kta
+adB delayr giBuf
+arB deltap3 ktb
+kra downsamp arA
+krb downsamp arB
+; ---- the loop's colour: low-pass, DC block / low cut, digital grit, then a soft saturation
+kLa = kLa + gkLc * (kra * kga - kLa)
+kLb = kLb + gkLc * (krb * kgb - kLb)
+kHa = kLa - kXa + gkHr * kHa
+kXa = kLa
+kHb = kLb - kXb + gkHr * kHb
+kXb = kLb
+if gkDeg > 0 then
+    kph = kph + gkDr
+    if kph >= 1 then
+        kph = kph - 1
+        kSa = round(kHa * gkQ) / gkQ
+        kSb = round(kHb * gkQ) / gkQ
+    endif
+    kxa = kSa
+    kxb = kSb
+else
+    kxa = kHa
+    kxb = kHb
+endif
+kxa limit kxa, -1.5, 1.5
+kxb limit kxb, -1.5, 1.5
+kyA = kxa - 0.14814815 * kxa * kxa * kxa         ; (unity slope at 0, flat at +-1.5 -> +-1)
+kyB = kxb - 0.14814815 * kxb * kxb * kxb
+; ---- feedback (Density) through the coupling matrix (Speed), plus what comes in
+kia downsamp ainA
+kib downsamp ainB
+kwa = kia + gkFa * kyA + gkFb * kyB
+kwb = kib + gkFc * kyA + gkFd * kyB
+delayw a(kwa)
+delayw a(kwb)
+xout a(kyA), a(kyB)
+endop
+
+; the parallel distortion: drive kg into soft / hard / asymmetric (weights), level-matched, blended in by kb
+opcode Dist, a, akkkkk
+ax, kg, kws, kwh, kwa, kb xin
+axg = ax * kg
+asf = tanh(axg)
+ahd limit axg, -1, 1
+aas = tanh(axg + 0.7) - 0.60436778
+ad = asf * kws + ahd * kwh + aas * kwa
+ad dcblock ad, 0.9995
+kn rms ax
+kd rms ad
+kmt = kn / (kd + 0.000001)
+kmt = (kmt > 4 ? 4 : kmt)
+kmg init 1
+kmg = kmg + (kmt - kmg) * 0.1
+xout ax * (1 - kb) + ad * kmg * kb
+endop
+
+instr 1
+event_i "i", 10, 0, -1
+event_i "i", 20, 0, -1
+endin
+
+instr 10
+kt timeinsts
+; ---- the times (Start, Size), both tuned by Pitch (1 V/oct), gliding like tape
+ktn = pow(2, (0.6 - gkpitch) * 5)
+kta = 0.001 * pow(2000, min(max(gkloopstart, 0), 1)) * ktn
+ktb = 0.001 * pow(2000, min(max(gkloopsize, 0), 1)) * ktn
+kta = min(max(kta, giTmin), 4)
+ktb = min(max(ktb, giTmin), 4)
+ip = i(gkpitch)
+ia = i(gkloopstart)
+ia = (ia < 0 ? 0 : (ia > 1 ? 1 : ia))
+ib = i(gkloopsize)
+ib = (ib < 0 ? 0 : (ib > 1 ? 1 : ib))
+ia = 0.001 * pow(2000, ia) * pow(2, (0.6 - ip) * 5)
+ib = 0.001 * pow(2000, ib) * pow(2, (0.6 - ip) * 5)
+ia = (ia > 4 ? 4 : ia)
+ib = (ib > 4 ? 4 : ib)
+kga init ia
+kgb init ib
+kga = kga + (kta - kga) * giGl
+kgb = kgb + (ktb - kgb) * giGl
+; ---- File: held = DAMP (each line rings out in 0.4 s, darker); a tap (under 0.3 s) = CLEAR at its release
+kfp trigger gkfilestate, 0.5, 0
+kfr trigger gkfilestate, 0.5, 1
+kpt init -10
+if kfp == 1 then
+    kpt = kt
+endif
+if kfr == 1 && kt - kpt < 0.3 && kt > 0.5 then
+    gkClr = gkClr + 1
+endif
+kdm init 0
+kdm = kdm + ((gkfilestate > 0.5 && kt > 0.5 ? 1 : 0) - kdm) * giSl
+; ---- Window: texture. Noon clean; anticlockwise the band narrows; clockwise digital grit (rate, then bits)
+kw = min(max(gkwindow, 0), 1)
+kdk = max(0, 0.45 - kw) / 0.45
+kgr = max(0, kw - 0.55) / 0.45
+kfl = 18000 * pow(500 / 18000, kdk) * (1 - 0.8 * kdm)
+kfh = 8 * pow(150 / 8, kdk)
+klc = 1 - exp(-6.2831853 * kfl / sr)
+khr = exp(-6.2831853 * kfh / sr)
+kfd = sr * pow(1500 / sr, kgr)
+gkLc = klc
+gkHr = khr
+gkDr = kfd / sr
+gkQ = pow(2, 16 - 13 * kgr)
+gkDeg = (kgr > 0 ? 1 : 0)
+khold = (kgr > 0 ? sr / kfd : 1)
+; the loop's own delay taken out of each line, so a ringing line is in tune (alone: coupling off)
+kca Comp kga, klc, khr, khold
+kcb Comp kgb, klc, khr, khold
+gkTa = max(kga - kca / sr, giTmin)
+gkTb = max(kgb - kcb / sr, giTmin)
+; ---- Overlap: instability, 0 .. 3 octaves of bend (relative on short lines; past 5 ms as a 5 ms line's swing)
+kin = min(max(gkoverlap, 0), 1)
+kD = 3 * pow(kin, 2.5) * 0.6931472
+gkDa = kD * min(1, 0.005 / kga)
+gkDb = kD * min(1, 0.005 / kgb)
+; alt Overlap: the modulation's tone, 10 Hz (a smooth sway) .. 16 kHz (raw audio rate)
+kmf = 10 * pow(1600, min(max(gkoverlap_alt, 0), 1))
+gkMc = 1 - exp(-6.2831853 * kmf / sr)
+; Record = Self, Source = Cross (both = Mutual, each at 0.7); neither = Wander
+krc = (gkrecord > 0.5 ? 1 : 0)
+ksc = (gksource > 0.5 ? 1 : 0)
+kss = krc * (ksc == 1 ? 0.7 : 1)
+kcc = ksc * (krc == 1 ? 0.7 : 1)
+kww = 1 - max(krc, ksc)
+kss0 init 0
+kcc0 init 0
+kww0 init 1
+kss0 = kss0 + (kss - kss0) * giSl
+kcc0 = kcc0 + (kcc - kcc0) * giSl
+kww0 = kww0 + (kww - kww0) * giSl
+gkSs = kss0
+gkSc = kcc0
+gkWw = kww0
+kwr = 0.2 + 4 * kin
+gkWa randi 0.5, kwr, 0.31
+gkWb randi 0.5, kwr * 1.13, 0.67
+; ---- Density: feedback energy. 0 .. 0.55 echoes (to 0.9), .. 0.75 long resonances (to 0.999),
+; .. 0.85 self-oscillation grows (to 1.05), .. 1 nonlinear, unstable (to 1.6). Eased in over 0.5 s at load.
+kd = min(max(gkdensity, 0), 1)
+kGh = (kd < 0.85 ? 0.999 + 0.051 * (kd - 0.75) / 0.1 : 1.05 + 0.55 * (kd - 0.85) / 0.15)
+kG = (kd < 0.55 ? 0.9 * kd / 0.55 : (kd < 0.75 ? 1 - 0.1 * pow(0.01, (kd - 0.55) / 0.2) : kGh))
+kG = kG * min(1, kt / 0.5)
+; Damp (File held): each line's gain eased down to a ring time of 0.4 s (60 dB), whatever its length
+kGa = kG * (1 - kdm) + kdm * min(kG, pow(10, -3 * kga / 0.4))
+kGb = kG * (1 - kdm) + kdm * min(kG, pow(10, -3 * kgb / 0.4))
+; ---- Speed: coupling. Off between the clicks; clockwise in phase (matrix [1-k k; k 1-k]); anticlockwise a
+; rotation with B -> A inverted. Either way the loop's largest gain is Density's: Coupling only redistributes.
+ksp = min(max(gkspeed, 0), 1) - 0.5
+kcp = (abs(ksp) <= 0.125 ? 0 : (abs(ksp) - 0.125) / 0.375)
+kcp = (ksp < 0 ? -kcp : kcp)
+kcp0 init 0
+kcp0 = kcp0 + (kcp - kcp0) * giSl
+if kcp0 >= 0 then
+    km11 = 1 - kcp0
+    km12 = kcp0
+    km21 = kcp0
+else
+    kth = -kcp0 * 1.5707963
+    km11 = cos(kth)
+    km12 = -sin(kth)
+    km21 = sin(kth)
+endif
+gkFa = kGa * km11
+gkFb = kGa * km12
+gkFc = kGb * km21
+gkFd = kGb * km11
+; ---- Reset: EXCITE. alt Start = STRIKE: an impulse at the bottom; above, noise bursts 1 ms .. 300 ms, darker
+krs trigger gkreset, 0.5, 0
+if krs == 1 && kt > 0.3 then
+    kst = min(max(gkloopstart_alt, 0), 1)
+    kdur = (kst < 0.05 ? 0.05 : 7 * 0.001 * pow(300, (kst - 0.05) / 0.95) + 0.02)
+    event "i", 12, 0, kdur, kst
+endif
+; ---- Freeze: BREATH, alt Density its level (-80 .. -20 dB)
+kbr init 0
+kbr = kbr + ((gkfreeze > 0.5 ? 1 : 0) - kbr) * giSl
+gkBr = kbr * ampdb(-80 + 60 * min(max(gkdensity_alt, 0), 1))
+; ---- the rest of the alt layer: STEREO (Size), DRIVE SHAPE (Window), MIX (Blend); and DRIVE (Blend)
+kst0 init 0.25
+kst0 = kst0 + (min(max(gkloopsize_alt, 0), 1) - kst0) * giSl
+gkSt = kst0
+gkSh = min(max(gkwindow_alt, 0), 1)
+kmx0 init 0.5
+kmx0 = kmx0 + (min(max(gkblend_alt, 0), 1) - kmx0) * giSl
+gkMx = kmx0
+kdv0 init 0
+kdv0 = kdv0 + (min(max(gkblend, 0), 1) - kdv0) * giSl
+gkDv = kdv0
+endin
+
+; a strike: an impulse (STRIKE at the bottom) or a noise burst, decaying in 1 .. 300 ms and darker as it lengthens
+instr 12
+is = p4
+iimp = (is < 0.05 ? 1 : 0)
+ix = (is < 0.05 ? 0 : (is - 0.05) / 0.95)
+iL = 0.001 * pow(300, ix)
+ifc = 12000 * pow(400 / 12000, ix)
+ig = (1 - iimp) * 0.6 * pow(12000 / ifc, 0.5) * pow(0.001 / iL, 0.2)
+aimp mpulse 0.9 * iimp, 0
+aenv expon 1, iL, 0.36788
+anA rand 1, 0.21
+anB rand 1, 0.77
+anA tone anA, ifc                                ; (two poles: 12 dB/octave, really darker)
+anB tone anB, ifc
+anA tone anA, ifc
+anB tone anB, ifc
+gaExA = gaExA + aimp + anA * aenv * ig
+gaExB = gaExB + aimp + anB * aenv * ig
+endin
+
+instr 20
+ainL, ainR inch 1, 2
+ainL limit ainL, -2, 2
+ainR limit ainR, -2, 2
+kt timeinsts
+; inputs: left -> A, right -> B, blended by STEREO
+kst = gkSt
+aiA = (ainL + kst * ainR) / (1 + kst)
+aiB = (ainR + kst * ainL) / (1 + kst)
+; Breath (and a whisper at -90 dB, so a loop past unity starts by itself)
+anA rand 1, 0.13
+anB rand 1, 0.57
+anA tone anA, 3000
+anB tone anB, 3000
+abr interp gkBr * 4 + 0.00003                    ; (x4: the 3 kHz filter took 12 dB, so alt Density reads true)
+ayA, ayB Mutual aiA * 0.5 + gaExA + anA * abr, aiB * 0.5 + gaExB + anB * abr
+; the wet pair: A left, B right, blended by STEREO; a strike is heard as it lands
+awA = ayA * 0.7 + gaExA * 0.35
+awB = ayB * 0.7 + gaExB * 0.35
+awL = (awA + kst * awB) / (1 + kst)
+awR = (awB + kst * awA) / (1 + kst)
+; DRIVE: parallel distortion, blended in over the first quarter, then harder (x1 .. x32)
+kdv = gkDv
+kb = min(1, kdv * 4)
+kg = pow(2, kdv * 5)
+ksh = gkSh
+kws = max(0, 1 - ksh * 2)
+kwa = max(0, ksh * 2 - 1)
+kwh = 1 - kws - kwa
+adL Dist awL, kg, kws, kwh, kwa, kb
+adR Dist awR, kg, kws, kwh, kwa, kb
+; MIX (alt Blend), equal power
+kgw = sin(gkMx * 1.5707963)
+kgd = cos(gkMx * 1.5707963)
+aL = adL * kgw + ainL * kgd
+aR = adR * kgw + ainR * kgd
+; the output's level eases above 0.6 (5 ms up, 0.15 s down, 3:1); the tips soft-clipped
+kpl max_k aL, 1, 1
+kpr max_k aR, 1, 1
+kp = max(kpl, kpr)
+kenv init 0
+kenv = (kp > kenv ? kenv + (kp - kenv) * giAr : kenv * giFr)
+kgn = (kenv > giLim ? (giLim + (kenv - giLim) / 3) / kenv : 1)
+kgn = kgn * min(1, kt / 0.05)
+agn interp kgn
+aL clip aL * agn, 0, 1, 0.85
+aR clip aR * agn, 0, 1, 0.85
+aL dcblock aL, 0.9995
+aR dcblock aR, 0.9995
+outs aL, aR
+gaExA = 0
+gaExB = 0
+endin
