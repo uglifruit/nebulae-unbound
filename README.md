@@ -35,7 +35,7 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | echo | A stereo tape echo with freeze |
 | [gloop](patches/03_gloop_README.md) | A 4-head looper (after the Cutlasses Gloop) |
 | [glitch](patches/04_glitch_README.md) | A clocked beat-repeater and breakbeat slicer (after the author's Workshop Computer Glitch) |
-| [spectral](patches/05_spectral_README.md) | Spectral Clouds+: a frozen, gathered, playable spectrum (after Spectral Clouds / WorkshopSpectral) |
+| [spectral](patches/05_spectral_README.md) | Spectral Clouds+: a frozen, gathered, playable spectrum (after Spectral Clouds / WorkshopSpectral). Retired: it clicks on the module; use sc_spectral |
 | [topo](patches/06_topo_README.md) | A drum-pattern map and drum synth (after Mutable Instruments Grids) |
 | [topo kits](patches/11_topokits_README.md) | Topo playing your own sample kits |
 | [shimmer](patches/07_shimmer_README.md) | A shimmer reverb |
@@ -389,7 +389,7 @@ Guide: [`04_glitch_README.md`](patches/04_glitch_README.md) · display files: [`
 
 Guide: [`05_spectral_README.md`](patches/05_spectral_README.md) · display files: [`spectral.map.txt`](display/info/spectral.map.txt), [`spectral.help.txt`](display/info/spectral.help.txt)
 
-**about** (top of the card): WIP: CURRENT CLICKY. sc_spectral (SuperCollider bank, 20_sc_spectral.scd) is the same instrument, same panel, rebuilt without the clicks: on the module this Pd version runs late on CPU once every 10.7 ms.
+**about** (top of the card): RETIRED (2026-12-26): it clicks on the module. Use sc_spectral (SuperCollider bank, 20_sc_spectral.scd), the same instrument and panel rebuilt without the clicks: on the module this Pd version runs late on CPU once every 10.7 ms.
 
 | Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
 |---|---|---|---|---|
@@ -2755,7 +2755,7 @@ Guide: [`19k_sc_spectral.md`](docs/manual/19k_sc_spectral.md) · display files: 
 - Every instrument here has been played on the author's module: a Pi 4 Nebulae V2 with firmware v2.1.2 and then
   uf2_8.
 - Other units are untested.
-- Known issue: **spectral clicks**.
+- The Pd spectral clicks on the module, so it is retired; **sc_spectral** (SuperCollider) is the same instrument without the clicks.
 
 This is an ongoing personal project. Read the backup and revert instructions before installing the custom firmware.
 

@@ -46,7 +46,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **e_testio** | factory | Qu-Bit's input-to-output test |
 | **gloop** (on the stick as Echo) | Pd | A 4-head looper (after the Cutlasses Gloop) |
 | **glitch** | Pd | A clocked beat-repeater and breakbeat slicer (after your Workshop Computer Glitch) |
-| **spectral** | Pd | Spectral Clouds+: a frozen, gathered, playable spectrum (after Spectral Clouds / your WorkshopSpectral) |
+| **spectral** | Pd | Spectral Clouds+: a frozen, gathered, playable spectrum (after Spectral Clouds / your WorkshopSpectral). Retired from the stick: it clicks on the module; **sc_spectral** replaces it |
 | **topo** | Pd | A drum-pattern map and drum synth (after Mutable Instruments Grids) |
 | **shimmer** | Pd | A shimmer reverb |
 | **resonator** | Pd | Exciter → resonator → delay (after the Morphor ECHON) |
