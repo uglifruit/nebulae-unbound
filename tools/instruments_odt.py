@@ -116,7 +116,7 @@ def build(src=M.SRC, out=OUT, screens=True):
                 body += screens_xml(key, pictures)
             count += 1
     zin = zipfile.ZipFile(src)
-    content = zin.read("content.xml").decode("utf8")
+    content = M.strip_generated(zin.read("content.xml").decode("utf8"))   # its old NB* styles would win over ours
     m = re.search(r"<office:text[^>]*>(\s*<text:sequence-decls>.*?</text:sequence-decls>)?", content, re.S)
     end = content.rindex("</office:text>")
     content = content[:m.end()] + body + content[end:]            # the owner's styles, none of their text

@@ -445,6 +445,9 @@ sc_mosaic.
    - the instruments-only guide: `python tools/instruments_odt.py --pdf` (every guide in nebinfo's list, in bank
      order, each ending on a page with its two display screens inverted for print ->
      `docs/manual/Nebulae instrument guides.odt` + PDF); after the display gallery below, as it uses its renders;
+   - the start card: `docs/manual/start/<name>.md` (knob start positions, buttons to light, jacks to patch, first
+     moves, what to expect; format in `tools/startcards.py`), then `python tools/startcards.py --pdf`
+     (`docs/manual/Nebulae start cards.odt` + PDF; it checks every card fits one page);
    - the display: `python tools/nebinfo.py` (help/map files; a line in its INSTRUMENTS table first), then
      `python tools/display_gallery.py` (the README's per-instrument display section and its renders in
      `docs/img/display/`; `--check` says whether it's up to date).

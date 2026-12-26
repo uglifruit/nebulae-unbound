@@ -196,6 +196,11 @@ docs/manual/         00_*.md (front: selector + stick map) and NN_*.md sections 
                      instrument guides alone, printable (the owner asked 2026-12-19), from nebinfo's INSTRUMENTS list;
                      each guide ends on a page with its two display screens, colours inverted for paper
                      (from docs/img/display/: run tools/display_gallery.py first; --no-screens leaves them out)
+                     And `tools/startcards.py --pdf` -> docs/manual/Nebulae start cards.odt (+ .pdf): one page per
+                     instrument to get it going (the owner asked 2026-12-26): a panel drawing with each knob's
+                     start position, the buttons to light and the jacks to patch, then first moves and what to
+                     expect. The cards are docs/manual/start/<name>.md (format in the tool's docstring); the build
+                     reports any instrument without one and checks every card fits one page
 docs/img/display/    every instrument's knob page + quick-reference card, rendered by tools/display_gallery.py, which
                      also writes the README's "Every instrument on the display" section (rerun after nebinfo.py)
 display/info/        companion-display help + knob/button mapping files, one pair per instrument (GENERATED from
@@ -552,6 +557,7 @@ python tools/wavcheck.py spec C:/path/to/scratch/s_pitch.wav 0.5 7 0.5      # rm
    - Make sure the other patches are unchanged by builder edits (`git status`).
 6. **Docs:**
    - `patches/09_<name>_README.md` (user guide: panel map, knobs, buttons, quick start, differences);
+   - `docs/manual/start/<name>.md` (its start card), then `python tools/startcards.py --pdf`;
    - `docs/<NAME>.md` (design);
    - this file's §2 status row, §3 layout and §7 summary;
    - update `CLAUDE.md` if the builder list changes.
