@@ -48,8 +48,30 @@ stick `034_mutual.instr`.
   `delayr`/`deltap3` pairs, then the one-pole low-pass, the DC block, the grit (shared S&H phase, bits), the cubic;
   writes = input + matrix · outputs (two `delayw`s, matched in order with the `delayr`s).
 
-## Tests (`tools/mutual_sim.py`, 2026-12-26)
-Filled in from the runs below.
+## Tests (`tools/mutual_sim.py`, 2026-12-26: 35/35 in 6.18; `m609` 1/1; 6.11 under qemu clean)
+| Scenario | Result |
+|---|---|
+| echo | Time A = 100 ms: first echo at 100.000 ms, then 100.000 ms apart; each echo 0.448-0.457 of the last (gain 0.491: a click loses its top to the loop's low-pass each pass) |
+| ks | a struck 4.5 ms line: 219.99 Hz; Pitch ±1 octave 440.00 / 110.00 Hz (0.0 cents); with grit on 219.7 Hz (−2 c) |
+| zones | Density 0.3: −70 dB within 0.5 s; 0.7: decays 7.7 dB/s; 0.8: starts from nothing, holds at −18.3 dB (±0.0); 0.98: −7.2 dB, centroid 1126 → 1459 Hz, peak 0.70 |
+| growth | sustained level from 0.76 to 1.0: −26.9, −20.7, −17.8, −15.1, −10.7, −8.0, −7.4, −7.2 dB (no fall, largest step 6.2 dB) |
+| coupling | off: 333.33 / 200.00 Hz; clockwise: lines at 126.8, 249.9, 373.8, 497.9 (harmonics of 125 Hz); anticlockwise: 188.2, 435.9, 560.0, 684.3 (odd harmonics of 62.5 Hz only) |
+| dc | a 0.3 DC input: output mean 0.00002, the loop still rings |
+| texture | anticlockwise: top band −18.7 dB vs −0.9 dB clean; clockwise: rate-reduction image at fd − 440 Hz, −12 dB |
+| modes | input in A only, Instability 0.5: sidebands none −47.7, Self −7.4, Mutual −10.9, Cross −47.7 dB (B silent); Wander: echo pitch spread 0.87 Hz (none 0.00) |
+| modtone | low mod tone −34.4 dB of sidebands, high −7.4 dB |
+| excite | impulse: one sample, 0.315; burst at alt Start 0.6: 29 ms, centroid 1124 Hz |
+| breath | off −108 dB; on −64 dB; alt Density +0.3 = +17.9 dB |
+| clear | self-oscillating −14.7 dB → −86 dB, gone 4.4 ms after the release; a strike just after rings at −20.6 dB |
+| damp | −14.7 → −33.1 (0.1-0.2 s) → −67.7 dB (0.3-0.4 s); released: −80 dB (not cleared), back to −15.2 dB |
+| drive | THD −62 → −32 → −12 dB; level −22.6 dB at every setting; asymmetric: 2nd harmonic −16 dB (soft: −113) |
+| stereo | apart: the left input −75 dB on the right; blended: correlation 1.000 |
+| mix | dry correlation 1.00; wet 0.99 at the 100 ms lag |
+| level | Density swept 0 → 1 with Breath, Self, coupling: largest 50 ms rise 2.7 dB, peak 0.76 |
+| rough | every knob jumping every 150 ms for 30 s: peak 0.68, no NaN, no holes |
+| sweep | 60 s of extremes: peak 0.85, no NaN; **CPU 0.60x the factory looper** (a later run said 0.20x with the looper reference three times slower: WSL drift, see INSTR.md) |
+| m609 | Csound 6.09.1: compiles, rings, no NaN |
+| 6.11 | the module's Csound under qemu (`firmware/dist/cs611_mutual.sh`): 20 s of the sweep, exit 0, 0 errors, peak 0.74, no NaN |
 
 ## Hardware questions
 - CPU on the module (and on a Pi 3): the per-sample opcode is the heavy part.
