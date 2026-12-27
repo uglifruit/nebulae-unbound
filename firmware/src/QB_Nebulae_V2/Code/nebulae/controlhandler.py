@@ -55,6 +55,7 @@ class ControlHandler(object):
         self.settings.read()
         self.saveFlag = 0
         self.now = int(round(time.time() * 1000))
+        self.speed_steps = 0    # uf2_17: the Speed encoder's raw steps since the last send (ui.py adds them)
         # uf2: a SuperCollider patch gets the same control stream as Pd, as OSC (scsender.py, same interface)
         if bank == "supercollider":
             self.pdSock = scsender.ScSend()
@@ -319,6 +320,15 @@ class ControlHandler(object):
         except Exception:
             return 0
 
+    def add_speed_steps(self, n):
+        """uf2_17: ui.py adds the Speed encoder's raw steps each pass (not while Source is held: that's input gain,
+        and not while the click is down). Never raises."""
+        try:
+            if self.currentBank == "supercollider":     # only the SC bank sends (and empties) the count
+                self.speed_steps += int(n)
+        except Exception:
+            pass
+
     def enterPureDataMode(self):
         self.prev_control_mode = self.control_mode
         if self.modeChangeControl is not None:
@@ -577,6 +587,11 @@ class ControlHandler(object):
                 # uf2_16: Reset's gate level too (the "reset" channel is a 10 ms pulse per rising edge), last in the
                 # pass's bundle so a patch reading it already has this pass's pitch. SuperCollider only: Pd untouched
                 msgs.append("resetgate " + str(self.reset_gate_level()))
+                # uf2_17: the Speed encoder's raw steps since the last pass (+ clockwise), unclamped, no acceleration,
+                # no hold-back, for a patch that reads turns rather than a position (sc_mainspring's winding and
+                # crank). The "speed" value above is unchanged, so other patches see nothing new
+                msgs.append("speedsteps " + str(self.speed_steps))
+                self.speed_steps = 0
             try:
                 self.pdSock.send(msgs)
             except:

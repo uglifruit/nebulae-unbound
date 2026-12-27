@@ -19,6 +19,8 @@
 # 2026-12, and every load logged ~180 "NOT copied" lines).
 # uf2_15: samples/ -> /home/alarm/samples/ (sc/19_sc_multisample's instruments, one subfolder each): mirrored whole
 # like display/ (subfolders, one summary line) but only its audio files, and keeping the audio folders' MIN_FREE.
+# uf2_17: midi/ -> /home/alarm/midi/ (sc/21_sc_mainspring's MIDI files, subfolders too): mirrored like samples/ but
+# only .mid / .midi files, keeping TREE_MIN_FREE (they are tiny).
 # Never raises; returns log lines only when something changed.
 import os
 import shutil
@@ -28,6 +30,8 @@ HOME = "/home/alarm/"
 FOLDERS = [("radio", "radio"), ("words", "words"), ("records", "records")]   # (stick folder, under /home/alarm)
 TREES = [("display", "display")]                        # mirrored whole (uf2_11)
 AUDIO_TREES = [("samples", "samples")]                  # mirrored whole, audio files only (uf2_15)
+MIDI_TREES = [("midi", "midi")]                         # mirrored whole, MIDI files only (uf2_17)
+MIDI = (".mid", ".midi")
 AUDIO = (".wav", ".aif", ".aiff", ".flac")
 MIN_FREE = 300 * 1024 * 1024
 TREE_MIN_FREE = 50 * 1024 * 1024                        # uf2_14: what a TREE leaves free
@@ -163,13 +167,19 @@ def mirror_audio_tree(src, dst, free=free_bytes, min_free=MIN_FREE):
     return mirror_tree(src, dst, free, min_free, only=AUDIO)
 
 
+def mirror_midi_tree(src, dst, free=free_bytes, min_free=TREE_MIN_FREE):
+    """uf2_17: a whole folder of MIDI files (subfolders too), nothing else."""
+    return mirror_tree(src, dst, free, min_free, only=MIDI)
+
+
 def copy_from_usb(usb=USB, home=HOME, folders=None, free=free_bytes, min_free=MIN_FREE, trees=None,
-                  tree_min_free=TREE_MIN_FREE, audio_trees=None):
+                  tree_min_free=TREE_MIN_FREE, audio_trees=None, midi_trees=None):
     """Mirror each stick folder. Returns log lines ("radio: copied x.wav", ...). Never raises."""
     out = []
     jobs = [(f, mirror, min_free) for f in (folders if folders is not None else FOLDERS)]
     jobs += [(t, mirror_tree, tree_min_free) for t in (trees if trees is not None else TREES)]
     jobs += [(t, mirror_audio_tree, min_free) for t in (audio_trees if audio_trees is not None else AUDIO_TREES)]
+    jobs += [(t, mirror_midi_tree, tree_min_free) for t in (midi_trees if midi_trees is not None else MIDI_TREES)]
     for (stick, card), fn, keep in jobs:
         try:
             for line in fn(os.path.join(usb, stick), os.path.join(home, card), free, keep):

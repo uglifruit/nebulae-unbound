@@ -24,6 +24,7 @@ Then press a lit button. Expect about 5–10 s of silence while SuperCollider st
 | `17_sc_tapedeck` | A tape machine for your input (drive, wow, flutter, age, hiss, dropouts, five tape types), tape stop/start on Freeze, and a loop that wears on every pass (guide `docs/manual/19h_sc_tapedeck.md`, design `docs/SC_TAPEDECK.md`). Tests: `python tools/sc_tapedeck_tests.py` | Audio in; press Freeze to run |
 | `18_sc_cmdloop` | A looper played by commands: 16 slices a bar, a command per step (play, reverse, half, double, skip, repeat, back, hold, mute) from 16 programs + mutation, always on the grid; grabs your input or plays files from `records/` (guide `docs/manual/19i_sc_cmdloop.md`, design `docs/SC_CMDLOOP.md`). Tests: `python tools/sc_cmdloop_tests.py` | Files in `records/`, or Record; a clock into Reset |
 | `19_sc_multisample` | A multisample player: instruments from the stick's `samples/` folder (one subfolder each, files named by note with `_v` velocity layers and `_rr` round robins; firmware uf2_15), 8 voices on Reset gates at 1V/oct, velocity on Density, sustain pedal, sample your input; demo: a Philharmonia clarinet (guide `docs/manual/19j_sc_multisample.md`, design `docs/SC_MULTISAMPLE.md`) | Speed = octave, Density = velocity |
+| `21_sc_mainspring` | A clockwork music box for MIDI files: the stick's `midi/` folder (firmware uf2_17) is the cylinder's pins; wind the spring with Speed (raw encoder steps, uf2_17), or crank it, or a motor; modal tines in six materials, rake, instability, sympathetic resonance, mechanism noises (guide `docs/manual/19l_sc_mainspring.md`, design `docs/MAINSPRING.md`). Tests: `python tools/sc_mainspring_tests.py` | MIDI files in `midi/`, or the built-in study |
 | `14_display` | Utility, not an instrument (kept off the stick since 2026-12-17: uf2_11 starts the display by itself): starts (or restarts) the HDMI companion display from the stick's `display/` folder; audio passes through. Firmware uf2_8 starts the display by itself, so this is only for a restart (`docs/manual/00_u_display.md`, `display/README.md`) | The `display/` folder on the stick |
 | `31-simple` | Technobear's example: a saw drone. **Loud: turn the output down first** | Nothing |
 
@@ -179,6 +180,14 @@ over 8 blocks (Pd ran it in one tick: the clicks), latency 2560 samples. Density
 Window = smoothing, Overlap = texture, Start = re-roll rate, Speed = drift, Pitch = spectral pitch, Blend = dry/wet;
 Reset = re-roll, Freeze, Source = sealed, Record = gather, File = re-capture; alt: spread, gather decay, tape.
 Tests: `python tools/sc_spectral_tests.py` (+ `test_bands` in the UGen build).
+
+## 21_sc_mainspring: a clockwork music box
+Guide `docs/manual/19l_sc_mainspring.md`, design `docs/MAINSPRING.md`. Speed = wind / crank, Pitch = tuning,
+Start = speed 0.1-4x, Size = rake, Density = instability, Overlap = ring, Window = material, Blend = mechanism noises;
+Record = transport (Governed / Ungoverned / Crank / Motor), File = next / held = previous file, Source = loop, Reset =
+start, Freeze = pause; alt: tine tuning, inertia, rake irregularity, drift speed, sympathy, inharmonicity, spring
+capacity. MIDI files: the stick's `midi/` (firmware uf2_17, which also sends `speedsteps`). Demo files:
+`python tools/mainspring_midi.py` -> `sc/midi/`. Tests: `python tools/sc_mainspring_tests.py` (logic, nrt, buttons).
 
 ## How they were tested
 `python tools/sc_nrt_tests.py` renders each patch in SuperCollider 3.10.4, the module's version, on the PC, with

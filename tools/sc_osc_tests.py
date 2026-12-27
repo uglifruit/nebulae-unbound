@@ -33,6 +33,7 @@ WRAPPER = """(
 Server.local.options.numInputBusChannels = 2;
 Server.local.options.numOutputBusChannels = 2;
 s = Server.default;
+s.volume.mute;                                      // silent on the PC's speakers (the owner, 2026-12-27)
 ("NEBTEST port " ++ thisProcess.openUDPPort(3000)).postln;
 OSCdef(\\nebtest_query, {
     ~neb.controls.do { |name| ~nebSynth.get(name, { |v| ("NEBTEST value " ++ name ++ " " ++ v).postln }) };

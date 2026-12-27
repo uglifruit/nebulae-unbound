@@ -29,7 +29,7 @@ The cards are docs/manual/start/<instrument>.md (the names in tools/nebinfo.py's
   ...
 
 `set:` gives each knob's position as a clock face: min (fully anticlockwise, 7 o'clock), 8 .. 11, noon, 1 .. 4,
-max (5 o'clock), or a half hour (10:30); - = not used (drawn pale). Speed also takes lclick / rclick (its two clicks) and between (noon, between them),
+max (5 o'clock), or a half hour (10:30); - = not used (drawn pale). Speed also takes lclick / rclick (its two clicks), between (noon, between them) and turn (its turns are the control),
 Pitch takes click (its home, 0.6). `lit:` lists the buttons to light. `labels:` overrides the drawing's short label for
 a control (otherwise it's the guide's panel-map label, as on the companion display). The jacks in the Patch table's
 first column get a cable on the drawing (an open ring when the second column says "optional"). The rest of the card
@@ -109,6 +109,8 @@ def position(ctrl, word):
     w = word.lower()
     if w == "-":
         return None, "not used"
+    if ctrl == "speed" and w == "turn":                     # the encoder as a control, not a position (mainspring)
+        return None, "turn it"
     if ctrl == "speed" and w in ("lclick", "rclick"):
         return (0.375, "left click") if w == "lclick" else (0.625, "right click")
     if ctrl == "speed" and w == "between":

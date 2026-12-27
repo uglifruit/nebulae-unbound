@@ -10,6 +10,27 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-27: uf2_17, the stick's `midi/` folder and the Speed encoder's raw steps** (for sc_mainspring, SC 21:
+a clockwork music box; docs/MAINSPRING.md). Two additions to uf2_16:
+- `stickfolders.MIDI_TREES`: the stick's `midi/` mirrored to `/home/alarm/midi/` (subfolders too, `.mid` / `.midi`
+  only, keeping `TREE_MIN_FREE`), like `samples/`.
+- `speedsteps <n>`: the Speed encoder's raw steps since the last pass (+ clockwise), unclamped, no acceleration, no
+  stability hold-back. `ui.set_speed_amount` adds each pass's steps (not while the click is down; it isn't called
+  while Source is held, when Speed is the input gain) to `ControlHandler.add_speed_steps`, which counts only in the
+  SuperCollider bank; the SC bundle sends it after `resetgate` and empties it. Pd and Csound get nothing new, and
+  `speed` itself is unchanged (the owner asked: no effect on other patches, no measurable CPU).
+Files changed: `controlhandler.py`, `ui.py`, `stickfolders.py`, the VERSION line.
+- **Install:** `firmware/dist/v2_1_2_uf2_17/neb_update.zip` to the stick root, unplug every CV/gate cable, power on,
+  wait for the update LEDs and the reboot. `neb_log.txt`: "Firmware updated to: v2_1_2_uf2_17", and at the next load
+  with a `midi/` folder "midi/: copied N files". Revert: uf2_16's zip (sc_mainspring then plays its built-in study
+  and winds roughly from the Speed position).
+- **Test:** `21_sc_mainspring` with the demo `midi/` folder: the waltz plays; Speed clockwise winds (ratchet clicks,
+  Blend up), Record twice = Crank, Speed turns it smoothly both ways.
+- **Tests:** 145 logic (2 new: `TestScResetGate.test_speedsteps`, `TestStickFolders.test_midi_tree`; the two
+  resetgate tests now find it second-last), 15 build, `tools/py2check.sh` 44 files clean, crashwatch 20/20,
+  bootclock 12/12.
+- `neb_update.zip` sha256 `498687d279e2505037cb33a95ca5504ccd2eecec776155a965c57da8d3aea4a4`.
+
 **Built 2026-12-19: uf2_16, Reset's gate level for SuperCollider** (sc_multisample on hardware: notes cut short, a
 step behind, some missed; the owner's pick: "Firmware + gates"). The `reset` channel is a 10 ms pulse per rising edge
 (`digitaldata.output_period`), so a patch never knew a gate's length. Now, in the Pd/SC stream and for the

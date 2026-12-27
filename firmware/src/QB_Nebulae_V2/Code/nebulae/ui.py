@@ -388,6 +388,8 @@ class UserInterface(object):
         inc = self.get_delta("speed")
         if self.speed_click.state() == True:
             inc = 0
+        if inc:
+            self.controlhandler.add_speed_steps(inc)    # uf2_17: raw steps (speedsteps, SuperCollider only)
         if self.speed_delay == -1:
             if inc > 0:
                 if self.speed_inc_dir == 1:

@@ -82,3 +82,5 @@ sc_turntable.alt.density = 1, 2, 3, 4 beats
 sc_cmdloop.start = ~1 plain, ~2 every 4th step reversed, half-speed drops, stutters, jumps back, double-time flurries, a reversed beat, stutters and skips, gating, speed games, skips, heavy stutter, holds and reverses, everything in pairs, cycling chaos, ~16 new random commands every bar
 sc_cmdloop.size = a 16th, an 8th, a quarter, a half note
 sc_cmdloop.alt.start = 1, 2, 4 bars
+sc_mainspring.record = Governed, Ungoverned, Crank, Motor
+sc_mainspring.window = wood, kalimba, music box, glass, bell, heavy metal

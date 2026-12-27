@@ -115,6 +115,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **sc_cmdloop** | SuperCollider | A looper played by a sequence of commands |
 | **sc_multisample** | SuperCollider | Your sample sets played on V/oct: velocity layers, round robins (a `samples` folder on the stick; firmware uf2_15) |
 | **sc_spectral** | SuperCollider | Spectral Clouds+ (the Pd spectral) rebuilt without the clicks (needs the new `sc_runtime.tgz`) |
+| **sc_mainspring** | SuperCollider | A clockwork music box for your MIDI files: wind it, crank it, rake it, wear it out (a `midi` folder on the stick; firmware uf2_17) |
 | **999_fw_backup** | Csound | Utility: firmware backup and inventory (parked in `parked/`, see Utilities) |
 
 ## Also on the stick
@@ -125,6 +126,7 @@ These are files the firmware or the instruments need:
 - `radio/` (sc_radio's stations: any WAV, AIFF or FLAC files);
 - `records/` (sc_turntable's records and sc_cmdloop's files: any WAV, AIFF or FLAC files; firmware uf2_12);
 - `samples/` (sc_multisample's instruments, one folder each, files named by note; firmware uf2_15);
+- `midi/` (sc_mainspring's MIDI files, `.mid` / `.midi`, subfolders too; firmware uf2_17);
 - `neb_fwbackup/` (the firmware backup: **keep it**, the revert to stock uses it);
 - the `.wav` and `.flac` sounds (the loopers, Realms and ReconetC play them);
 - the community instruments' own manuals (`avalon.pdf`, `mars_affects.pdf`, `realms.pdf` and others).

@@ -884,19 +884,19 @@ class TestScResetGate(unittest.TestCase):
         for gate, button in [(0, 0), (1, 0), (1, 0), (0, 0), (0, 1), (1, 1), (0, 0)]:
             inp.gate, inp.button = gate, button
             ch.updateAll()
-            got.append(ch.pdSock.sent[-1][-1])
+            got.append(ch.pdSock.sent[-1][-2])              # uf2_17: speedsteps follows it
         self.assertEqual(got, ["resetgate 0", "resetgate 1", "resetgate 1", "resetgate 0", "resetgate 1",
                                "resetgate 1", "resetgate 0"])
         inp.gate, inp.ignore_gate = 1, True                 # an ignored jack doesn't count
         ch.updateAll()
-        self.assertEqual(ch.pdSock.sent[-1][-1], "resetgate 0")
+        self.assertEqual(ch.pdSock.sent[-1][-2], "resetgate 0")
 
     def test_last_in_the_bundle_and_sc_only(self):
         ch = self.make("supercollider")
         ch.channeldict["reset"].input = FakeResetInput(gate=1)
         ch.updateAll()
         names = [m.split()[0] for m in ch.pdSock.sent[-1]]
-        self.assertEqual(names[-1], "resetgate")
+        self.assertEqual(names[-2:], ["resetgate", "speedsteps"])   # uf2_17: speedsteps last
         self.assertLess(names.index("pitch"), names.index("resetgate"))
         pd = self.make("puredata")
         pd.channeldict["reset"].input = FakeResetInput(gate=1)
@@ -907,6 +907,27 @@ class TestScResetGate(unittest.TestCase):
         ch = self.make("supercollider")
         ch.channeldict["reset"].input = None               # no input object at all
         self.assertEqual(ch.reset_gate_level(), 0)
+
+    def test_speedsteps(self):
+        """uf2_17: the Speed encoder's raw steps since the last pass, SuperCollider only, last in the bundle."""
+        ch = self.make("supercollider")
+        ch.updateAll()
+        self.assertEqual(ch.pdSock.sent[-1][-2:], ["resetgate 0", "speedsteps 0"])
+        ch.add_speed_steps(3)
+        ch.add_speed_steps(-1)
+        ch.updateAll()
+        self.assertEqual(ch.pdSock.sent[-1][-1], "speedsteps 2")
+        ch.updateAll()                                      # sent once, then empty
+        self.assertEqual(ch.pdSock.sent[-1][-1], "speedsteps 0")
+        ch.add_speed_steps(-40)                             # unclamped either way
+        ch.updateAll()
+        self.assertEqual(ch.pdSock.sent[-1][-1], "speedsteps -40")
+        ch.add_speed_steps(None)                            # never raises
+        pd = self.make("puredata")
+        pd.add_speed_steps(5)
+        pd.updateAll()
+        self.assertFalse(any(m.startswith("speedsteps") for m in pd.pdSock.sent[-1]))
+        self.assertEqual(pd.speed_steps, 0)                 # Pd / Csound never pile them up
 
 
 class FakeLogger(object):
@@ -1592,6 +1613,33 @@ class TestStickFolders(unittest.TestCase):
         mb = 1024 * 1024
         log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 100 * mb)
         self.assertTrue(any(l.startswith("samples/: NOT copied clarinet/D4_v1.wav") and "300 MB" in l for l in log), log)
+
+    def test_midi_tree(self):
+        # uf2_17: midi/ (sc_mainspring's MIDI files) mirrored whole, .mid / .midi only, keeping TREE_MIN_FREE
+        self.assertIn(("midi", "midi"), stickfolders.MIDI_TREES)
+        def put_m(rel, data="MThd"):
+            path = self.usb + "midi/" + rel
+            if not os.path.isdir(os.path.dirname(path)):
+                os.makedirs(os.path.dirname(path))
+            with open(path, "w") as f:
+                f.write(data)
+            os.utime(path, (1600000000, 1600000000))
+        for rel in ("waltz.mid", "Song.MIDI", "notes.txt", "a.wav", "set2/b.mid", ".hidden.mid"):
+            put_m(rel)
+        log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 10 ** 12)
+        self.assertIn("midi/: copied 3 files", log)
+        got = sorted(os.path.relpath(os.path.join(r, f), self.home + "midi").replace(os.sep, "/")
+                     for r, ds, fs in os.walk(self.home + "midi") for f in fs)
+        self.assertEqual(got, ["Song.MIDI", "set2/b.mid", "waltz.mid"])
+        self.assertFalse(any(l.startswith("midi/") for l in
+                             stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 10 ** 12)))  # unchanged
+        os.remove(self.usb + "midi/waltz.mid")
+        log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 10 ** 12)
+        self.assertIn("midi/: removed 1 file", log)
+        mb = 1024 * 1024
+        put_m("c.mid", "y" * 1000)                          # 100 MB free is plenty for MIDI (the 50 MB reserve)
+        log = stickfolders.copy_from_usb(self.usb, self.home, free=lambda p: 100 * mb)
+        self.assertIn("midi/: copied 1 file", log)
 
     def test_never_raises(self):
         self.put("a.wav", "a")

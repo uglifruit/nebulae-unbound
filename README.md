@@ -2748,6 +2748,43 @@ Guide: [`19k_sc_spectral.md`](docs/manual/19k_sc_spectral.md) · display files: 
 
 </details>
 
+<details>
+<summary><b>sc_mainspring</b> · SC MAINSPRING — A clockwork music box for your MIDI files</summary>
+
+Guide: [`19l_sc_mainspring.md`](docs/manual/19l_sc_mainspring.md) · display files: [`sc_mainspring.map.txt`](display/info/sc_mainspring.map.txt), [`sc_mainspring.help.txt`](display/info/sc_mainspring.help.txt)
+
+**about** (top of the card): A SuperCollider music box. A MIDI file is the pattern of pins on its cylinder; you drive the mechanism (wind the spring, turn the crank, or let a motor run it) and shape the tines it plucks. Every note is a strike on a tine that rings until its energy is gone, from soft wood to glass, bells and heavy metal. Rake the chords into strums, let the mechanism wobble and hesitate like an old box, or let the spring run down mid-tune.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **TUNING, 1V/oct** | Tuning, in semitones (the click = as written). Playback speed never changes it |  |
+| main | Speed | **WIND the spring / CRANK** | Clockwise winds the mainspring (ratchet clicks; past full the clutch slips), anticlockwise lets it down. In Crank, it is the crank: the faster you turn, the faster it plays, backwards too |  |
+| main | Start | **SPEED 0.1x .. 1x .. 4x** | Playback speed: 0.1x (fully anticlockwise), 1x the file's own tempo at noon (a small dead zone), 4x (fully clockwise). The file's tempo changes are kept |  |
+| main | Size | **RAKE** | Rake: chords become strums. Noon: notes together (a small dead zone). Anticlockwise: high notes first, down to the low ones; clockwise: low to high. Up to 250 ms across a chord; single notes are never moved |  |
+| main | Density | **INSTABILITY** | Mechanical instability: the cylinder's speed wanders and flutters, it hesitates now and then (a small knock), strikes drift in strength and bent pins land a little early or late. Fully anticlockwise: exactly the file |  |
+| main | Overlap | **RING** | How long the tines ring: short muted plinks to several seconds |  |
+| main | Window | **MATERIAL** | Material, a smooth sweep through six: wood, kalimba, music box (11 o'clock), glass, bell, heavy metal | **modes:** wood · kalimba · music box · glass · bell · heavy metal |
+| main | Blend | **MECHANISM noises** | The mechanism's noises: the ratchet, gear ticks, the governor's fan, the spring creaking, scraping when it is unstable, the pins, the last click when the spring runs out. Fully anticlockwise: none |  |
+| main | Record | **DRIVE** | The next transport: Governed, Ungoverned, Crank, Motor, round again. It loads in Governed | **modes:** Governed · Ungoverned · Crank · Motor<br>LED: flips with each press (it doesn't show which) |
+| main | File | **NEXT FILE** | tap: The next MIDI file (from the start; the spring keeps its energy) / held 1 s: The previous file |  |
+| main | Source | **LOOP** | tap (button or gate): Loop: lit = the file goes round again, unlit = it plays once and stops at the end | LED: lit = loop<br>small print: lit |
+| main | Reset | **TO THE START** | Back to the start of the file. The spring keeps its energy |  |
+| main | Freeze | **PAUSE** | Pause: the cylinder stops where it is, the tines ring out, the spring keeps its energy | LED: lit = paused |
+| alt | Pitch | **Tine tuning imperfection** | Tine tuning imperfection: each tine its own error (up to 35 cents), the same every time, plus a very slow drift | default: in tune |
+| alt | Speed | **The module's input gain** | The module's input gain, as always |  |
+| alt | Start | **Inertia** | Inertia: light (speed changes at once) to heavy (it takes seconds to speed up and slow down; the crank feels like a flywheel) | default: light |
+| alt | Size | **Rake irregularity** | Rake irregularity: each pin early or late and each tine stiffer or softer, the same on every pass; chords spread raggedly even with no rake | default: regular |
+| alt | Density | **Drift speed** | Drift speed: how fast the instability moves, slow drifts to quick flutter | default: slow |
+| alt | Overlap | **Sympathetic resonance** | Sympathetic resonance: a strike sets related tines ringing softly (octaves, fifths, fourths, thirds, neighbours) | default: none |
+| alt | Window | **Inharmonicity** | Inharmonicity: the overtones pulled away from their usual places (the pitch stays) | default: none |
+| alt | Blend | **Spring capacity** | Spring capacity: a full wind lasts 60 s to 10 min of music at 1x | default: 60 s |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_mainspring: the knob page](docs/img/display/sc_mainspring_knobs.png) | ![sc_mainspring: the quick-reference card](docs/img/display/sc_mainspring_card.png) |
+
+</details>
+
 <!-- display-gallery:end -->
 
 ## Experimental
