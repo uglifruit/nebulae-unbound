@@ -16,18 +16,18 @@ density,0.5
 window,0.75
 overlap,0.5
 blend,0.3
-start_alt,0
-size_alt,0
-density_alt,0
+start_alt,0.2
+size_alt,0.2
+density_alt,0.2
 window_alt,0.7
-overlap_alt,0
+overlap_alt,0.2
 blend_alt,0
 pitch_alt,0
 nebconfigend
 
-; tetrad.instr - four oscillators A B C D tuned as ratios of one fundamental, linked by ten algorithms: free, two
+; tetrad.instr - four oscillators A B C D tuned as ratios of one fundamental, linked by eleven algorithms: free, two
 ; FM pairs, an FM cascade, mutual FM, an FM ring, ring modulation, sync, a phase-coupled swarm, a predator-prey
-; ecology and logic. The whole network moves from 0.05 Hz to audio and keeps its ratios, so the same patch is a
+; ecology, logic and chirp (mutual FM tuned to chatter at the shapes' edges, its register on Pitch). The whole network moves from 0.05 Hz to audio and keeps its ratios, so the same patch is a
 ; set of related LFO rhythms, a pulsing texture or a pitched complex oscillator.
 ; NebulaePD, 2026-12-26, after the owner's brief (Quartat, renamed tetrad: 019 is already "quartet"). Decisions and
 ; alternatives: docs/TETRAD.md. 2026-12-27: the lean engine (the first one, all per-sample, was about 2x the
@@ -45,13 +45,13 @@ nebconfigend
 ; Freeze   (LED) the drift holds where it is
 ; Source   each press scatters the four phases
 ; Pulse    A's cycle as a gate (divided by octaves above 40 Hz); in Logic the left logic bit
-; alt: Start / Size / Density / Overlap = the shape of A..D (sine, triangle, saw, square, narrow pulse),
+; alt: Start / Size / Density / Overlap = the shape of A..D (off, sine, triangle, saw, square, narrow pulse),
 ;      Window = stereo width, Blend = drift depth, Speed = the Nebulae's own input gain (unused here)
 ;
 ; Instruments: 1 launcher, 10 controls, 20 the engine, 30 Pulse.
 ; The engine: the four phases live at block rate (32 samples). Free, Parallel FM, Cascade, Ring and Predator-prey
-; are feed-forward, so they run as vectors over the block from those phases; Mutual, Circular, Sync, Swarm and Logic
-; need each sample of each oscillator, so they run in a per-sample opcode that takes the phases in and hands them
+; are feed-forward, so they run as vectors over the block from those phases; Mutual, Circular, Sync, Swarm, Logic and
+; Chirp need each sample of each oscillator, so they run in a per-sample opcode that takes the phases in and hands them
 ; back. Every oscillator reads band-limited wavetables (one per octave band, made at load with GEN30), so the
 ; shapes are alias-free without per-sample corrections.
 ; Csound 6.09/6.11 rules kept: no arrays (scalars only); no loop inside if/then; tables read into scalars.
@@ -61,7 +61,7 @@ giHar ftgen 0, 0, -9, -2, -2.3219281, -2, -1.5849625, -1, 0, 1, 1.5849625, 2, 2.
 giRat ftgen 0, 0, -19, -2, -2.3219281, -2, -1.5849625, -1.3219281, -1, -0.7369656, -0.5849625, -0.4150375, \
     -0.3219281, 0, 0.3219281, 0.4150375, 0.5849625, 0.7369656, 1, 1.3219281, 1.5849625, 2, 2.3219281
 ; level per algorithm (matched by tools/tetrad_sim.py "level")
-giGn ftgen 0, 0, -10, -2, 0.62, 0.42, 0.42, 0.58, 0.55, 0.86, 0.61, 0.62, 0.82, 0.62
+giGn ftgen 0, 0, -11, -2, 0.62, 0.42, 0.42, 0.58, 0.55, 0.86, 0.61, 0.62, 0.82, 0.62, 0.65
 ; the sample index within a block, 0..31 (exact a-rate ramp through tablera)
 giRmp ftgen 0, 0, -32, -7, 0, 32, 32
 
@@ -107,6 +107,8 @@ giWg = 1 - exp(-ksmps / (0.010 * sr))             ; Window glide (10 ms)
 giFa = ksmps / (0.012 * sr)                       ; algorithm dip, per block (12 ms down, 12 ms up)
 giFr = ksmps / (0.0015 * sr)                      ; Reset / scatter dip (1.5 ms down, 1.5 ms up)
 giFb = 1 - exp(-6.2831853 * 4000 / sr)           ; feedback FM: the fed-back signal low-passed at 4 kHz
+#define CHF #4000#
+#define CHI #3.0#
 giPdiv = 40                                       ; Pulse: above this A is divided by octaves
 
 seed 7
@@ -180,12 +182,19 @@ gkTh init 0
 gkMx init 0
 gkClr init 0
 gkSalg init 3
+gkV1 init 1
+gkV2 init 1
+gkV3 init 1
+gkV4 init 1
+gkFbC init 0.4
 
-; ---- a shape's per-block settings: S shape (0..1) -> G segment (0 sine/tri, 1 tri/saw, 2 saw/square,
-; 3 square/pulse), F the crossfade within it, W the pulse width; I the increment -> TS / TT its saw / triangle
-; tables for its octave band
-#define SHAPE(S'I'G'F'W'TS'TT) #
-kq = $S. * 4
+; ---- a shape's per-block settings: S shape (0..1): its first fifth fades the oscillator in from off (V its level,
+; 0 below 0.02), then G segment (0 sine/tri, 1 tri/saw, 2 saw/square, 3 square/pulse), F the crossfade within it,
+; W the pulse width; I the increment -> TS / TT its saw / triangle tables for its octave band
+#define SHAPE(S'I'G'F'W'TS'TT'V) #
+kq = $S. * 5
+$V. = min(max((kq - 0.1) / 0.9, 0), 1)
+kq = max(kq - 1, 0)
 $G. = (kq >= 3 ? 3 : int(kq))
 $F. = kq - $G.
 $W. = 0.5 - 0.42 * ($G. == 3 ? $F. : 0)
@@ -197,7 +206,7 @@ $TT. = 221 + kq
 #
 
 ; ---- one oscillator over the block (a-rate): read phase P -> Y
-#define AWAVE(P'G'F'W'TS'TT'Y) #
+#define AWAVE(P'G'F'W'TS'TT'V'Y) #
 if $G. == 0 then
     $Y. tableikt $P., 200, 1, 0, 1
     if $F. > 0 then
@@ -217,10 +226,11 @@ else
     awq tableikt $P. + 0.5, $TS., 1, 0, 1
     $Y. = (aws - awq) / (2 - $W. - $W.)
 endif
+$Y. = $Y. * $V.
 #
 
 ; ---- one oscillator, one sample (k-rate, inside the per-sample opcode): read phase P -> Y
-#define KWAVE(P'G'F'W'TS'TT'Y) #
+#define KWAVE(P'G'F'W'TS'TT'V'Y) #
 if $G. == 0 then
     $Y. tableikt $P., 200, 1, 0, 1
     if $F. > 0 then
@@ -240,6 +250,7 @@ else
     kwq tableikt $P. + 0.5, $TS., 1, 0, 1
     $Y. = (kws - kwq) / (2 - $W. - $W.)
 endif
+$Y. = $Y. * $V.
 #
 
 ; ---- a step of size J in a signal heard at gains GL / GR, X samples before now (0..1): the band-limited
@@ -305,10 +316,15 @@ if kcn == 0 then
     ks3 = gkS3
     ks4 = gkS4
     kt1 = gkT1
+    kv1 = gkV1
     kt2 = gkT2
+    kv2 = gkV2
     kt3 = gkT3
+    kv3 = gkV3
     kt4 = gkT4
+    kv4 = gkV4
     kalg = gkSalg
+    kfbc = (kalg == 10 ? gkFbC : giFb)
     if gkClr == 1 then
         ky1 = 0
         ky2 = 0
@@ -328,13 +344,14 @@ if kcn == 0 then
 endif
 kL = 0
 kR = 0
-if kalg == 3 then
+if kalg == 3 || kalg == 10 then
     ; ---- Mutual FM: A <-> B (left), C <-> D (right); each hears the other's last two samples averaged and
-    ; low-passed at 4 kHz (no hunting at Nyquist)
-    kmA = kmA + giFb * (0.5 * (ky2 + kz2) - kmA)
-    kmB = kmB + giFb * (0.5 * (ky1 + kz1) - kmB)
-    kmC = kmC + giFb * (0.5 * (ky4 + kz4) - kmC)
-    kmD = kmD + giFb * (0.5 * (ky3 + kz3) - kmD)
+    ; low-passed at 4 kHz (no hunting at Nyquist). Chirp: the same loop, its low-pass following Pitch, so the
+    ; chatter at each saw / square edge (cheeps) has a register you can play
+    kmA = kmA + kfbc * (0.5 * (ky2 + kz2) - kmA)
+    kmB = kmB + kfbc * (0.5 * (ky1 + kz1) - kmB)
+    kmC = kmC + kfbc * (0.5 * (ky4 + kz4) - kmC)
+    kmD = kmD + kfbc * (0.5 * (ky3 + kz3) - kmD)
     kz1 = ky1
     kz2 = ky2
     kz3 = ky3
@@ -343,10 +360,10 @@ if kalg == 3 then
     kp2 = kp2 + ki2
     kp3 = kp3 + ki3
     kp4 = kp4 + ki4
-    $KWAVE((kp1 + gkXA * kmA)'kg1'kf1'kw1'ks1'kt1'ky1)
-    $KWAVE((kp2 + gkXB * kmB)'kg2'kf2'kw2'ks2'kt2'ky2)
-    $KWAVE((kp3 + gkXC * kmC)'kg3'kf3'kw3'ks3'kt3'ky3)
-    $KWAVE((kp4 + gkXD * kmD)'kg4'kf4'kw4'ks4'kt4'ky4)
+    $KWAVE((kp1 + gkXA * kmA)'kg1'kf1'kw1'ks1'kt1'kv1'ky1)
+    $KWAVE((kp2 + gkXB * kmB)'kg2'kf2'kw2'ks2'kt2'kv2'ky2)
+    $KWAVE((kp3 + gkXC * kmC)'kg3'kf3'kw3'ks3'kt3'kv3'ky3)
+    $KWAVE((kp4 + gkXD * kmD)'kg4'kf4'kw4'ks4'kt4'kv4'ky4)
     kL = 0.65 * ky1 + 0.35 * ky2
     kR = 0.65 * ky3 + 0.35 * ky4
 elseif kalg == 4 then
@@ -357,10 +374,10 @@ elseif kalg == 4 then
     kp2 = kp2 + ki2
     kp3 = kp3 + ki3
     kp4 = kp4 + ki4
-    $KWAVE((kp1 + gkXA * kmA)'kg1'kf1'kw1'ks1'kt1'ky1)
-    $KWAVE((kp2 + gkXB * ky1)'kg2'kf2'kw2'ks2'kt2'ky2)
-    $KWAVE((kp3 + gkXC * ky2)'kg3'kf3'kw3'ks3'kt3'ky3)
-    $KWAVE((kp4 + gkXD * ky3)'kg4'kf4'kw4'ks4'kt4'ky4)
+    $KWAVE((kp1 + gkXA * kmA)'kg1'kf1'kw1'ks1'kt1'kv1'ky1)
+    $KWAVE((kp2 + gkXB * ky1)'kg2'kf2'kw2'ks2'kt2'kv2'ky2)
+    $KWAVE((kp3 + gkXC * ky2)'kg3'kf3'kw3'ks3'kt3'kv3'ky3)
+    $KWAVE((kp4 + gkXD * ky3)'kg4'kf4'kw4'ks4'kt4'kv4'ky4)
     kL = 0.5 * (ky1 + ky3)
     kR = 0.5 * (ky2 + ky4)
 elseif kalg == 6 then
@@ -386,38 +403,38 @@ elseif kalg == 6 then
     if kp4 >= 1 then
         kp4 = kp4 - 1
     endif
-    $KWAVE(kp1'kg1'kf1'kw1'ks1'kt1'ky1)
+    $KWAVE(kp1'kg1'kf1'kw1'ks1'kt1'kv1'ky1)
     kxA = kp1 / (ki1 + 0.0000001)
     kxC = kp3 / (ki3 + 0.0000001)
-    $KWAVE(kp3'kg3'kf3'kw3'ks3'kt3'ky3)
+    $KWAVE(kp3'kg3'kf3'kw3'ks3'kt3'kv3'ky3)
     if kwA == 1 && gkKC > 0 then
         kyo = ky3
         kt = kxA * ki3 - kp3
         kp3 = kp3 + gkKC * (kt - round(kt))
         kp3 = kp3 - floor(kp3)
-        $KWAVE(kp3'kg3'kf3'kw3'ks3'kt3'ky3)
+        $KWAVE(kp3'kg3'kf3'kw3'ks3'kt3'kv3'ky3)
         $JUMP((ky3 - kyo)'kxA'0.25'0)
         if gkKC >= 0.999 then
             kwC = 1
             kxC = kxA
         endif
     endif
-    $KWAVE(kp2'kg2'kf2'kw2'ks2'kt2'ky2)
+    $KWAVE(kp2'kg2'kf2'kw2'ks2'kt2'kv2'ky2)
     if kwA == 1 then
         kyo = ky2
         kt = kxA * ki2 - kp2
         kp2 = kp2 + gkKB * (kt - round(kt))
         kp2 = kp2 - floor(kp2)
-        $KWAVE(kp2'kg2'kf2'kw2'ks2'kt2'ky2)
+        $KWAVE(kp2'kg2'kf2'kw2'ks2'kt2'kv2'ky2)
         $JUMP((ky2 - kyo)'kxA'0.75'0)
     endif
-    $KWAVE(kp4'kg4'kf4'kw4'ks4'kt4'ky4)
+    $KWAVE(kp4'kg4'kf4'kw4'ks4'kt4'kv4'ky4)
     if kwC == 1 then
         kyo = ky4
         kt = kxC * ki4 - kp4
         kp4 = kp4 + gkKB * (kt - round(kt))
         kp4 = kp4 - floor(kp4)
-        $KWAVE(kp4'kg4'kf4'kw4'ks4'kt4'ky4)
+        $KWAVE(kp4'kg4'kf4'kw4'ks4'kt4'kv4'ky4)
         $JUMP((ky4 - kyo)'kxC'0'0.75)
     endif
     kL = kL + 0.25 * ky1 + 0.75 * ky2
@@ -437,10 +454,10 @@ elseif kalg == 7 then
     kp2 = kp2 - floor(kp2)
     kp3 = kp3 - floor(kp3)
     kp4 = kp4 - floor(kp4)
-    $KWAVE(kp1'kg1'kf1'kw1'ks1'kt1'ky1)
-    $KWAVE(kp2'kg2'kf2'kw2'ks2'kt2'ky2)
-    $KWAVE(kp3'kg3'kf3'kw3'ks3'kt3'ky3)
-    $KWAVE(kp4'kg4'kf4'kw4'ks4'kt4'ky4)
+    $KWAVE(kp1'kg1'kf1'kw1'ks1'kt1'kv1'ky1)
+    $KWAVE(kp2'kg2'kf2'kw2'ks2'kt2'kv2'ky2)
+    $KWAVE(kp3'kg3'kf3'kw3'ks3'kt3'kv3'ky3)
+    $KWAVE(kp4'kg4'kf4'kw4'ks4'kt4'kv4'ky4)
     kL = 0.4375 * ky1 + 0.3125 * ky2 + 0.1875 * ky3 + 0.0625 * ky4
     kR = 0.0625 * ky1 + 0.1875 * ky2 + 0.3125 * ky3 + 0.4375 * ky4
 else
@@ -455,10 +472,10 @@ else
     kp2 = kp2 + ki2
     kp3 = kp3 + ki3
     kp4 = kp4 + ki4
-    $KWAVE(kp1'kg1'kf1'kw1'ks1'kt1'ky1)
-    $KWAVE(kp2'kg2'kf2'kw2'ks2'kt2'ky2)
-    $KWAVE(kp3'kg3'kf3'kw3'ks3'kt3'ky3)
-    $KWAVE(kp4'kg4'kf4'kw4'ks4'kt4'ky4)
+    $KWAVE(kp1'kg1'kf1'kw1'ks1'kt1'kv1'ky1)
+    $KWAVE(kp2'kg2'kf2'kw2'ks2'kt2'kv2'ky2)
+    $KWAVE(kp3'kg3'kf3'kw3'ks3'kt3'kv3'ky3)
+    $KWAVE(kp4'kg4'kf4'kw4'ks4'kt4'kv4'ky4)
     kth = gkTh
     kmx = gkMx
     ka = (ky1 > kth ? 1 : 0)
@@ -597,7 +614,7 @@ if kfs == 1 && kfired == 0 && kt - kdown >= 1 then
     kfired = 1
 endif
 if kfs == 0 && kfp == 1 && kfired == 0 then
-    kalg = (kalg + 1) % 10
+    kalg = (kalg + 1) % 11
 endif
 kfp = kfs
 gkAlgW = kalg
@@ -696,6 +713,9 @@ gkSh3 = min(max(gkdensity_alt, 0), 1)
 gkSh4 = min(max(gkoverlap_alt, 0), 1)
 gkCp = min(max(gkblend, 0), 1)
 gkWid = min(max(gkwindow_alt, 0), 1)
+; Chirp's register: its feedback low-pass at CHF Hz x 4^(Pitch's octaves), 300 Hz - 12 kHz (the loop's own few
+; samples of delay halve the filter's effect, so two octaves of filter = about an octave of cheep)
+gkFbC = 1 - exp(-6.2831853 * min(max($CHF * exp(0.6931472 * 2 * kpo), 300), 12000) / sr)
 endin
 
 ; ============================== 20: the engine =================================================================
@@ -802,10 +822,10 @@ gkX2 = kx2
 gkX3 = kx3
 gkX4 = kx4
 ; ---- shapes and octave bands
-$SHAPE(gkSh1'ki1'kg1'kf1'kw1'kts1'ktt1)
-$SHAPE(gkSh2'ki2'kg2'kf2'kw2'kts2'ktt2)
-$SHAPE(gkSh3'ki3'kg3'kf3'kw3'kts3'ktt3)
-$SHAPE(gkSh4'ki4'kg4'kf4'kw4'kts4'ktt4)
+$SHAPE(gkSh1'ki1'kg1'kf1'kw1'kts1'ktt1'kv1)
+$SHAPE(gkSh2'ki2'kg2'kf2'kw2'kts2'ktt2'kv2)
+$SHAPE(gkSh3'ki3'kg3'kf3'kw3'kts3'ktt3'kv3)
+$SHAPE(gkSh4'ki4'kg4'kf4'kw4'kts4'ktt4'kv4)
 ; ---- FM indices (radians, capped so carrier + sidebands stay under 18 kHz), couplings
 kf1h = ki1 * sr
 kf2h = ki2 * sr
@@ -829,6 +849,12 @@ elseif kalg == 3 then
     kiB = min(kim, max(0, (18000 - kf2h) / max(kf1h, 0.01) - 1))
     kiC = min(kim, max(0, (18000 - kf3h) / max(kf4h, 0.01) - 1))
     kiD = min(kim, max(0, (18000 - kf4h) / max(kf3h, 0.01) - 1))
+elseif kalg == 10 then
+    kic = $CHI * kc
+    kiA = min(kic, max(0, (18000 - kf1h) / max(kf2h, 0.01) - 1))
+    kiB = min(kic, max(0, (18000 - kf2h) / max(kf1h, 0.01) - 1))
+    kiC = min(kic, max(0, (18000 - kf3h) / max(kf4h, 0.01) - 1))
+    kiD = min(kic, max(0, (18000 - kf4h) / max(kf3h, 0.01) - 1))
 elseif kalg == 4 then
     kiA = min(kim, max(0, (18000 - kf1h) / max(kf4h, 0.01) - 1))
     kiB = min(kim, max(0, (18000 - kf2h) / max(kf1h, 0.01) - 1))
@@ -849,10 +875,10 @@ if kalg == 0 || kalg == 1 || kalg == 2 || kalg == 5 || kalg == 8 then
     aP4 = kp4 + ki4 * aR
     if kalg == 0 then
         ; ---- Free: all four, spread A B | C D; Blend drives each side through a soft clipper
-        $AWAVE(aP1'kg1'kf1'kw1'kts1'ktt1'ay1)
-        $AWAVE(aP2'kg2'kf2'kw2'kts2'ktt2'ay2)
-        $AWAVE(aP3'kg3'kf3'kw3'kts3'ktt3'ay3)
-        $AWAVE(aP4'kg4'kf4'kw4'kts4'ktt4'ay4)
+        $AWAVE(aP1'kg1'kf1'kw1'kts1'ktt1'kv1'ay1)
+        $AWAVE(aP2'kg2'kf2'kw2'kts2'ktt2'kv2'ay2)
+        $AWAVE(aP3'kg3'kf3'kw3'kts3'ktt3'kv3'ay3)
+        $AWAVE(aP4'kg4'kf4'kw4'kts4'ktt4'kv4'ay4)
         aL = 0.4375 * ay1 + 0.3125 * ay2 + 0.1875 * ay3 + 0.0625 * ay4
         aR2 = 0.0625 * ay1 + 0.1875 * ay2 + 0.3125 * ay3 + 0.4375 * ay4
         if kc > 0 then
@@ -863,36 +889,36 @@ if kalg == 0 || kalg == 1 || kalg == 2 || kalg == 5 || kalg == 8 then
         endif
     elseif kalg == 1 then
         ; ---- Parallel FM: B -> A (left), D -> C (right)
-        $AWAVE(aP2'kg2'kf2'kw2'kts2'ktt2'ay2)
-        $AWAVE(aP4'kg4'kf4'kw4'kts4'ktt4'ay4)
-        $AWAVE((aP1 + kXA * ay2)'kg1'kf1'kw1'kts1'ktt1'ay1)
-        $AWAVE((aP3 + kXC * ay4)'kg3'kf3'kw3'kts3'ktt3'ay3)
+        $AWAVE(aP2'kg2'kf2'kw2'kts2'ktt2'kv2'ay2)
+        $AWAVE(aP4'kg4'kf4'kw4'kts4'ktt4'kv4'ay4)
+        $AWAVE((aP1 + kXA * ay2)'kg1'kf1'kw1'kts1'ktt1'kv1'ay1)
+        $AWAVE((aP3 + kXC * ay4)'kg3'kf3'kw3'kts3'ktt3'kv3'ay3)
         aL = ay1
         aR2 = ay3
     elseif kalg == 2 then
         ; ---- Cascade: A -> B -> C -> D; D is heard, its last stage a little lighter on the left, heavier on the
         ; right
-        $AWAVE(aP1'kg1'kf1'kw1'kts1'ktt1'ay1)
-        $AWAVE((aP2 + kXB * ay1)'kg2'kf2'kw2'kts2'ktt2'ay2)
-        $AWAVE((aP3 + kXC * ay2)'kg3'kf3'kw3'kts3'ktt3'ay3)
-        $AWAVE((aP4 + 0.8 * kXD * ay3)'kg4'kf4'kw4'kts4'ktt4'ay4)
-        $AWAVE((aP4 + 1.25 * kXD * ay3)'kg4'kf4'kw4'kts4'ktt4'ay5)
+        $AWAVE(aP1'kg1'kf1'kw1'kts1'ktt1'kv1'ay1)
+        $AWAVE((aP2 + kXB * ay1)'kg2'kf2'kw2'kts2'ktt2'kv2'ay2)
+        $AWAVE((aP3 + kXC * ay2)'kg3'kf3'kw3'kts3'ktt3'kv3'ay3)
+        $AWAVE((aP4 + 0.8 * kXD * ay3)'kg4'kf4'kw4'kts4'ktt4'kv4'ay4)
+        $AWAVE((aP4 + 1.25 * kXD * ay3)'kg4'kf4'kw4'kts4'ktt4'kv4'ay5)
         aL = ay4
         aR2 = ay5
     elseif kalg == 5 then
         ; ---- Ring: the pairs' sums -> their products, A x B (left), C x D (right)
-        $AWAVE(aP1'kg1'kf1'kw1'kts1'ktt1'ay1)
-        $AWAVE(aP2'kg2'kf2'kw2'kts2'ktt2'ay2)
-        $AWAVE(aP3'kg3'kf3'kw3'kts3'ktt3'ay3)
-        $AWAVE(aP4'kg4'kf4'kw4'kts4'ktt4'ay4)
+        $AWAVE(aP1'kg1'kf1'kw1'kts1'ktt1'kv1'ay1)
+        $AWAVE(aP2'kg2'kf2'kw2'kts2'ktt2'kv2'ay2)
+        $AWAVE(aP3'kg3'kf3'kw3'kts3'ktt3'kv3'ay3)
+        $AWAVE(aP4'kg4'kf4'kw4'kts4'ktt4'kv4'ay4)
         aL = 0.5 * (1 - kc) * (ay1 + ay2) + kc * ay1 * ay2
         aR2 = 0.5 * (1 - kc) * (ay3 + ay4) + kc * ay3 * ay4
     else
         ; ---- Predator-prey: each oscillator at its population's share (constant power), A C left, B D right
-        $AWAVE(aP1'kg1'kf1'kw1'kts1'ktt1'ay1)
-        $AWAVE(aP2'kg2'kf2'kw2'kts2'ktt2'ay2)
-        $AWAVE(aP3'kg3'kf3'kw3'kts3'ktt3'ay3)
-        $AWAVE(aP4'kg4'kf4'kw4'kts4'ktt4'ay4)
+        $AWAVE(aP1'kg1'kf1'kw1'kts1'ktt1'kv1'ay1)
+        $AWAVE(aP2'kg2'kf2'kw2'kts2'ktt2'kv2'ay2)
+        $AWAVE(aP3'kg3'kf3'kw3'kts3'ktt3'kv3'ay3)
+        $AWAVE(aP4'kg4'kf4'kw4'kts4'ktt4'kv4'ay4)
         aL = 0.6 * (ks1 * ay1 + 0.4 * ks2 * ay2 + ks3 * ay3 + 0.4 * ks4 * ay4)
         aR2 = 0.6 * (0.4 * ks1 * ay1 + ks2 * ay2 + 0.4 * ks3 * ay3 + ks4 * ay4)
     endif
@@ -933,9 +959,13 @@ else
     gkS3 = kts3
     gkS4 = kts4
     gkT1 = ktt1
+    gkV1 = kv1
     gkT2 = ktt2
+    gkV2 = kv2
     gkT3 = ktt3
+    gkV3 = kv3
     gkT4 = ktt4
+    gkV4 = kv4
     gkXA = kXA
     gkXB = kXB
     gkXC = kXC

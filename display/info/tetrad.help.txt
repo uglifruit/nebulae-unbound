@@ -2,13 +2,14 @@ tetrad: four linked oscillators
 ===============================
 
 A Csound instrument: four oscillators, A, B, C and D, each tuned as a ratio
-of one fundamental and linked by one of ten algorithms. They can play side
-by side or modulate one another (FM, ring, sync), pull each other's phases
-into step, compete for space like animals, or be combined as logic. Window
-moves the whole network from a 20-second cycle to a pitched note and keeps
-its ratios, so the same patch works as a set of related slow rhythms, a
-fluttering texture, a drone or a complex oscillator. Changing how the
-oscillators relate matters as much as changing their pitches.
+of one fundamental and linked by one of eleven algorithms. They can play
+side by side or modulate one another (FM, ring, sync), pull each other's
+phases into step, compete for space like animals, be combined as logic, or
+chatter like birds. Window moves the whole network from a 20-second cycle to
+a pitched note and keeps its ratios, so the same patch works as a set of
+related slow rhythms, a fluttering texture, a drone or a complex oscillator.
+Changing how the oscillators relate matters as much as changing their
+pitches.
 
 Bank: Csound user (the page and button are in nebulae_banks.txt on the
 stick).
@@ -103,6 +104,12 @@ Algorithms (File)
     Blend: First half: from the oscillators to the bits; second half: the
     threshold rises, so bits are shorter and the patterns sparser; Left /
     right: left bits / right bits
+- 11: Chirp; How they link: Mutual's pairs, made to chatter: when a saw,
+    square or pulse edge comes round, the loop between A and B (or C and D)
+    twitters in a short rising cheep. Pitch moves the cheeps' register,
+    about an octave per octave, from about 1 to 7 kHz; the ratios and Window
+    set how often they come. Sines hardly chirp; Blend: From rare short
+    cheeps to constant twittering; Left / right: A+B / C+D
 
 Ratio modes (Record)
 --------------------
@@ -122,11 +129,14 @@ slightly.
 Alt layer (hold Source)
 -----------------------
 
-- alt Start: Shape of A: sine → triangle → saw → square → narrow pulse,
-    morphing smoothly. The shape counts when A modulates too; Default: sine
-- alt Size: Shape of B; Default: sine
-- alt Density: Shape of C; Default: sine
-- alt Overlap: Shape of D; Default: sine
+- alt Start: Shape of A: off → sine → triangle → saw → square → narrow
+    pulse, morphing smoothly. Fully anticlockwise A is off: silent, and it
+    no longer acts on the others (only Sync and Pulse still follow its
+    timing). The shape counts when A modulates too; Default: sine (9
+    o'clock)
+- alt Size: Shape of B; Default: sine (9 o'clock)
+- alt Density: Shape of C; Default: sine (9 o'clock)
+- alt Overlap: Shape of D; Default: sine (9 o'clock)
 - alt Window: Stereo width: mono fully anticlockwise → each algorithm's full
     left/right split; Default: wide
 - alt Blend: Drift depth: none (exact ratios) → each oscillator wandering up
@@ -150,6 +160,20 @@ Quick start
 5. Turn up alt Blend (drift depth) and Speed for movement; light Freeze to
    hold it.
 
+Some settings
+-------------
+
+- Birds (from the module): Chirp; Start: 10:30; Size: 2:30; Density: 11:30;
+    Overlap: 1 o'clock; Window: 9:30; Blend: 1 o'clock; Speed: 8:30; alt
+    Start / Size / Density / Overlap: 2:30 / 2 o'clock / 2:30 / 4 o'clock;
+    alt Blend: 10 o'clock
+
+Pitch at the click, ratio mode Free. All four oscillators run below 1 Hz
+here; the cheeps come from the shapes' edges, so keep the shapes between saw
+and narrow pulse. Turn Pitch for higher or lower birds, Blend for more of
+them. The same knobs in Mutual cheep too, and in Circular higher and
+sparser.
+
 Notes
 -----
 
@@ -171,4 +195,4 @@ Notes
 - The output eases its level above about −2 dB.
 - CPU, measured offline: about half the factory granular looper (Free) to
   three quarters (the sample-by-sample algorithms: Mutual, Circular, Sync,
-  Swarm, Logic).
+  Swarm, Logic, Chirp).

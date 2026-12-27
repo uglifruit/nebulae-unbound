@@ -255,7 +255,12 @@ file brings the status up to date and gives you the build queue.
   walk-through rounds: Csound, all ten before hardware, display kept agnostic (mode lists only), renamed tetrad
   (019 is quartet), Source = scatter, Pulse = A's cycle divided, File held = Free, Window in semitones above 20 Hz.
   Tests `tools/tetrad_sim.py` + `m609` + 6.11 under qemu. Stick `036_tetrad`. Hardware round 1: a ~2 Hz pulse (CPU) -> lean engine; round 2: plays, Mutual and
-  Circular the most interesting (spread ratios: bird-like cheeping at low fundamentals).
+  Circular the most interesting (spread ratios: bird-like cheeping at low fundamentals) -> round 3: Chirp
+  (algorithm 11, Mutual's loop chattering at the shapes' edges, register on Pitch) and shapes with off at 0.
+  - Found on the way: the cheeping was not FM at all (every oscillator < 1 Hz): a square edge flips its partner
+    through the feedback index, which flips it back, a relaxation chatter whose period is the loop's few samples
+    plus its low-pass (integer-sample steps: 4000 / 4364 / 4800 / 5333 / 6000 Hz). Render the owner's settings
+    before theorising about a sound.
   - Found on the way: `in` and `kr` are reserved names (opcode / rate token); a Kuramoto pull needs an
     antisymmetric average (cos phase response against sine outputs; -sin cancels in the phase difference); a
     two-sample average in an FM feedback path still hunted at Nyquist at high index (add a one-pole); a 2-point

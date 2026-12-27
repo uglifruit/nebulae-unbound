@@ -41,6 +41,33 @@ The owner's report: **Mutual and Circular make the most interesting sounds**, wi
 others high; at low fundamentals there is a **bird-like cheeping**. (A slow oscillator sweeping a fast one's
 phase through the feedback index makes chirps: each slow cycle is one up-and-down glide of the fast one.)
 
+Rendered offline from the owner's knobs (photo of the display): every oscillator runs below 1 Hz (A 0.28, B 0.94,
+C 0.42, D 0.63 Hz), so the cheeps are not FM. Mutual: bursts of 10-900 ms whose pitch rises in steps from about
+2 to 6 kHz; Circular: 12 kHz and up. A saw / square edge flips its partner's read phase through the feedback
+index; the partner's flip pushes the first back over its edge: a relaxation chatter whose period is the loop's
+delay (two-sample average, one sample, the 4 kHz low-pass), stepping by whole samples as the slow phases move on.
+
+## Walk-through, round 3 (2026-12-27)
+| Question | Owner's pick | Other options offered |
+|---|---|---|
+| A bird recipe | **The owner's knobs** (the display photo) -> the guide's "Some settings" | — |
+| Chirp (algorithm 11) | **Chatter, on purpose** (recommended): Mutual's loop, its low-pass on Pitch | a swept whistle (A / C sweep and gate B / D, folded up into the bird range); both as 11 and 12 |
+| Shapes | **Off at 0**, then sine → … → narrow pulse; not all four off by default | — |
+| An oscillator off | **Off is off** (recommended): silent and no influence; Sync and Pulse still follow its phase | a hidden modulator (unheard, still modulating as a sine) |
+
+Chirp: the feedback low-pass at 4 kHz × 4^(Pitch's octaves), 300 Hz - 12 kHz. The loop's fixed few samples halve
+the filter's effect, so two octaves of filter per octave give about an octave of cheep: 1.2 / 2.3 / 4.8 / 6.9 kHz
+at -2 / -1 / 0 / +1 octave (at +1 the period is down to 7 samples). Index 3 rad × Blend (linear: Mutual's
+Blend^1.5 leaves its first third almost silent); chattering frames at the owner's knobs 0 / 22 / 61 / 90 % at
+Blend 0 / 0.3 / 0.63 / 1. Pitch also transposes the network, so lower birds are slower ones (as a tape).
+Shapes: the knob's first fifth fades the oscillator in (silent below 0.02), sine at 0.2 (the new default), then
+the old four segments over the remaining 0.8; the level multiplies the wave, so an oscillator turned off neither
+sounds nor modulates, pulls or feeds the others.
+CPU: the level multiply costs Mutual (and so Chirp) about 6 % (old against new in the same session: 1.16x ->
+1.23x of the looper, a session whose looper ratios ran high: the same old engine measured 0.72x the day before);
+the module's 6.11 under qemu, 20 s of every control at its extremes: 55.0 s CPU (47.6 s before; the engine that
+pulsed: 133.6 s).
+
 ## Decisions made without the owner (alternatives in brackets)
 | Decision | Why |
 |---|---|
@@ -71,7 +98,8 @@ phase through the feedback index makes chirps: each slow cycle is one up-and-dow
 Ratios exact (0.00 cent), modes, V/oct, Window's grid, 0.05 Hz (zero crossings 10.000 s apart, no DC blocker),
 Window swept without clicks, drift off/on/frozen, Reset vs scatter, File (dips, no clicks, hold = Free), each
 algorithm's defining behaviour, Pulse (2 Hz; 200 Hz divided to 25 Hz), aliasing against an ideal polyBLEP,
-level match, 30 s of rough handling, 60 s of extremes + CPU; 6.09.1 (`m609`); the module's 6.11 under qemu
+level match, Chirp (cheeps grow with Blend, register follows Pitch, bounded at the top), shapes off (silent,
+no modulation), 30 s of rough handling, 60 s of extremes + CPU; 6.09.1 (`m609`); the module's 6.11 under qemu
 (`m611prep`, `firmware/dist/cs611_tetrad.sh`, `m611check`).
 
 ## Hardware questions
@@ -80,4 +108,5 @@ level match, 30 s of rough handling, 60 s of extremes + CPU; 6.09.1 (`m609`); th
 - Is the Pulse gate useful as a clock source at its divided rates?
 - Mutual / Circular at the top: chaotic and noisy by design; too much?
 - Predator-prey's pace (tied to the network's rate): too fast at audio, too slow at the bottom?
-- Ten algorithms and four modes counted blind: is File held = Free enough of an anchor?
+- Eleven algorithms and four modes counted blind: is File held = Free enough of an anchor?
+- Chirp: is the register's reach (about 1-7 kHz on Pitch) right, and does it sound like the cheeping in Mutual?

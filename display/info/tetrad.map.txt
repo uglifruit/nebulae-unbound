@@ -2,11 +2,11 @@
 # edit the guide and run it again, not this file. Format: display/infofiles.py.
 name = tetrad
 nickname = TETRAD
-tagline = Four oscillators tuned as ratios of one fundamental and linked by ten algorithms; from slow related rhythms to complex pitched tones
+tagline = Four oscillators tuned as ratios of one fundamental and linked by eleven algorithms; from slow related rhythms to complex pitched tones
 engine = Csound
 bank = user
 title = tetrad: four linked oscillators
-about = A Csound instrument: four oscillators, A, B, C and D, each tuned as a ratio of one fundamental and linked by one of ten algorithms. They can play side by side or modulate one another (FM, ring, sync), pull each other's phases into step, compete for space like animals, or be combined as logic. Window moves the whole network from a 20-second cycle to a pitched note and keeps its ratios, so the same patch works as a set of related slow rhythms, a fluttering texture, a drone or a complex oscillator. Changing how the oscillators relate matters as much as changing their pitches.
+about = A Csound instrument: four oscillators, A, B, C and D, each tuned as a ratio of one fundamental and linked by one of eleven algorithms. They can play side by side or modulate one another (FM, ring, sync), pull each other's phases into step, compete for space like animals, be combined as logic, or chatter like birds. Window moves the whole network from a 20-second cycle to a pitched note and keeps its ratios, so the same patch works as a set of related slow rhythms, a fluttering texture, a drone or a complex oscillator. Changing how the oscillators relate matters as much as changing their pitches.
 
 [main]
 pitch = TRANSPOSE all, 1 V/oct | Transposes the whole network (the click = no change). An octave up doubles all four, so the ratios stay exact and a sequence plays in tune
@@ -21,7 +21,7 @@ record = MODE | The next ratio mode, for all four ratios: Free, Harmonic, Ration
 record.led = flashes
 record.values = Free, Harmonic, Rational, Chromatic
 file = ALGORITHM | A tap = the next algorithm (a 25 ms dip; the oscillators run on, so their phases carry over). Held 1 s = back to Free, the first one
-file.values = Free, Parallel FM, Cascade, Mutual, Circular, Ring, Sync, Swarm, Predator-prey, Logic
+file.values = Free, Parallel FM, Cascade, Mutual, Circular, Ring, Sync, Swarm, Predator-prey, Logic, Chirp
 source = SCATTER | Each press scatters the four phases to new random places (Reset's opposite). Its light just changes with each press
 reset = PHASES | All four phases to 0: every oscillator starts its cycle together. Clock it for patterns that restart on the beat
 freeze = HOLD | The drift holds where it is (the oscillators keep running, slightly detuned as the drift left them). Off: it moves on from there
@@ -29,14 +29,14 @@ freeze.led = on = held
 
 [alt]
 speed = Input gain | The Nebulae's input gain (no input is used here)
-start = Shape of A | Shape of A: sine → triangle → saw → square → narrow pulse, morphing smoothly. The shape counts when A modulates too
-start.default = sine
+start = Shape of A | Shape of A: off → sine → triangle → saw → square → narrow pulse, morphing smoothly. Fully anticlockwise A is off: silent, and it no longer acts on the others (only Sync and Pulse still follow its timing). The shape counts when A modulates too
+start.default = sine (9 o'clock)
 size = Shape of B | Shape of B
-size.default = sine
+size.default = sine (9 o'clock)
 density = Shape of C | Shape of C
-density.default = sine
+density.default = sine (9 o'clock)
 overlap = Shape of D | Shape of D
-overlap.default = sine
+overlap.default = sine (9 o'clock)
 window = Stereo width | Stereo width: mono fully anticlockwise → each algorithm's full left/right split
 window.default = wide
 blend = Drift depth | Drift depth: none (exact ratios) → each oscillator wandering up to about a semitone and a half on its own: beating, instability, organic movement

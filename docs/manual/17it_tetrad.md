@@ -1,8 +1,8 @@
 # tetrad: four linked oscillators
 
 A Csound instrument: four oscillators, A, B, C and D, each tuned as a ratio of one fundamental and linked by one of
-ten algorithms. They can play side by side or modulate one another (FM, ring, sync), pull each other's phases
-into step, compete for space like animals, or be combined as logic. Window moves the whole network from a
+eleven algorithms. They can play side by side or modulate one another (FM, ring, sync), pull each other's phases
+into step, compete for space like animals, be combined as logic, or chatter like birds. Window moves the whole network from a
 20-second cycle to a pitched note and keeps its ratios, so the same patch works as a set of related slow
 rhythms, a fluttering texture, a drone or a complex oscillator. Changing how the oscillators relate matters as
 much as changing their pitches.
@@ -60,6 +60,7 @@ much as changing their pitches.
 | 8 | **Swarm** | Each oscillator speeds up or holds back by the others' signals | Pull: free → locking into step (1:1, 2:1, and others through the shapes) → competing | A B left, C D right |
 | 9 | **Predator-prey** | Four populations: A eats B eats C eats D eats A. Each sets its oscillator's level and bends its pitch | Interaction: steady below about 10 o'clock; above, the four take turns to grow, crash and recover | A C left, B D right |
 | 10 | **Logic** | Each oscillator becomes a bit (above a threshold or not). Left = A xor B xor (C and D), right = C xor D xor (A and B) | First half: from the oscillators to the bits; second half: the threshold rises, so bits are shorter and the patterns sparser | left bits / right bits |
+| 11 | **Chirp** | Mutual's pairs, made to chatter: when a saw, square or pulse edge comes round, the loop between A and B (or C and D) twitters in a short rising cheep. **Pitch** moves the cheeps' register, about an octave per octave, from about 1 to 7 kHz; the ratios and Window set how often they come. Sines hardly chirp | From rare short cheeps to constant twittering | A+B / C+D |
 
 ## Ratio modes (Record)
 | # | Mode | The ratio knobs give |
@@ -74,10 +75,10 @@ The drift comes after the snapping, so even snapped ratios can wander slightly.
 ## Alt layer (hold Source)
 | Control | Does | Default |
 |---|---|---|
-| alt **Start** | Shape of A: sine → triangle → saw → square → narrow pulse, morphing smoothly. The shape counts when A modulates too | sine |
-| alt **Size** | Shape of B | sine |
-| alt **Density** | Shape of C | sine |
-| alt **Overlap** | Shape of D | sine |
+| alt **Start** | Shape of A: off → sine → triangle → saw → square → narrow pulse, morphing smoothly. Fully anticlockwise A is off: silent, and it no longer acts on the others (only Sync and Pulse still follow its timing). The shape counts when A modulates too | sine (9 o'clock) |
+| alt **Size** | Shape of B | sine (9 o'clock) |
+| alt **Density** | Shape of C | sine (9 o'clock) |
+| alt **Overlap** | Shape of D | sine (9 o'clock) |
 | alt **Window** | Stereo width: mono fully anticlockwise → each algorithm's full left/right split | wide |
 | alt **Blend** | Drift depth: none (exact ratios) → each oscillator wandering up to about a semitone and a half on its own: beating, instability, organic movement | none |
 | alt **Speed** | The Nebulae's input gain (no input is used here) | — |
@@ -92,6 +93,15 @@ The drift comes after the snapping, so even snapped ratios can wander slightly.
    oscillators now beat out related rhythms; patch **Pulse** to a drum or an envelope. **Reset** lines them up.
 5. Turn up alt **Blend** (drift depth) and **Speed** for movement; light **Freeze** to hold it.
 
+## Some settings
+| Scene | Algorithm | Start | Size | Density | Overlap | Window | Blend | Speed | alt Start / Size / Density / Overlap | alt Blend |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Birds (from the module) | Chirp | 10:30 | 2:30 | 11:30 | 1 o'clock | 9:30 | 1 o'clock | 8:30 | 2:30 / 2 o'clock / 2:30 / 4 o'clock | 10 o'clock |
+
+Pitch at the click, ratio mode Free. All four oscillators run below 1 Hz here; the cheeps come from the shapes'
+edges, so keep the shapes between saw and narrow pulse. Turn Pitch for higher or lower birds, Blend for more of
+them. The same knobs in Mutual cheep too, and in Circular higher and sparser.
+
 ## Notes
 - Exact: with drift at zero the ratios hold to a fraction of a cent, and Pitch's 1 V/oct moves the network exactly
   an octave per volt. FM, Swarm and Predator-prey bend the pitches by design.
@@ -103,4 +113,4 @@ The drift comes after the snapping, so even snapped ratios can wander slightly.
   the loops can't buzz at the top of the spectrum, and everything stays bounded.
 - The shapes come from band-limited wavetables (one per octave), so saw, square and pulse are alias-free; hard sync is band-limited too. Aliasing grows only with heavy FM.
 - The output eases its level above about −2 dB.
-- CPU, measured offline: about half the factory granular looper (Free) to three quarters (the sample-by-sample algorithms: Mutual, Circular, Sync, Swarm, Logic).
+- CPU, measured offline: about half the factory granular looper (Free) to three quarters (the sample-by-sample algorithms: Mutual, Circular, Sync, Swarm, Logic, Chirp).

@@ -15,7 +15,7 @@ Tuning and controls:
   sweep_w   Window swept across its range: phases continue (no clicks), no resets
   drift     alt Blend 0 = exact over 8 s; up = the four wander independently; Freeze holds them still
   reset     all ratios 1:1 after Source (scatter): the sum is weaker; after Reset: in phase, full again
-  file      File taps step the ten algorithms with a dip and no click; held 1 s = back to Free
+  file      File taps step the eleven algorithms with a dip and no click; held 1 s = back to Free
 Algorithms:
   pfm       Parallel FM: Blend 0 = pure tones; up = sidebands at fA +- n fB on the left, fC +- n fD on the right
   cascade   Cascade: D heard; Blend 0 mono and pure; up = sidebands and the two sides differ
@@ -26,6 +26,8 @@ Algorithms:
   swarm     Swarm: two near-unison oscillators beat at Blend 0 and lock (steady sum) at Blend 0.9
   prey      Predator-prey: Blend 0 = steady levels; Blend 0.8 = the four levels rise and fall in turn
   logic     Logic: Blend 0.5 = two-level bits on each side; the Pulse jack follows the left bit
+  chirp     Chirp at the owner's bird knobs: cheeps grow with Blend, Pitch moves their register, bounded at the top
+  off       shapes at 0: silent; half-way into the first fifth: fading in; an FM modulator turned off stops modulating
   pulse     Pulse: A at 2 Hz = a 2 Hz half-duty gate; A at 200 Hz = divided to 25 Hz
   alias     a 3.5 kHz saw (and square): energy off the harmonics stays > 45 dB down (band-limited)
   level     every algorithm at Blend 0.5: within 4 dB of Free's loudness; peak <= 1
@@ -72,7 +74,12 @@ def rknob(r):
 BASE = ("gkspeed = 0.5\ngkpitch = 0.6\ngkloopstart = 0.5\ngkloopsize = 0.5\ngkdensity = 0.5\ngkoverlap = 0.5\n"
         "gkwindow = %g\ngkblend = 0\ngkfreeze = 0\ngkrecord = 0\ngksource = 0\ngkreset = 0\ngkfilestate = 0\n"
         % wknob(220))
-ALTS = "start_alt=0 size_alt=0 density_alt=0 overlap_alt=0 window_alt=1 blend_alt=0"
+ALTS = "start_alt=0.2 size_alt=0.2 density_alt=0.2 overlap_alt=0.2 window_alt=1 blend_alt=0"
+
+
+def sh(v):
+    """A shape knob for v on the sine (0) .. pulse (1) scale: the knob's first fifth is off -> sine."""
+    return 0.2 + 0.8 * v
 
 
 def check(name, ok, detail):
@@ -231,7 +238,7 @@ def sc_reset():
 
 def sc_file():
     print("file")
-    ts = [2 + 0.5 * k for k in range(10)]
+    ts = [2 + 0.5 * k for k in range(11)]
     au = "gkloopstart = %g\ngkdensity = %g\ngkoverlap = 0.2\ngkblend = 0.5\n" % (rknob(1.5), rknob(2)) + \
         "gkfilestate = (" + " || ".join("(kt > %g && kt < %g)" % (t, t + 0.05) for t in ts) + \
         " || (kt > 8 && kt < 9.2) ? 1 : 0)\n"
@@ -247,7 +254,7 @@ def sc_file():
         return float(np.abs(np.diff(x[int(t0 * SR):int(t1 * SR)], n=2, axis=0)).max())
     # the switch (release -> 40 ms on) is no sharper than the steadier of the two algorithms either side
     worst = max(d2(t + 0.05, t + 0.09) / max(d2(t - 0.3, t), d2(t + 0.15, t + 0.45), 0.002) for t in ts)
-    check("ten taps: a dip at each (2 ms level < 0.03), no click (the switch no sharper than either side)",
+    check("eleven taps: a dip at each (2 ms level < 0.03), no click (the switch no sharper than either side)",
           max(dips) < 0.03 and worst < 1.05, "deepest dips %.4f, switch / steady %.2f" % (max(dips), worst))
     # held: back to Free = the spectrum as before the taps (Free with these knobs)
     f1, p1 = psd(x, 1.2, 1.95, 0)
@@ -343,8 +350,8 @@ def sc_sync():
     print("sync")
     # A 1:1 (220), B 1.37x (301.4); D 1.37x of C
     au = "gkloopsize = %g\ngkoverlap = %g\n" % (rknob(1.37), rknob(1.37)) + alg(6)
-    (x, _) = run("sync0", 4, au, a=alts(size_alt=0.5, overlap_alt=0.5))
-    (y, _) = run("sync1", 4, au + "gkblend = 1\n", a=alts(size_alt=0.5, overlap_alt=0.5))
+    (x, _) = run("sync0", 4, au, a=alts(size_alt=sh(0.5), overlap_alt=sh(0.5)))
+    (y, _) = run("sync1", 4, au + "gkblend = 1\n", a=alts(size_alt=sh(0.5), overlap_alt=sh(0.5)))
     b0 = line_db(x, 2.5, 3.9, 0, 301.4)
     f, p = psd(y, 2.5, 3.9, 0, n=1 << 16)
     pk = peaks(f, p, 6, lo=100, hi=2000, sep=0.03)
@@ -473,11 +480,11 @@ def sc_alias():
         ref = {"saw": (2 * t - 1, 2 * t - 1 - _blep(t, dt))}
         sq = np.where(ph < 0.5, 1.0, -1.0)
         ref["square"] = (sq, sq + _blep(ph, dt) - _blep((ph + 0.5) % 1, dt))
-        for sh, nm in ((0.5, "saw"), (0.75, "square")):
+        for shp, nm in ((0.5, "saw"), (0.75, "square")):
             au = "gkwindow = %g\n" % wknob(880) + \
                 "gkloopstart = %g\ngkloopsize = %g\ngkdensity = %g\ngkoverlap = %g\n" % ((rknob(knob),) * 4)
             (x, _) = run("alias_%s%d" % (nm, f0), 2.5, au,
-                         a=alts(start_alt=sh, size_alt=sh, density_alt=sh, overlap_alt=sh))
+                         a=alts(start_alt=sh(shp), size_alt=sh(shp), density_alt=sh(shp), overlap_alt=sh(shp)))
             got = _alias_db(x[int(1.2 * SR):int(2.4 * SR)], f0)
             naive, ideal = _alias_db(ref[nm][0], f0), _alias_db(ref[nm][1], f0)
             res.append((nm, f0, got, ideal, naive))
@@ -491,13 +498,13 @@ def sc_level():
     au0 = "gkloopsize = %g\ngkdensity = %g\ngkoverlap = %g\ngkblend = 0.5\n" % (rknob(1.5), rknob(0.5), rknob(2))
     lv = []
     pkmax = 0
-    for n in range(10):
+    for n in range(11):
         (x, _) = run("level%d" % n, 3.2 + 0.1 * n, au0 + alg(n), a=alts(window_alt=0.7))
         t0 = 2.3 + 0.1 * n
         lv.append(db(rms(x, t0, t0 + 0.8)))
         pkmax = max(pkmax, float(np.max(np.abs(x))))
     rel = [v - lv[0] for v in lv]
-    check("all ten algorithms at Blend 0.5 within 4 dB of Free (%.1f dB)" % lv[0], max(abs(r) for r in rel) < 4,
+    check("all eleven algorithms at Blend 0.5 within 4 dB of Free (%.1f dB)" % lv[0], max(abs(r) for r in rel) < 4,
           ", ".join("%+.1f" % r for r in rel))
     check("peak <= 1", pkmax <= 1, "%.3f" % pkmax)
 
@@ -518,8 +525,8 @@ def sc_rough():
     au += "gkfreeze = (frac(kt * 0.17) > 0.5 ? 1 : 0)\ngksource = (frac(kt * 0.13) > 0.4 ? 1 : 0)\n"
     au += pulses(*[2 + 1.3 * k for k in range(20)])
     au += pulses(*[2.5 + 4.1 * k for k in range(7)], name="gkrecord")
-    (x, _) = run("rough", 31, au, a=alts(blend_alt=0.4, start_alt=0.3, size_alt=0.6, density_alt=0.8,
-                                        overlap_alt=1))
+    (x, _) = run("rough", 31, au, a=alts(blend_alt=0.4, start_alt=sh(0.3), size_alt=sh(0.6),
+                                        density_alt=sh(0.8), overlap_alt=1))
     s = x[2 * SR:]
     nan = int(np.isnan(s).sum())
     n = int(0.05 * SR)
@@ -561,13 +568,13 @@ def sc_cpu():
     print("cpu")
     lp = "gkspeed = 0.625\ngkdensity = 0.5\ngkloopsize = 0.6\ngkblend = 0.85\n"
     au0 = "gkloopsize = %g\ngkdensity = %g\ngkoverlap = %g\ngkblend = 0.7\n" % (rknob(1.5), rknob(0.5), rknob(2))
-    for n in range(10):
+    for n in range(11):
         rs = []
         for _ in range(3):
             _, c1 = S.render(S.make_csd(S.LOOPER, "looper", 20, lp, sets="start_alt=0", wav="dummy.wav"),
                              os.path.join(OUT, "in_silence.wav"), "looper")
-            (_, c) = run("cpu%d" % n, 20, au0 + alg(n), a=alts(start_alt=0.6, size_alt=0.6,
-                                                                    density_alt=0.6, overlap_alt=0.6))
+            (_, c) = run("cpu%d" % n, 20, au0 + alg(n), a=alts(start_alt=sh(0.6), size_alt=sh(0.6),
+                                                                    density_alt=sh(0.6), overlap_alt=sh(0.6)))
             _, c2 = S.render(S.make_csd(S.LOOPER, "looper", 20, lp, sets="start_alt=0", wav="dummy.wav"),
                              os.path.join(OUT, "in_silence.wav"), "looper")
             rs.append(2 * c / (c1 + c2))
@@ -577,9 +584,9 @@ def sc_cpu():
 def sc_m609():
     print("m609 (Csound 6.09.1)")
     res = []
-    for n, b in ((0, 0.5), (3, 1), (6, 1), (8, 0.8), (9, 0.7)):
+    for n, b in ((0, 0.5), (3, 1), (6, 1), (8, 0.8), (9, 0.7), (10, 0.7)):
         au = BASE + "gkloopsize = %g\ngkoverlap = %g\ngkblend = %g\n" % (rknob(1.5), rknob(2), b) + alg(n)
-        csd = S.make_csd(INSTR, "m609_%d" % n, 3, au, sets=alts(size_alt=0.5), wav="dummy.wav")
+        csd = S.make_csd(INSTR, "m609_%d" % n, 3, au, sets=alts(size_alt=sh(0.5)), wav="dummy.wav")
         out = os.path.join(OUT, "m609_%d.wav" % n)
         env = dict(os.environ, CS609_MEM="512", CS609_FILES=os.path.join(OUT, "dummy.wav"))
         r = subprocess.run(["node", os.path.join(ROOT, "tools", "run_csound609.js"), csd, "3", out], env=env,
@@ -588,7 +595,7 @@ def sc_m609():
         x = S.read_wav(out)
         ok = any("compileOrc returned 0" in ln for ln in info)
         res.append((n + 1, ok and rms(x, 2, 2.9) > 0.05 and not np.isnan(x).any(), rms(x, 2, 2.9)))
-    check("6.09: compiles; Free, Mutual, Sync, Predator-prey, Logic sound (rms > 0.05), no NaN",
+    check("6.09: compiles; Free, Mutual, Sync, Predator-prey, Logic, Chirp sound (rms > 0.05), no NaN",
           all(ok for _, ok, _ in res), ", ".join("%d: %.3f" % (n, v) for n, _, v in res))
 
 
@@ -605,7 +612,7 @@ def sc_m611prep():
     sh = os.path.join(ROOT, "firmware", "dist", "cs611_tetrad.sh")
     with open(sh, "w", newline="\n") as f:
         f.write("#!/bin/sh\n# tetrad on the module's own Csound 6.11 under qemu: 20 s of every control at its "
-                "extremes, all ten algorithms\nR=$HOME/cs611root\ncd /mnt/c/Users/andyu/Documents/NebulaePD/firmware/"
+                "extremes, all eleven algorithms\nR=$HOME/cs611root\ncd /mnt/c/Users/andyu/Documents/NebulaePD/firmware/"
                 "dist/tetrad611\ntimeout 9000 qemu-arm-static -L $R -E OPCODE6DIR64=$HOME/emptyplug $R/usr/bin/csound "
                 "-d -W -f -i in.wav -o sweep611.wav sweep611.csd > sweep611.out 2>&1\necho \"exit $?\"\n"
                 "tail -5 sweep611.out\n")
@@ -624,8 +631,78 @@ def sc_m611check():
           "%.1f s, peak %.3f, NaN %d" % (len(x) / SR, float(np.nanmax(np.abs(s))), nan))
 
 
+# ---------------------------------------------------------------- Chirp and the shapes' off position
+# the owner's bird setting from the module (2026-12-27; shapes on the old sine..pulse scale)
+BIRD = ("gkloopstart = 0.34\ngkloopsize = 0.74\ngkdensity = 0.46\ngkoverlap = 0.62\ngkwindow = 0.24\n"
+        "gkspeed = 0.16\n")
+BIRD_ALTS = dict(start_alt=sh(0.70), size_alt=sh(0.62), density_alt=sh(0.67), overlap_alt=sh(0.87), window_alt=0.7,
+                 blend_alt=0.32)
+
+
+def cheeps(x, t0=2.0):
+    """Chatter bursts: the share of 10 ms frames with audio-rate energy (first difference rms > 0.02) and the
+    median dominant frequency in them."""
+    s = x[int(t0 * SR):, 0]
+    hp = np.diff(s)
+    n = 480
+    e = np.sqrt((hp[:len(hp) // n * n].reshape(-1, n) ** 2).mean(1))
+    act = e > 0.02
+    fs = []
+    for i in np.flatnonzero(act)[::5][:80]:
+        sg = s[i * n:(i + 2) * n]
+        sp = np.abs(np.fft.rfft(sg * np.hanning(len(sg)), 8192))
+        f = np.fft.rfftfreq(8192, 1 / SR)
+        sp[f < 300] = 0
+        fs.append(f[sp.argmax()])
+    return float(act.mean()), float(np.median(fs)) if fs else 0.0
+
+
+def sc_chirp():
+    print("chirp")
+    ba = alts(**BIRD_ALTS)
+    act = []
+    for b in (0, 0.3, 0.63, 1):
+        (x, _) = run("chirp_b%g" % b, 10, BIRD + "gkblend = %g\ngkpitch = 0.6\n" % b + alg(10), ba)
+        act.append(cheeps(x)[0])
+    check("the bird setting: no cheeps at Blend 0, more and longer with Blend (0 / 0.3 / 0.63 / 1)",
+          act[0] < 0.005 and act[0] < act[1] < act[2] < act[3],
+          ", ".join("%.0f %%" % (100 * a) for a in act))
+    reg = []
+    for po in (-1, 0):
+        (x, _) = run("chirp_p%d" % po, 10, BIRD + "gkblend = 0.63\ngkpitch = %g\n" % (0.6 + po / 5.0) + alg(10), ba)
+        reg.append(cheeps(x)[1])
+    oc = math.log2(reg[1] / reg[0])
+    check("Pitch moves the cheeps' register (an octave down -> 0.75-1.3 octave lower)", 0.75 < oc < 1.3,
+          "%.0f Hz -> %.0f Hz (%.2f octave)" % (reg[1], reg[0], oc))
+    # audio rate, top of Blend and of Pitch: bounded, no hunting at Nyquist
+    au = "gkloopsize = %g\ngkoverlap = %g\ngkblend = 1\ngkpitch = 1.3\n" % (rknob(1.5), rknob(0.75)) + alg(10)
+    (x, _) = run("chirp_top", 4, au, alts(start_alt=sh(0.75), size_alt=sh(0.75), density_alt=sh(0.75),
+                                         overlap_alt=sh(0.75)))
+    ny = nyq_db(x, 2.5, 3.9)
+    pk = float(np.max(np.abs(x)))
+    check("audio rate, Blend and Pitch at the top, squares: bounded, no NaN, no hunting at Nyquist",
+          pk <= 1 and not np.isnan(x).any() and ny < 1, "peak %.3f, top band %+.1f dB" % (pk, ny))
+
+
+def sc_off():
+    print("off")
+    (x, _) = run("off_all", 3, "gkblend = 0.5\n", alts(start_alt=0, size_alt=0, density_alt=0, overlap_alt=0))
+    check("all four shapes at 0: silence", rms(x, 1.5, 2.9) < 1e-5, "rms %.2g" % rms(x, 1.5, 2.9))
+    (x, _) = run("off_half", 3, "gkblend = 0\n", alts(start_alt=0.1, size_alt=0.1, density_alt=0.1, overlap_alt=0.1))
+    (y, _) = run("off_on", 3, "gkblend = 0\n")
+    r = db(rms(x, 1.5, 2.9)) - db(rms(y, 1.5, 2.9))
+    check("shape 0.1 = fading in (about half level), 0.2 = the sine at full level", -9 < r < -3, "%+.1f dB" % r)
+    # Parallel FM at full index with B off = A alone (B neither sounds nor modulates)
+    au = "gkloopsize = %g\ngkblend = 1\n" % rknob(1.5) + alg(1)
+    (x, _) = run("off_pfm", 3, au, alts(size_alt=0))
+    f, p = psd(x, 2.0, 2.9, 0)
+    side = float(10 * np.log10(p[(f > 300) & (f < 20000)].sum() / p.sum() + 1e-30))
+    check("Parallel FM at Blend 1 with B off: A's sine alone (energy above 300 Hz < -50 dB)", side < -50,
+          "%.1f dB" % side)
+
+
 ALL = ["ratios", "modes", "pitch", "slow", "sweep_w", "drift", "reset", "file", "pfm", "cascade", "mutual",
-       "circular", "ring", "sync", "swarm", "prey", "logic", "pulse", "alias", "level", "rough", "sweep"]
+       "circular", "ring", "sync", "swarm", "prey", "logic", "chirp", "off", "pulse", "alias", "level", "rough", "sweep"]
 
 
 def main():

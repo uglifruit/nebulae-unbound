@@ -1859,11 +1859,11 @@ Guide: [`17is_observatory.md`](docs/manual/17is_observatory.md) · display files
 </details>
 
 <details>
-<summary><b>tetrad</b> · TETRAD — Four oscillators tuned as ratios of one fundamental and linked by ten algorithms; from slow related rhythms to complex pitched tones</summary>
+<summary><b>tetrad</b> · TETRAD — Four oscillators tuned as ratios of one fundamental and linked by eleven algorithms; from slow related rhythms to complex pitched tones</summary>
 
 Guide: [`17it_tetrad.md`](docs/manual/17it_tetrad.md) · display files: [`tetrad.map.txt`](display/info/tetrad.map.txt), [`tetrad.help.txt`](display/info/tetrad.help.txt)
 
-**about** (top of the card): A Csound instrument: four oscillators, A, B, C and D, each tuned as a ratio of one fundamental and linked by one of ten algorithms. They can play side by side or modulate one another (FM, ring, sync), pull each other's phases into step, compete for space like animals, or be combined as logic. Window moves the whole network from a 20-second cycle to a pitched note and keeps its ratios, so the same patch works as a set of related slow rhythms, a fluttering texture, a drone or a complex oscillator. Changing how the oscillators relate matters as much as changing their pitches.
+**about** (top of the card): A Csound instrument: four oscillators, A, B, C and D, each tuned as a ratio of one fundamental and linked by one of eleven algorithms. They can play side by side or modulate one another (FM, ring, sync), pull each other's phases into step, compete for space like animals, be combined as logic, or chatter like birds. Window moves the whole network from a 20-second cycle to a pitched note and keeps its ratios, so the same patch works as a set of related slow rhythms, a fluttering texture, a drone or a complex oscillator. Changing how the oscillators relate matters as much as changing their pitches.
 
 | Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
 |---|---|---|---|---|
@@ -1876,15 +1876,15 @@ Guide: [`17it_tetrad.md`](docs/manual/17it_tetrad.md) · display files: [`tetrad
 | main | Window | **FUNDAMENTAL 0.05 Hz..1 kHz** | The fundamental, the whole network's speed: 0.05 Hz (one cycle in 20 s) fully anticlockwise to 1 kHz. Below 20 Hz it moves smoothly; above 20 Hz it steps in semitones from C, so the network sits on a note. Moving it never restarts the oscillators |  |
 | main | Blend | **COUPLING** | Coupling: how strongly the oscillators act on each other. At the left they are independent; noon is an audible, controlled interaction; the right is strong, feedback and chaos. What it does depends on the algorithm |  |
 | main | Record | **MODE** | The next ratio mode, for all four ratios: Free, Harmonic, Rational, Chromatic, then Free again. Loads in Free | **modes:** Free · Harmonic · Rational · Chromatic<br>LED: flashes |
-| main | File | **ALGORITHM** | A tap = the next algorithm (a 25 ms dip; the oscillators run on, so their phases carry over). Held 1 s = back to Free, the first one | **modes:** Free · Parallel FM · Cascade · Mutual · Circular · Ring · Sync · Swarm · Predator-prey · Logic |
+| main | File | **ALGORITHM** | A tap = the next algorithm (a 25 ms dip; the oscillators run on, so their phases carry over). Held 1 s = back to Free, the first one | **modes:** Free · Parallel FM · Cascade · Mutual · Circular · Ring · Sync · Swarm · Predator-prey · Logic · Chirp |
 | main | Source | **SCATTER** | Each press scatters the four phases to new random places (Reset's opposite). Its light just changes with each press |  |
 | main | Reset | **PHASES** | All four phases to 0: every oscillator starts its cycle together. Clock it for patterns that restart on the beat |  |
 | main | Freeze | **HOLD** | The drift holds where it is (the oscillators keep running, slightly detuned as the drift left them). Off: it moves on from there | LED: on = held |
 | alt | Speed | **Input gain** | The Nebulae's input gain (no input is used here) |  |
-| alt | Start | **Shape of A** | Shape of A: sine → triangle → saw → square → narrow pulse, morphing smoothly. The shape counts when A modulates too | default: sine |
-| alt | Size | **Shape of B** | Shape of B | default: sine |
-| alt | Density | **Shape of C** | Shape of C | default: sine |
-| alt | Overlap | **Shape of D** | Shape of D | default: sine |
+| alt | Start | **Shape of A** | Shape of A: off → sine → triangle → saw → square → narrow pulse, morphing smoothly. Fully anticlockwise A is off: silent, and it no longer acts on the others (only Sync and Pulse still follow its timing). The shape counts when A modulates too | default: sine (9 o'clock) |
+| alt | Size | **Shape of B** | Shape of B | default: sine (9 o'clock) |
+| alt | Density | **Shape of C** | Shape of C | default: sine (9 o'clock) |
+| alt | Overlap | **Shape of D** | Shape of D | default: sine (9 o'clock) |
 | alt | Window | **Stereo width** | Stereo width: mono fully anticlockwise → each algorithm's full left/right split | default: wide |
 | alt | Blend | **Drift depth** | Drift depth: none (exact ratios) → each oscillator wandering up to about a semitone and a half on its own: beating, instability, organic movement | default: none |
 

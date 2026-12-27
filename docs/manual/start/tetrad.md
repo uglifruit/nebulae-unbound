@@ -1,5 +1,5 @@
 # tetrad
-Four oscillators tuned as ratios of one fundamental, linked by ten algorithms: chords, FM, sync, swarms, logic.
+Four oscillators tuned as ratios of one fundamental, linked by eleven algorithms: chords, FM, sync, swarms, logic, birdsong.
 
 set: speed=between start=2 size=noon density=10 overlap=noon pitch=click blend=min window=3
 labels: window=FUNDAMENTAL
