@@ -36,6 +36,11 @@ sample; `firmware/dist/stage_tetrad_cputest/`) to confirm it, and the lean engin
 CPU now (PC, against the looper, each render between two looper renders): **Free 0.46x, Mutual 0.72x, Sync
 0.74x** (was ~2x).
 
+## Hardware round 2 (2026-12-27): the lean engine plays
+The owner's report: **Mutual and Circular make the most interesting sounds**, with some oscillators set low and
+others high; at low fundamentals there is a **bird-like cheeping**. (A slow oscillator sweeping a fast one's
+phase through the feedback index makes chirps: each slow cycle is one up-and-down glide of the fast one.)
+
 ## Decisions made without the owner (alternatives in brackets)
 | Decision | Why |
 |---|---|

@@ -254,7 +254,8 @@ file brings the status up to date and gives you the build queue.
   interconnected oscillators as ratios of one fundamental, ten interaction algorithms, sub-audio to audio). Three
   walk-through rounds: Csound, all ten before hardware, display kept agnostic (mode lists only), renamed tetrad
   (019 is quartet), Source = scatter, Pulse = A's cycle divided, File held = Free, Window in semitones above 20 Hz.
-  Tests `tools/tetrad_sim.py` + `m609` + 6.11 under qemu. Stick `036_tetrad`. Awaiting hardware.
+  Tests `tools/tetrad_sim.py` + `m609` + 6.11 under qemu. Stick `036_tetrad`. Hardware round 1: a ~2 Hz pulse (CPU) -> lean engine; round 2: plays, Mutual and
+  Circular the most interesting (spread ratios: bird-like cheeping at low fundamentals).
   - Found on the way: `in` and `kr` are reserved names (opcode / rate token); a Kuramoto pull needs an
     antisymmetric average (cos phase response against sine outputs; -sin cancels in the phase difference); a
     two-sample average in an FM feedback path still hunted at Nyquist at high index (add a one-pole); a 2-point
