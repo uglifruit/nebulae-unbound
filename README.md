@@ -1840,6 +1840,42 @@ Guide: [`17is_observatory.md`](docs/manual/17is_observatory.md) · display files
 </details>
 
 <details>
+<summary><b>tetrad</b> · TETRAD — Four oscillators tuned as ratios of one fundamental and linked by ten algorithms; from slow related rhythms to complex pitched tones</summary>
+
+Guide: [`17it_tetrad.md`](docs/manual/17it_tetrad.md) · display files: [`tetrad.map.txt`](display/info/tetrad.map.txt), [`tetrad.help.txt`](display/info/tetrad.help.txt)
+
+**about** (top of the card): A Csound instrument: four oscillators, A, B, C and D, each tuned as a ratio of one fundamental and linked by one of ten algorithms. They can play side by side or modulate one another (FM, ring, sync), pull each other's phases into step, compete for space like animals, or be combined as logic. Window moves the whole network from a 20-second cycle to a pitched note and keeps its ratios, so the same patch works as a set of related slow rhythms, a fluttering texture, a drone or a complex oscillator. Changing how the oscillators relate matters as much as changing their pitches.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **TRANSPOSE all, 1 V/oct** | Transposes the whole network (the click = no change). An octave up doubles all four, so the ratios stay exact and a sequence plays in tune |  |
+| main | Speed | **DRIFT SPEED** | Drift speed: how fast each oscillator's slow random wander moves, from 0.01 to 10 Hz. Nothing drifts until alt Blend is up |  |
+| main | Start | **RATIO A** | Ratio A: 1/5 of the fundamental fully anticlockwise, 1:1 at noon (a small rest makes it easy to find), 5x fully clockwise. Logarithmic, so both halves sound alike. Record's mode can snap it to a set of ratios |  |
+| main | Size | **RATIO B** | Ratio B, the same way |  |
+| main | Density | **RATIO C** | Ratio C, the same way |  |
+| main | Overlap | **RATIO D** | Ratio D, the same way |  |
+| main | Window | **FUNDAMENTAL 0.05 Hz..1 kHz** | The fundamental, the whole network's speed: 0.05 Hz (one cycle in 20 s) fully anticlockwise to 1 kHz. Below 20 Hz it moves smoothly; above 20 Hz it steps in semitones from C, so the network sits on a note. Moving it never restarts the oscillators |  |
+| main | Blend | **COUPLING** | Coupling: how strongly the oscillators act on each other. At the left they are independent; noon is an audible, controlled interaction; the right is strong, feedback and chaos. What it does depends on the algorithm |  |
+| main | Record | **MODE** | The next ratio mode, for all four ratios: Free, Harmonic, Rational, Chromatic, then Free again. Loads in Free | **modes:** Free · Harmonic · Rational · Chromatic<br>LED: flashes |
+| main | File | **ALGORITHM** | A tap = the next algorithm (a 25 ms dip; the oscillators run on, so their phases carry over). Held 1 s = back to Free, the first one | **modes:** Free · Parallel FM · Cascade · Mutual · Circular · Ring · Sync · Swarm · Predator-prey · Logic |
+| main | Source | **SCATTER** | Each press scatters the four phases to new random places (Reset's opposite). Its light just changes with each press |  |
+| main | Reset | **PHASES** | All four phases to 0: every oscillator starts its cycle together. Clock it for patterns that restart on the beat |  |
+| main | Freeze | **HOLD** | The drift holds where it is (the oscillators keep running, slightly detuned as the drift left them). Off: it moves on from there | LED: on = held |
+| alt | Speed | **Input gain** | The Nebulae's input gain (no input is used here) |  |
+| alt | Start | **Shape of A** | Shape of A: sine → triangle → saw → square → narrow pulse, morphing smoothly. The shape counts when A modulates too | default: sine |
+| alt | Size | **Shape of B** | Shape of B | default: sine |
+| alt | Density | **Shape of C** | Shape of C | default: sine |
+| alt | Overlap | **Shape of D** | Shape of D | default: sine |
+| alt | Window | **Stereo width** | Stereo width: mono fully anticlockwise → each algorithm's full left/right split | default: wide |
+| alt | Blend | **Drift depth** | Drift depth: none (exact ratios) → each oscillator wandering up to about a semitone and a half on its own: beating, instability, organic movement | default: none |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![tetrad: the knob page](docs/img/display/tetrad_knobs.png) | ![tetrad: the quick-reference card](docs/img/display/tetrad_card.png) |
+
+</details>
+
+<details>
 <summary><b>ricochet</b> · FOURSES — Four bounds/bounce oscillators whose bounds are their neighbours</summary>
 
 Guide: [`17in_ricochet.md`](docs/manual/17in_ricochet.md) · display files: [`ricochet.map.txt`](display/info/ricochet.map.txt), [`ricochet.help.txt`](display/info/ricochet.help.txt)

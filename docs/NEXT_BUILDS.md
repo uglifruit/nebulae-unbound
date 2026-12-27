@@ -250,6 +250,17 @@ file brings the status up to date and gives you the build queue.
     a loop finds a steady level, a clamp with hysteresis pumps; injecting one loop's sound after the other's
     filters can cancel its own loop when inverted, cross-modulation can't; an `if` branch of flush opcodes flushes
     nothing (every opcode line is its own instance).
+- **2026-12-26: tetrad** (Csound, `instr/tetrad.instr`, docs/TETRAD.md): the owner pasted a brief ("Quartat": four
+  interconnected oscillators as ratios of one fundamental, ten interaction algorithms, sub-audio to audio). Three
+  walk-through rounds: Csound, all ten before hardware, display kept agnostic (mode lists only), renamed tetrad
+  (019 is quartet), Source = scatter, Pulse = A's cycle divided, File held = Free, Window in semitones above 20 Hz.
+  Tests `tools/tetrad_sim.py` + `m609` + 6.11 under qemu. Stick `036_tetrad`. Awaiting hardware.
+  - Found on the way: `in` and `kr` are reserved names (opcode / rate token); a Kuramoto pull needs an
+    antisymmetric average (cos phase response against sine outputs; -sin cancels in the phase difference); a
+    two-sample average in an FM feedback path still hunted at Nyquist at high index (add a one-pole); a 2-point
+    polyBLEP is worth ~15 dB at 3.5 kHz, ~26 dB at 880 Hz (judge aliasing against an ideal one, below 15 kHz);
+    a 4-species predator-prey ring only cycles once the opposite species' competition passes ~1; nested macros
+    work in 6.09 and 6.18.
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
   table for now.**

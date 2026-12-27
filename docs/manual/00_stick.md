@@ -88,6 +88,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **tabla** | Csound | A tabla that keeps taal: six taals, fills and tihais, tuned to your Sa |
 | **mutual** | Csound | Two delay lines that feed, colour and bend each other at audio rate: tape echoes, unstable chorus, plucks, metallic rings, drones that sustain and go wild; strike it, breathe into it or play through it (after the SOMA Lyra-8 FX) |
 | **observatory** | Csound | Two no-input-mixer feedback loops that ring, sing, chase each other and pump; your input excites, ducks, recolours and jolts them; strike it, breathe into it, or put another module in its loop (after the Bastl Dark Matter and no-input mixing) |
+| **tetrad** | Csound | Four oscillators tuned as ratios of one fundamental and linked by ten algorithms (free, FM pairs, cascade, mutual and circular FM, ring, sync, a phase-locking swarm, predator-prey, logic); from slow related rhythms to complex pitched tones |
 | **ricochet** | Csound | Four bounds/bounce oscillators whose bounds are their neighbours: collisions, beating, grains, paradox waves, a Pulse out from the network (after Peter Blasser's Fourses) |
 | **murmur** | Csound | A voice that speaks a word per gate, each linked to the last, sweet to dark; its vowels on your beat, sung onto your note (after daylight noise's sweet nothings; needs firmware uf2_10 and the words folder) |
 | **Pearls** | Csound | Mutable Instruments Beads, ported |

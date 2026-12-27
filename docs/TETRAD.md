@@ -1,0 +1,60 @@
+# tetrad: four linked oscillators (design notes)
+
+`instr/tetrad.instr`, Csound, stick `036_tetrad.instr`. Guide: `docs/manual/17it_tetrad.md`. Tests:
+`tools/tetrad_sim.py`. Built 2026-12-26 from the owner's brief "Quartat": four independently tunable,
+interconnected oscillators, somewhere between a complex oscillator, a four-operator FM synth, a drone instrument
+and a chaotic modulation generator, movable between sub-audio and audio with its ratios kept.
+
+## Walk-through (2026-12-26)
+| Question | Owner's pick | Other options offered |
+|---|---|---|
+| Engine | **Csound** (recommended): one `setksmps 1` opcode, feedback one sample late | SC + a new C++ UGen; Pd (64-sample block feedback: no) |
+| Scope before hardware | **All ten algorithms** (recommended) | the first five, the rest after a hardware round |
+| Display | **Agnostic + mode lists** (recommended; the 2026-12-08 rule) | opt in (send algorithm/mode numbers); a full live page with a routing diagram |
+| Name | **tetrad** (019 is already `quartet`) | keep Quartat; ecosystem |
+| Source (unassigned in the brief) | **Scatter phases** | inputs join the network as a fifth modulator (recommended); an LFO/audio range latch; nothing |
+| Pulse out | **A's cycle, divided by octaves above 40 Hz; Logic = its bit** (recommended) | logic output always; unused |
+| File held 1 s | **Back to Free** (recommended, as tangle) | step back one; nothing |
+| Window | **Semitone steps from C above 20 Hz** | continuous everywhere (recommended, as the brief) |
+| Summary panel | **Built as shown** | — |
+
+## Decisions made without the owner (alternatives in brackets)
+| Decision | Why |
+|---|---|
+| Ratio knob: 5^v with v = the knob's travel either side of noon after a 4 % rest; quantisers pick the nearest set member in log2 with 0.02-octave hysteresis; a mode change snaps at once | symmetric halves, findable unity, no chatter between neighbours (wider rest; no hysteresis) |
+| Rational set = every p/q with p, q ≤ 5 (19 ratios, includes all the brief's) | a rule the owner can remember (a hand-picked list) |
+| Chromatic = semitones within ±27.9 (5x = 27.86 semitones) | the knob's own reach |
+| Ratio and Window glides 15 / 10 ms, **snapped when within 1e-6 octave** | an exponential glide never arrives, and an unarrived ratio drifts phase against its neighbours at sub-audio (no glide) |
+| Pitch: no extra slew (the firmware's is enough) | exact V/oct steps |
+| Record in `triggered` mode (as stretch): its LED flashes per press, the gate jack steps too | a latch LED would mean nothing with four modes |
+| Source stays `latching, falling` (every change = a press) | no instrument uses Source triggered; its long hold enters the alt layer |
+| Waveshape morph: sine → triangle → saw → square → pulse (duty 0.5 → 0.08), phase-aligned, adjacent pairs crossfaded; the pulse's DC removed and its peak normalised | DC-free modulators; continuous morph (stepped tables) |
+| Anti-aliasing: 2-point polyBLEP on every step, using the **read** phase's own per-sample increment (so phase-modulated reads are corrected too); triangle corners left as they are | measured: aliases below 15 kHz equal an ideal polyBLEP to 0.1 dB (−40 dB for a 3.5 kHz saw, −45 at 880 Hz) (oversampling: 2x CPU) |
+| Unpredictable steps (sync restarts, logic flips) band-limited by a step correction on the output held back one sample | hard sync off-harmonic energy −44 dB |
+| FM = phase modulation (DX-style), index in radians; Parallel/Cascade top index 2π (Blend^1.5), Mutual and Circular 3 rad; every index capped so carrier + (I+1)·modulator stays under 18 kHz | Blend's middle stays musical; Carson's rule keeps most sidebands below Nyquist |
+| Feedback (Mutual, Circular's D → A): the last two samples averaged, then a 4 kHz one-pole | the two-sample average alone still hunted at Nyquist at the top (−9.5 dB in 23-24 kHz); now no peak there |
+| Free's Blend = a shared soft clipper on each side's mix (linear at 0) | "minimum independent" holds; intermodulation is the interaction (Blend unused) |
+| Cascade's stereo: the last stage at 0.8x the index on the left, 1.25x on the right | mono-safe (same carrier phase), width grows with Blend (a quarter-cycle copy cancelled harmonics in mono) |
+| Sync: B pulled towards a restart at A's cycle by k = Blend^0.7 (k = 1 = hard), D likewise from C; C follows A with 2·Blend − 1 | soft phase correction → hard sync on one knob, and the two pairs join at the top |
+| Swarm: increment × (1 + K·Z(phase)·mean of the others' outputs), Z = (cos + ½ cos 2θ)·⅔, K = 0.9·Blend^1.3 | cos against sine outputs averages to sin(phase difference): Kuramoto's pull. **The first try used −sin: its averaged pull is the same on both sides and cancels in their difference, so nothing locked.** Relative to each oscillator's own speed, so the same at 0.05 Hz and 1 kHz; increments stay positive |
+| Predator-prey: 4 populations, dx_i = r_i x_i (1 − x_i − c(2 x_pred + 3 x_opposite) + 0.6 c x_prey) + 1e-4, r_i = 1, 0.83, 1.21, 0.94 × 6 × pace; pace = 0.05 × the network's mean rate, 0.02-2 Hz; levels = population shares at constant power; pitch bend ±0.2 octave by (prey share − own share) | a grid search (scratch `pp_grid.py`): steady below Blend 0.3, sustained bounded cycles above (peaks ≤ 1.07), the opposite species' competition is what makes them cycle; unequal rates break the ring's symmetry (Speed as the pace: but Speed is drift) |
+| Logic: comparators at a threshold (0, then rising to 0.9 over Blend's second half); left = A⊕B⊕(C∧D), right = C⊕D⊕(A∧B); bits at ±0.5 | every side hears all four; Blend's first half crossfades from the oscillators so the knob's whole travel does something |
+| Drift: one Catmull-Rom random walk per oscillator (rates ×0.83/0.94/1.07/1.19 of Speed's), depth 150 cents × alt Blend²; Freeze stops its clock | smooth, never stepped; frozen and released without a jump (`jspline`: can't be paused) |
+| Reset/scatter: 1.5 ms dip, then phases to 0 / random; algorithm change: 12 ms down, 12 ms up, feedback memories cleared | no clicks; phases run on through an algorithm change |
+| Levels matched per algorithm at Blend 0.5 (all within 1 dB of Free); a soft limiter above 0.6 | no DC blocker, no RMS level control (both would chase a 0.05 Hz wave) |
+| Fixed random seed | deterministic tests; scatter still gives new phases each press |
+
+## Tests (`tools/tetrad_sim.py`)
+Ratios exact (0.00 cent), modes, V/oct, Window's grid, 0.05 Hz (zero crossings 10.000 s apart, no DC blocker),
+Window swept without clicks, drift off/on/frozen, Reset vs scatter, File (dips, no clicks, hold = Free), each
+algorithm's defining behaviour, Pulse (2 Hz; 200 Hz divided to 25 Hz), aliasing against an ideal polyBLEP,
+level match, 30 s of rough handling, 60 s of extremes + CPU; 6.09.1 (`m609`); the module's 6.11 under qemu
+(`m611prep`, `firmware/dist/cs611_tetrad.sh`, `m611check`).
+
+## Hardware questions
+- Does the slowest end (Window fully left) reach the outputs, or do the Nebulae's output capacitors take it? The
+  instrument adds no DC blocker; Pulse is the dependable slow output.
+- Is the Pulse gate useful as a clock source at its divided rates?
+- Mutual / Circular at the top: chaotic and noisy by design; too much?
+- Predator-prey's pace (tied to the network's rate): too fast at audio, too slow at the bottom?
+- Ten algorithms and four modes counted blind: is File held = Free enough of an anchor?

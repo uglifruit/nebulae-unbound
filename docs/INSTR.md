@@ -180,6 +180,17 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
     threshold: normalise the whole loop's response at the note, not just the peak.
   - **A DC blocker after the final clip** leaves a tail of its learned offset when the signal stops (40 ms after a
     Clear) and can push the clipped peak past 1. Block DC inside the loop and on the dry input before the mix.
+  - **`in` is an opcode name**, so it can't be a variable (a parse error, like `kr`), and **macros can call
+    macros** (`$BLEP` inside `$WAVE`): both work in 6.09 and 6.18 (tetrad, 2026-12-26).
+  - **Band-limit a phase-modulated oscillator with the read phase's own increment** (tetrad): polyBLEP with
+    dt = |read phase − last read phase| (wrapped) instead of the base frequency's. Steps nobody can predict (sync
+    restarts, logic flips) can be corrected on the output held back one sample. A 2-point polyBLEP gains ~26 dB at
+    880 Hz but only ~15 dB at 3.5 kHz: compare aliasing with an ideal one, below 15 kHz.
+  - **FM feedback hunts at Nyquist at a high index** even through a two-sample average (tetrad's mutual FM at
+    4 rad: −9.5 dB in 23-24 kHz); a one-pole at 4 kHz after the average stops it.
+  - **Kuramoto-style locking needs an antisymmetric pull** (tetrad's swarm): a phase response of cos against the
+    others' sine outputs averages to sin(phase difference); −sin averages to a cos that is the same on both sides
+    and cancels in their difference, so nothing locks.
   - `run_csound609.js`: `CS609_MEM=512` for big tables, `CS609_FILES=a.wav,…` to load audio files; there is no live
     input, and `printks` prints only once in that build.
 
