@@ -1,6 +1,6 @@
 # Why switch from the stock firmware?
 
-Nebulae Unbound's custom firmware (**uf2_8**) is Qu-Bit's own Pi 4 firmware (v2.1.2) with a set of changes on top.
+Nebulae Unbound's custom firmware (**uf2_16**) is Qu-Bit's own Pi 4 firmware (v2.1.2) with a set of changes on top.
 Everything you have now keeps working:
 - the factory instruments;
 - your Csound and Pure Data files;
@@ -10,7 +10,7 @@ What changes is how the module feels to play. This page walks through each diffe
 
 **In short:**
 
-| | Stock v2.1.2 | Custom firmware uf2_8 |
+| | Stock v2.1.2 | Custom firmware uf2_16 |
 |---|---|---|
 | **Choosing an instrument** | Pitch slides along one instrument at a time; pick, then click Speed | Pitch turns whole pages, the light shows which page, and a press loads at once |
 | **Banks** | Csound · factory · Pure Data | Csound · factory · Pure Data · **SuperCollider** |
@@ -175,6 +175,6 @@ A text file `neb_options.txt` in the stick root (optional) turns things back to 
   firmware to go back with.
 
 ## Get it
-Download **uf2_8** from the [Releases page](https://github.com/uglifruit/nebulae-unbound/releases). Read
+Download **uf2_16** from the [Releases page](https://github.com/uglifruit/nebulae-unbound/releases). Read
 `READ_ME_FIRST.txt` in the download before installing. [The firmware notes](FIRMWARE.md) have the full technical
 history.

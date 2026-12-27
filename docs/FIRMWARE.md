@@ -349,7 +349,9 @@ cloned card; the STOCK card stays in the drawer.
 as it gains nothing.
 
 ## Public releases (GitHub)
-`python tools/release.py` assembles a release in `firmware/dist/release/<version>/`.
+`python tools/release.py` assembles a release in `firmware/dist/release/<version>/`. Releases: **uf2_8**
+(2026-12-10) and **uf2_16** (2026-12-27: the installed uf2_16 zip, rebuilt from `firmware/src` byte for byte; the
+SpecBands runtime; 62 instruments, the Pd 05_spectral left out; murmur's `words/`).
 - **The bundle** `nebulae-unbound_<v>_Pi4-only.zip` contains:
   - `READ_ME_FIRST.txt`;
   - `copy_to_stick/`: the firmware, `sc_runtime.tgz`, the instruments, `display/` and Pearls;

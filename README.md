@@ -58,7 +58,7 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [radiate](docs/manual/17e_radiate.md) | A stereo filter of four resonant peaks (after the Make Noise QPAS) |
 | [gurdy](docs/manual/17f_gurdy.md) | A hurdy-gurdy |
 | [plates](docs/manual/17g_plates.md) | An eight-voice drone you touch into life (after the SOMA Lyra-8) |
-| [veil](docs/manual/17h_veil.md) | A drone voice with six algorithms (after the Forge TME Vhikk X) |
+| [veil](docs/manual/17h_veil.md) | A drone voice with 14 algorithms in two banks (after the Forge TME Vhikk X) |
 | [register](docs/manual/17i_register.md) | Shift-register noise (after the Hikari Monos) |
 | [hex](docs/manual/17ia_hex.md) | A tonic spilled into a time/filter experiment (after the Make Noise Strega) |
 | [cauldron](docs/manual/17ib_cauldron.md) | Your sound poured into a time/filter experiment (after the Make Noise Bruxa) |
@@ -69,6 +69,17 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [horizon](docs/manual/17ig_horizon.md) | A feedback loop you play into: drive, boost, scream (after the Bastl Dark Matter) |
 | [prism](docs/manual/17ih_prism.md) | Six resonant filters on a scale, rotating (after the 4ms Spectral Multiband Resonator) |
 | [tangle](docs/manual/17ii_tangle.md) | Two oscillators tangled through a shift register, with chaos, patterns and a gate out (after the Benjolin) |
+| [expanse](docs/manual/17ij_expanse.md) | A reverb from a coffin to the heavens (after the Make Noise Erbe-Verb) |
+| [drip](docs/manual/17ik_drip.md) | An organic percussive ecosystem |
+| [contour](docs/manual/17il_contour.md) | A melodic contour engine |
+| [flutter](docs/manual/17im_flutter.md) | Two filters that ping each other (after Meng Qi's Wing Pinger) |
+| [ricochet](docs/manual/17in_ricochet.md) | Four horses that bound each other (after Peter Blasser's Fourses) |
+| [murmur](docs/manual/17io_murmur.md) | A voice that speaks a word per gate (after daylight noise's sweet nothings) |
+| [mimic](docs/manual/17ip_mimic.md) | Record a phrase, then reshape it |
+| [tabla](docs/manual/17iq_tabla.md) | A tabla that keeps taal |
+| [mutual](docs/manual/17ir_mutual.md) | Two delay lines that resonate with each other |
+| [observatory](docs/manual/17is_observatory.md) | Two feedback loops you can watch, disturb and steer |
+| [tetrad](docs/manual/17it_tetrad.md) | Four linked oscillators |
 | [Pearls](docs/manual/17j_pearls.md) | Mutable Instruments Beads, in XponentOneAudio's port (needs the custom firmware) |
 
 ### SuperCollider (needs the custom firmware)
@@ -86,6 +97,12 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [sc_radio](docs/manual/19c_sc_radio.md) | A radio whose stations are your own recordings |
 | [sc_series](docs/manual/19d_sc_series.md) | The infinity series: a canon that never ends |
 | [sc_west](docs/manual/19e_sc_west.md) | A west-coast voice: folds, FM and a low-pass gate |
+| [sc_acid](docs/manual/19f_sc_acid.md) | A generative acid bassline |
+| [sc_turntable](docs/manual/19g_sc_turntable.md) | A deck to scratch |
+| [sc_tapedeck](docs/manual/19h_sc_tapedeck.md) | A tape machine with a wearing loop |
+| [sc_cmdloop](docs/manual/19i_sc_cmdloop.md) | A looper played by commands |
+| [sc_multisample](docs/manual/19j_sc_multisample.md) | Your sample sets, played |
+| [sc_spectral](docs/manual/19k_sc_spectral.md) | Spectral Clouds+, without the clicks |
 
 The manual also has guides for Qu-Bit's five factory instruments and for community instruments that aren't in this
 repository: Durm, Plasma Membrane, ReconetC!, Rhythmic Chords, Avalon, Bowed Drone, Mars Affects and Realms. Get
@@ -105,8 +122,8 @@ Copy instrument files to the root of the Nebulae's USB stick, then choose them i
 - **SuperCollider, Pearls** and the display's live values need the custom firmware.
 
 ## Custom firmware
-An unofficial update to the Nebulae's firmware. The current build is **uf2_8**, and it has been working on the
-author's module since 9 December 2026. It adds:
+An unofficial update to the Nebulae's firmware. The current release is **uf2_16**, and it has been working on the
+author's module since 19 December 2026. It adds:
 - **A paged instrument selector.** Speed picks one of four banks (Csound user, factory, Pure Data, SuperCollider),
   Pitch picks a page of five, and a lit button loads straight away. There is no limit on the number of instruments
   in a bank.
@@ -115,7 +132,9 @@ author's module since 9 December 2026. It adds:
   nothing jumps. The button LEDs show which way to turn.
 - **Faster Pitch CV** (less glide on big V/oct jumps).
 - **Safer loading.** An instrument that fails to load falls back to the granular looper, and a boot guard stops boot
-  loops.
+  loops. A crash or freeze is written to `neb_crash.txt` on the stick, and a frozen module restarts by itself.
+- **Stick folders** for audio that only some instruments use (`radio/`, `words/`, `records/`, `samples/`), copied to
+  the module so the Csound instruments don't load them all.
 - **A private Csound plugin folder**, which Pearls uses.
 - **A stick `radio/` folder** for sc_radio's stations.
 - **Live values for the companion display.**
@@ -2789,7 +2808,7 @@ Guide: [`19k_sc_spectral.md`](docs/manual/19k_sc_spectral.md) · display files: 
 
 ## Status
 - Every instrument here has been played on the author's module: a Pi 4 Nebulae V2 with firmware v2.1.2 and then
-  uf2_8.
+  uf2_8 to uf2_16.
 - Other units are untested.
 - The Pd spectral clicks on the module, so it is retired; **sc_spectral** (SuperCollider) is the same instrument without the clicks.
 
