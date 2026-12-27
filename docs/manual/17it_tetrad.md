@@ -101,6 +101,6 @@ The drift comes after the snapping, so even snapped ratios can wander slightly.
   and a fresh load is in Free mode. The display's quick-reference card lists both.
 - Mutual and Circular at the top of Blend are deliberately chaotic and noisy; the fed-back signal is smoothed so
   the loops can't buzz at the top of the spectrum, and everything stays bounded.
-- The saw, square and pulse shapes and hard sync are band-limited; aliasing grows only with heavy FM.
-- The output eases its level above about −4 dB.
-- CPU, measured offline: see docs/TETRAD.md.
+- The shapes come from band-limited wavetables (one per octave), so saw, square and pulse are alias-free; hard sync is band-limited too. Aliasing grows only with heavy FM.
+- The output eases its level above about −2 dB.
+- CPU, measured offline: about half the factory granular looper (Free) to three quarters (the sample-by-sample algorithms: Mutual, Circular, Sync, Swarm, Logic).

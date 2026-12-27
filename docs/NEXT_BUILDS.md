@@ -261,6 +261,10 @@ file brings the status up to date and gives you the build queue.
     polyBLEP is worth ~15 dB at 3.5 kHz, ~26 dB at 880 Hz (judge aliasing against an ideal one, below 15 kHz);
     a 4-species predator-prey ring only cycles once the opposite species' competition passes ~1; nested macros
     work in 6.09 and 6.18.
+  - Hardware 2026-12-27: a steady ~2 Hz pulse at every setting = CPU overload. The first engine (four
+    oscillators with per-sample polyBLEP shapes, all ten algorithms and the output in one `setksmps 1`
+    opcode) was ~2x the looper; rebuilt with block-rate phases, feed-forward algorithms as vectors, wavetables:
+    0.46-0.74x. **Measure CPU early, and keep a setksmps 1 opcode to what truly needs each sample.**
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
   table for now.**

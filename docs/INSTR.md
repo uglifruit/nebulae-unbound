@@ -188,6 +188,11 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
     880 Hz but only ~15 dB at 3.5 kHz: compare aliasing with an ideal one, below 15 kHz.
   - **FM feedback hunts at Nyquist at a high index** even through a two-sample average (tetrad's mutual FM at
     4 rad: −9.5 dB in 23-24 kHz); a one-pole at 4 kHz after the average stops it.
+  - **Four oscillators in a `setksmps 1` opcode with per-sample shape arithmetic were ~2x the looper and pulsed
+    on the module** (a steady ~2 Hz dropout = the audio buffer running dry; tetrad, 2026-12-27). Keep phases at
+    block rate (phase = block phase + increment x `tablera` ramp), run feed-forward parts as vectors, read
+    band-limited wavetables (GEN30 per octave; `tableikt` takes a k-rate table number at a- or k-rate), and keep
+    the per-sample opcode for real feedback only, handing phases in and out through globals: 0.46-0.74x.
   - **Kuramoto-style locking needs an antisymmetric pull** (tetrad's swarm): a phase response of cos against the
     others' sine outputs averages to sin(phase difference); −sin averages to a cos that is the same on both sides
     and cancels in their difference, so nothing locks.

@@ -18,6 +18,24 @@ and a chaotic modulation generator, movable between sub-audio and audio with its
 | Window | **Semitone steps from C above 20 Hz** | continuous everywhere (recommended, as the brief) |
 | Summary panel | **Built as shown** | — |
 
+## Hardware round 1 (2026-12-27): a steady ~2 Hz pulse, whatever the settings
+The first engine ran all four oscillators, every algorithm and the output stage in one `setksmps 1` opcode, with
+polyBLEP shapes worked out per sample: about **2x the factory looper** (14 s of CPU for 20 s of audio on the PC),
+more than anything else on the stick. The module's audio buffer ran dry and refilled at a steady rate: the pulse.
+Never offline. Owner's pick: a quarter-CPU test build on the stick (`036_tetrad_cputest`, the engine every 4th
+sample; `firmware/dist/stage_tetrad_cputest/`) to confirm it, and the lean engine at once:
+- the four phases live at block rate; **Free, Parallel FM, Cascade, Ring and Predator-prey run as vectors** over
+  the 32-sample block (phase = block phase + increment × the sample index from `tablera`), so their cost per
+  sample is a fraction of an opcode call;
+- **Mutual, Circular, Sync, Swarm and Logic** keep a per-sample opcode (`TdSamp`), which takes the phases in at the
+  block's first sample and hands them back at its last, so phases carry across algorithm changes;
+- every shape reads **band-limited wavetables** (11 octave bands × saw and triangle, 8192 points, GEN30 at load;
+  square and pulse = two saw reads, DC-free by construction) instead of per-sample polyBLEP arithmetic;
+- the dip, width, gain and limiter (`clip` method 0, linear below 0.6) are block / vector code outside the loop.
+
+CPU now (PC, against the looper, each render between two looper renders): **Free 0.46x, Mutual 0.72x, Sync
+0.74x** (was ~2x).
+
 ## Decisions made without the owner (alternatives in brackets)
 | Decision | Why |
 |---|---|
@@ -29,7 +47,7 @@ and a chaotic modulation generator, movable between sub-audio and audio with its
 | Record in `triggered` mode (as stretch): its LED flashes per press, the gate jack steps too | a latch LED would mean nothing with four modes |
 | Source stays `latching, falling` (every change = a press) | no instrument uses Source triggered; its long hold enters the alt layer |
 | Waveshape morph: sine → triangle → saw → square → pulse (duty 0.5 → 0.08), phase-aligned, adjacent pairs crossfaded; the pulse's DC removed and its peak normalised | DC-free modulators; continuous morph (stepped tables) |
-| Anti-aliasing: 2-point polyBLEP on every step, using the **read** phase's own per-sample increment (so phase-modulated reads are corrected too); triangle corners left as they are | measured: aliases below 15 kHz equal an ideal polyBLEP to 0.1 dB (−40 dB for a 3.5 kHz saw, −45 at 880 Hz) (oversampling: 2x CPU) |
+| Anti-aliasing: band-limited wavetables per octave band, chosen from each oscillator's own frequency (since 2026-12-27; the first engine used per-sample polyBLEP on the read phase, which cost too much); FM carriers read their own band, so heavy FM can alias | a mipmap is alias-free at the band's top and duller at its bottom (half the harmonics) (polyBLEP: brighter, 2x CPU on the module) |
 | Unpredictable steps (sync restarts, logic flips) band-limited by a step correction on the output held back one sample | hard sync off-harmonic energy −44 dB |
 | FM = phase modulation (DX-style), index in radians; Parallel/Cascade top index 2π (Blend^1.5), Mutual and Circular 3 rad; every index capped so carrier + (I+1)·modulator stays under 18 kHz | Blend's middle stays musical; Carson's rule keeps most sidebands below Nyquist |
 | Feedback (Mutual, Circular's D → A): the last two samples averaged, then a 4 kHz one-pole | the two-sample average alone still hunted at Nyquist at the top (−9.5 dB in 23-24 kHz); now no peak there |
@@ -41,7 +59,7 @@ and a chaotic modulation generator, movable between sub-audio and audio with its
 | Logic: comparators at a threshold (0, then rising to 0.9 over Blend's second half); left = A⊕B⊕(C∧D), right = C⊕D⊕(A∧B); bits at ±0.5 | every side hears all four; Blend's first half crossfades from the oscillators so the knob's whole travel does something |
 | Drift: one Catmull-Rom random walk per oscillator (rates ×0.83/0.94/1.07/1.19 of Speed's), depth 150 cents × alt Blend²; Freeze stops its clock | smooth, never stepped; frozen and released without a jump (`jspline`: can't be paused) |
 | Reset/scatter: 1.5 ms dip, then phases to 0 / random; algorithm change: 12 ms down, 12 ms up, feedback memories cleared | no clicks; phases run on through an algorithm change |
-| Levels matched per algorithm at Blend 0.5 (all within 1 dB of Free); a soft limiter above 0.6 | no DC blocker, no RMS level control (both would chase a 0.05 Hz wave) |
+| Levels matched per algorithm at Blend 0.5 (all within 1 dB of Free); a soft limiter above 0.8 (`clip` method 0; it was 0.6: Ring's products peaked at 0.75 and gained odd harmonics at −40 dB) | no DC blocker, no RMS level control (both would chase a 0.05 Hz wave) |
 | Fixed random seed | deterministic tests; scatter still gives new phases each press |
 
 ## Tests (`tools/tetrad_sim.py`)
