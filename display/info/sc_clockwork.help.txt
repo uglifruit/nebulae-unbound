@@ -14,7 +14,7 @@ stick).
 
 Firmware: uf2_18 (it winds B with the Pitch encoder and winds A and B from
 the Record and File jacks). With uf2_17, Speed winds A and Pitch's position
-winds B roughly. Before uf2_17, both wind roughly.
+winds B roughly. Before uf2_17, both wind roughly from the knobs' positions.
 
 Panel map
 ---------
@@ -58,7 +58,9 @@ Controls
     (below)
 - Blend: Friction: low = the cylinders run freely and the mechanism is
     quiet; high = they drag, the spring runs down sooner, and the
-    mechanism's noises (gears, scraping, the escapement) come up
+    mechanism's noises (gears, scraping, the escapement) come up. It also
+    sets how loud the winding is (the ratchet, the clutch slipping, letting
+    down): silent fully anticlockwise, loud fully clockwise
 
 - Record button: New pin patterns: new notes and rhythms on both cylinders
     (the same machine and note set); LED: flips with each press
@@ -96,6 +98,13 @@ Machines (File)
 - flywheel: A heavy wheel with holes instead of pins: a siren that sings the
     pins' notes as it spins up and coasts down, with a soft governor.
     Window: a wooden body to a metal one
+- clocks: No notes, only the works of two real clocks: A a pendulum clock (a
+    slow wooden tick-tock, about one beat a second at noon), B a watch
+    (fast, tiny metal ticks). The pins are the clock's other noises: gear
+    clicks, levers dropping, the click spring, and once a turn the striking
+    train (a warning click, the train running with its fan, then the hammer
+    drops). Couple them and the two clocks pull into step. Window: a pocket
+    watch to a grandfather clock
 
 Note sets (File held)
 ---------------------
@@ -148,8 +157,8 @@ Quick start
 3. Set Size a little away from Start: the cylinders drift against each
    other. Bring Overlap up and they pull into step.
 4. Press File for the clock tower, the broken clock, the birds, the tin
-   automaton, the flywheel. Hold File for another note set; press Record for
-   new patterns.
+   automaton, the flywheel, the clocks. Hold File for another note set;
+   press Record for new patterns.
 5. Hold Source and turn Overlap to counter-rotating, then let go and wind
    only A: it winds B for you.
 6. Patch a slow clock into the Record and File jacks to keep both wound by

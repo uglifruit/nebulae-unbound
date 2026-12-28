@@ -22,9 +22,9 @@ filestate, which follows the button only in any firmware, so the File jack winds
   Density         pins on the cylinders (B has three quarters of A's)
   Overlap         coupling between A and B (off at 0)
   Window          the resonating material (each machine its own range)
-  Blend           friction
+  Blend           friction (and how loud the winding is: the ratchet silent at 0, loud at full)
   File            tap = the next machine (music box, clock tower, broken clock, mechanical birds, tin automaton,
-                  flywheel); held 1 s = the next note set
+                  flywheel, clocks); held 1 s = the next note set
   Record          new pin patterns (any change of the latch; its jack winds A instead)
   File jack       a gate winds B (Record jack: A)
   Freeze          lit = the escapements stopped: the springs keep their energy, the resonances ring out
@@ -93,7 +93,7 @@ filestate, which follows the button only in any firmware, so the File jack winds
 // caseAmt: the wooden case; imperf: the tines' tuning errors; drag: the fan's (or escapement's) drag at the
 // escapement rate, as a share of a full spring's torque (it grows with speed squared: a weakening spring slows
 // gently over its last turns instead of stopping dead); level: the voices' level (balanced by ear and rms);
-// cap: its spring's size (a tin toy's is small)
+// cap: its spring's size (a tin toy's is small); beatsB: B's beats a turn when it differs from A's
 ~ckMachines = [
 	(name: "music box", sound: \tine, gov: 1, I: 0.02, cc: 0.1, sigma: 0.8, rate: 1, mat: [0, 1], inh: 0, ring: 2.5,
 		regA: [74, 93], regB: [55, 74], beats: 0, load: 1, caseAmt: 1, imperf: 0.12, fan: 1, drag: 0.1, level: 1, cap: 1),
@@ -106,11 +106,25 @@ filestate, which follows the button only in any firmware, so the File jack winds
 	(name: "tin automaton", sound: \tine, gov: 0, I: 0.04, cc: 0.08, sigma: 1, rate: 1, mat: [0.6, 1], inh: 0.75,
 		ring: 0.9, regA: [62, 86], regB: [50, 74], beats: 0, load: 2.5, caseAmt: 0.6, imperf: 0.5, fan: 0, drag: 0, level: 0.8, cap: 0.4),
 	(name: "flywheel", sound: \wheel, gov: 0.08, I: 0.8, cc: 0.015, sigma: 1, rate: 4, mat: [0, 1], inh: 0, ring: 3,
-		regA: [60, 84], regB: [48, 72], beats: 0, load: 0, caseAmt: 0.5, imperf: 0, fan: 0, drag: 0.02, level: 0.35, cap: 1)
+		regA: [60, 84], regB: [48, 72], beats: 0, load: 0, caseAmt: 0.5, imperf: 0, fan: 0, drag: 0.02, level: 0.22, cap: 1),
+	// the owner's 2026-12-28 request, "one to sound just like clock mechanisms": no notes, only the works. A = a
+	// pendulum clock (4 beats a turn: about one a second at noon), B = a watch (20 a turn); the pins are the clock's
+	// other noises (~ckClockEv); Window = the size, a pocket watch to a grandfather clock
+	(name: "clocks", sound: \clock, gov: 1, I: 0.08, cc: 0.08, sigma: 0.7, rate: 1, mat: [0, 1], inh: 0, ring: 0,
+		regA: [60, 84], regB: [60, 84], beats: 4, beatsB: 20, load: 0.2, caseAmt: 0, imperf: 0, fan: 0, drag: 0.06, level: 2,
+		cap: 1)
 ];
 ~ckClockWheels = [1, 0.25, 1 / 6];   // the clock tower's wheels (the slowest strikes only when aligned with the middle)
 ~ckFlyStep = 10;                     // the flywheel turns 10x its drive shaft
 ~ckTeeth = 12;                       // the broken clock's escape wheel
+
+// the clocks machine: a pin's noise as [[seconds later, n_set pairs], ...] for its ck_clock voice. Kinds: 0 a gear
+// click, 1 a lever dropping, 2 the click spring's double click, 3 (pin 0, once a turn) the striking train: the warning
+// click, then the train runs (its wheels and the fly's fan) and the hammer drops
+~ckClockEv = { |kind, amp|
+	if(kind == 3, { [[0, [\t_ev, amp * 0.8, \evk, 3]], [0.22, [\t_run, amp.clip(0.2, 1), \rdur, 0.45 + (0.6 * amp.clip(0, 1))]]] },
+		{ [[0, [\t_ev, amp, \evk, kind]]] })
+};
 
 // ---- materials (Mainspring's six anchors): [mode ratios, amplitudes, upper-mode decay exponent, ring scale, hardness]
 ~ckMats = [
@@ -400,6 +414,7 @@ filestate, which follows the button only in any firmware, so the File jack winds
 		near = ~cWheels[side][1][\pos].any { |q| var d2 = (x - q) - (x - q).round; d2.abs < 0.05 };
 		if(near.not, { amp = 0 }, { amp = 1.0 });
 	});
+	if(mach[\sound] == \clock, { kind = if(key == 0, { 3 }, { kind % 3 }) });
 	if(amp > 0, {
 		case
 		{ mach[\sound] == \bird } {
@@ -462,7 +477,7 @@ filestate, which follows the button only in any firmware, so the File jack winds
 	};
 	~cLink[\slip] = ~cLink[\slip] * exp(dt.neg / 0.05);
 	~cM.do { |m|
-		var s = m[\side], p = ps[s], th0 = ths[s], st, beats = mach[\beats], b0, b1;
+		var s = m[\side], p = ps[s], th0 = ths[s], st, beats = if(s == 1, { mach[\beatsB] ? mach[\beats] }, { mach[\beats] }), b0, b1;
 		// pins (the flywheel has holes, not pins: its sound follows the speed)
 		if(wantFly.not, {
 			~cWheels[s].do { |wh| ~ckCross.(th0 * wh[\ratio], m[\th] * wh[\ratio], wh[\pos], { |j, fr| ~ckPinHit.(m, wh, j, fr * dt, mach, p) }) };
@@ -550,12 +565,39 @@ filestate, which follows the button only in any firmware, so the File jack winds
 		r = Ringz.ar(in[1], (fb + transpose).midicps, ring).sum;
 		Out.ar(out, [(l * 0.8) + (r * 0.2), (r * 0.8) + (l * 0.2)] * level);
 	}),
+	// the clocks machine's voice, one a side (big 1 = A's pendulum clock, 0 = B's watch; tone = Window = size). A beat
+	// is three impacts (the pallet unlocking, the impulse, the drop), the drop loudest, through the escapement's metal
+	// and the case; the tock a little lower and later. Pins: t_ev with evk (~ckClockEv); t_run = the striking train
+	SynthDef(\ck_clock, { |out = 0, pan = 0, tone = 0.4, big = 1, damp = 1, level = 1, t_tick = 0, tock = 0, t_ev = 0, evk = 0,
+		t_run = 0, rdur = 0.8|
+		var sz = (tone.clip(0, 1) * 0.55) + (big * 0.45), sc = 2 ** ((0.5 - sz) * 2.6), tf = 1 - (0.09 * tock);
+		var tr = T2A.ar(t_tick), ev = T2A.ar(t_ev), d1 = 0.0012 + (0.006 * sz), d2 = d1 + 0.0015 + (0.009 * sz);
+		var k = evk.clip(0, 3), evf, evd, exc, evx, env, train, fanS, thunk, clk, metalT, metalE, body, sig;
+		exc = (tr * 0.35) + (DelayN.ar(tr, 0.05, d1) * 0.25) + DelayN.ar(tr, 0.05, d2 * (1 + (0.15 * tock)));
+		evf = Select.kr(k, [1.8, 0.6, 1.25, 0.8]);
+		evd = Select.kr(k, [0.5, 2.0, 0.8, 1.6]);
+		evx = ev + (DelayN.ar(ev, 0.05, 0.011) * 0.7 * ((k > 1.5) * (k < 2.5)));
+		env = EnvGen.ar(Env([0, 1, 1, 0], [0.01, rdur.max(0.1), 0.06]), t_run, Latch.kr(t_run, t_run));
+		train = Impulse.ar(19 + (10 * sc)) * env * 0.3;
+		fanS = BPF.ar(WhiteNoise.ar, 700 * sc.sqrt, 0.5) * env * (0.6 + (0.4 * LFPulse.ar(31))) * 0.05;
+		thunk = Ringz.ar(TDelay.ar(T2A.ar(t_run), rdur.max(0.1) + 0.02), [110, 210, 370] * sc, [0.08, 0.05, 0.03] * damp).sum * 0.25;
+		clk = LPF.ar(Decay2.ar(exc + (evx * 0.8) + train, 0.00005, 0.0005 + (0.0012 * sz)) * WhiteNoise.ar,
+			2500 + (14000 * (1 - sz).squared));   // a big clock's click is duller
+		metalT = Ringz.ar(exc + (train * 0.5), [3100, 4700, 6900, 9800] * sc.sqrt * tf,
+			[0.004, 0.003, 0.002, 0.0015] * (1 + (2 * sz)) * damp).sum;
+		metalE = Ringz.ar(evx, [2300, 3900, 6100] * sc.sqrt * evf, [0.006, 0.004, 0.003] * evd * (1 + sz) * damp).sum;
+		body = Ringz.ar(clk, [140, 233, 361, 512, 790, 1130] * sc * tf,
+			[0.07, 0.06, 0.045, 0.035, 0.025, 0.018] * (0.4 + (2 * sz)) * damp).sum;
+		sig = (clk * 0.35) + (metalT * 0.2) + (metalE * 0.15) + (body * (0.03 + (0.15 * sz.squared))) + fanS + thunk;
+		sig = (HPF.ar(sig, 40) * 2).tanh * 0.5;                  // the sharpest clicks rounded (as the case would)
+		Out.ar(out, Pan2.ar(sig * level, pan));
+	}),
 	// one mechanism's noises (side = -1 A left, 1 B right): gears, the governor's fan, ratchet, clutch slip, letting
 	// down, spring creak, friction scrape, the escapement's tick-tock, wing flutter (birds), the last click, the pins
 	SynthDef(\ck_mech, { |out = 0, side = -1, rate = 0, tension = 0, fan = 0, fric = 0, rel = 0, flutter = 0, kind = 0,
-		t_ratchet = 0, t_slip = 0, t_final = 0, t_tick = 0, tock = 0, t_pin = 0, pinPan = 0|
+		t_ratchet = 0, t_slip = 0, t_final = 0, t_tick = 0, tock = 0, t_pin = 0, pinPan = 0, blend = 0.3|
 		var ar = Lag.kr(rate.abs, 0.03), moving = ar > 0.004, ten = Lag.kr(tension, 0.1), gear, fanS, creak, ratT, rat;
-		var slipEnv, slip, whirr, scrape, fin, tk, tick, wing, pin, sig, wn = WhiteNoise.ar, kd = kind.clip(0, 1);
+		var slipEnv, slip, whirr, scrape, fin, tk, tick, wing, pin, sig, wn = WhiteNoise.ar, kd = kind.clip(0, 1), bl, wg;
 		// CPU (PC bench 2026-12-28: two of these cost more than ten tines): one noise source shared, two modes where
 		// three did, and one tick resonator whose modes follow kind (the clock tower's wooden tock / the small escapement)
 		gear = Ringz.ar((Impulse.ar(ar * 24) * 0.5) + (Dust.ar(ar * 6) * 0.3), [2300, 5200], [0.005, 0.003]).sum * 0.05 * moving;
@@ -575,8 +617,12 @@ filestate, which follows the button only in any firmware, so the File jack winds
 			([0.09, 0.04, 0.015] * (1 - kd)) + ([0.012, 0.007, 0.004] * kd)).sum * (0.1 - (0.02 * kd));
 		wing = BPF.ar(wn, 1400, 0.9) * LFPulse.ar((ar * 12) + 6, 0, 0.3).lag(0.004) * Lag.kr(flutter, 0.05) * 0.05;
 		pin = BPF.ar(wn * Decay2.ar(T2A.ar(t_pin, 63), 0.0002, 0.003), 3500, 0.6) * 0.3;
-		sig = (gear * 0.8) + (fanS * 0.5) + (creak * 0.5) + (rat * 0.5) + (slip * 0.5) + (whirr * 0.5) + scrape + (fin * 0.6)
-			+ tick + wing;
+		// the winding noises (ratchet, clutch slip, letting down) follow Blend further than the rest: silent at 0, about
+		// 4x louder at 1 than before (the owner, 2026-12-28); ck_out's own Blend scaling is divided back out
+		bl = Lag.kr(blend.clip(0, 1), 0.05);
+		wg = 6 * (bl ** 1.5) / (0.6 + (0.8 * bl));
+		sig = (gear * 0.8) + (fanS * 0.5) + (creak * 0.5) + (((rat * 0.5) + (slip * 0.5) + (whirr * 0.5)) * wg) + scrape
+			+ (fin * 0.6) + tick + wing;
 		Out.ar(out, Pan2.ar(sig, side * 0.6) + Pan2.ar(pin, Lag.kr(pinPan, 0.005)));
 	}),
 	// the coupling: gear knocks (t_knock = strength) and the squeal of a slipping link or clutch (slip), centred
@@ -610,7 +656,7 @@ if(~nrtTest.isNil, {
 		~vg = Group.after(~tg);                            // birds, wheels, input resonators
 		~flyBufs = [Buffer.alloc(s, 1024), Buffer.alloc(s, 1024)];
 		s.sync;
-		~mechS = [-1, 1].collect { |sd| Synth.after(~vg, \ck_mech, [\out, ~mbus, \side, sd]) };
+		~mechS = [-1, 1].collect { |sd| Synth.after(~vg, \ck_mech, [\out, ~mbus, \side, sd, \blend, ~ctl[\blend]]) };
 		~link = Synth.after(~vg, \ck_link, [\out, ~mbus]);
 		~out = Synth.tail(s, \ck_out, [\vin, ~vbus, \min, ~mbus]);
 		~nebSynth = ~out;
@@ -622,7 +668,7 @@ if(~nrtTest.isNil, {
 		~tPaused = IdentityDictionary.new;
 		~tUntil = IdentityDictionary.new;
 		~tDamped = IdentityDictionary.new;
-		~voices = [nil, nil];                              // birds / wheels
+		~voices = [nil, nil];                              // birds / wheels / clocks
 		~inres = nil;
 		~mach = { ~ckMachines[~cMach] };
 		~transpose = { ~ckTranspose.(~ctl[\pitch]) + ~ckKey.(~ctl[\pitch_alt]) };
@@ -708,6 +754,10 @@ if(~nrtTest.isNil, {
 					\buf, ~flyBufs[side], \tone, ~ctl[\window], \transpose, ~transpose.(), \damp, ~ckDamp.(~ctl[\window_alt]),
 					\level, 0.3 * mach[\level]]) };
 				~sendHoles.();
+			}
+			{ mach[\sound] == \clock } {
+				~voices = [0, 1].collect { |side| Synth.tail(~vg, \ck_clock, [\out, ~vbus, \pan, [-0.6, 0.6][side], \big, 1 - side,
+					\tone, ~ctl[\window], \damp, ~ckDamp.(~ctl[\window_alt]), \level, mach[\level]]) };
 			};
 			~out.set(\caseAmt, mach[\caseAmt]);
 			[0, 1].do { |side| ~mechS[side].set(\fan, mach[\fan], \kind, if(mach[\name] == "broken clock", { 1 }, { 0 })) };
@@ -752,6 +802,10 @@ if(~nrtTest.isNil, {
 					#f1, tr, td = [[f0 * 1.5, 0, 0], [f0 / 1.4, 0, 0], [f0, 22 + (6 * kind), 0.07], [f0 * 1.06, 9, 0.03]][kind];
 					s.sendBundle(when, [\n_set, v.nodeID, \f0, f0, \f1, f1, \sdur, sdur, \trill, tr, \tdepth, td, \t_syl, amp.clip(0, 1.2)]);
 				});
+			}
+			{ mach[\sound] == \clock } {
+				v = ~voices[side];
+				if(v.notNil, { ~ckClockEv.(kind, amp.clip(0, 1.2)).do { |e| s.sendBundle(when + e[0], [\n_set, v.nodeID] ++ e[1]) } });
 			};
 		};
 		~ckMech = { |side, what, v, t, x|
@@ -760,7 +814,9 @@ if(~nrtTest.isNil, {
 				\ratchet, { s.sendBundle(when, [\n_set, node, \t_ratchet, 1]) },
 				\slip, { s.sendBundle(when, [\n_set, node, \t_slip, 1]) },
 				\final, { s.sendBundle(when, [\n_set, node, \t_final, 1]) },
-				\tick, { s.sendBundle(when, [\n_set, node, \t_tick, v, \tock, x]) },
+				\tick, { if((~mach.()[\sound] == \clock) and: { side < 2 } and: { ~voices[side].notNil },
+					{ s.sendBundle(when, [\n_set, ~voices[side].nodeID, \t_tick, v, \tock, x]) },
+					{ s.sendBundle(when, [\n_set, node, \t_tick, v, \tock, x]) }) },
 				\knock, { s.sendBundle(when, [\n_set, ~link.nodeID, \t_knock, v]) },
 				\state, { if(v != \frozen, { ("sc_clockwork " ++ nm ++ " " ++ v).postln }) }
 			);
@@ -781,14 +837,14 @@ if(~nrtTest.isNil, {
 					[~cA, ~cB].do { |m|
 						s.sendBundle(~ckLatency, [\n_set, ~mechS[m[\side]].nodeID, \rate, m[\om], \tension, m[\phi], \fric, m[\fric],
 							\rel, m[\rel], \flutter, if(~mach.()[\sound] == \bird, { m[\press] * m[\om].abs.min(1) }, { 0 })]);
-						if(~voices[m[\side]].notNil, {
+						if(~voices[m[\side]].notNil and: { ~mach.()[\sound] != \clock }, {
 							s.sendBundle(~ckLatency, if(~mach.()[\sound] == \bird, { [\n_set, ~voices[m[\side]].nodeID, \press, m[\press]] },
 								{ [\n_set, ~voices[m[\side]].nodeID, \rps, m[\om] * ~ckFlyStep, \fric, m[\fric]] }));
 						});
 					};
 					s.sendBundle(~ckLatency, [\n_set, ~link.nodeID, \slip, ~cLink[\slip] * ~ckK.(~ctl[\overlap])]);
 				});
-				if((c % 10) == 0, { ~sleepCheck.() });
+				if((c % 10) == 0, { ~sleepCheck.(); ~windLog.() });
 				if(((c % 2000) == 0) and: { ~ckLog == true }, {
 					("CKLOG state A " ++ ~cA[\phi].round(0.001) ++ " " ++ ~cA[\om].round(0.001) ++ " B " ++ ~cB[\phi].round(0.001)
 						++ " " ++ ~cB[\om].round(0.001)).postln });
@@ -819,20 +875,41 @@ if(~nrtTest.isNil, {
 			OSCdef(("neb_" ++ n).asSymbol, { |msg| if((msg[1] - ~ctl[n]).abs > 0.0005, { ~ctl[n] = msg[1]; ~sendMat.(); ~sendInres.() }) },
 				("/neb/" ++ n).asSymbol, recvPort: 3000);
 		};
-		OSCdef(\neb_blend, { |msg| ~ctl[\blend] = msg[1]; ~out.set(\blend, msg[1]) }, '/neb/blend', recvPort: 3000);
+		OSCdef(\neb_blend, { |msg| ~ctl[\blend] = msg[1]; ~out.set(\blend, msg[1]); ~mechS.do(_.set(\blend, msg[1])) },
+			'/neb/blend', recvPort: 3000);
 		// winding: raw steps from firmware uf2_17 (Speed) and uf2_18 (Pitch)
-		OSCdef(\neb_speedsteps, { |msg| if(~settled.(), { ~cStepsA = ~cStepsA + msg[1] }) }, '/neb/speedsteps', recvPort: 3000);
+		~gotSpeedSteps = false;
+		OSCdef(\neb_speedsteps, { |msg| ~gotSpeedSteps = true; if(~settled.(), { ~cStepsA = ~cStepsA + msg[1]; ~noteWind.(0, msg[1]) }) },
+			'/neb/speedsteps', recvPort: 3000);
+		// firmware before uf2_17 (no speedsteps): Speed's position winds A, roughly (its acceleration undone, a click's
+		// jump ignored), as Mainspring does
+		~lastSpeed = nil;
+		OSCdef(\neb_speed, { |msg| var dlt, n;
+			if(~gotSpeedSteps.not and: { ~lastSpeed.notNil } and: { ~settled.() }, {
+				dlt = msg[1] - ~lastSpeed;
+				if((dlt.abs > 0.0001) and: { dlt.abs < 0.2 }, { n = dlt.sign * ((dlt.abs / 0.001) ** (1 / 3)) * 2;
+					~cStepsA = ~cStepsA + n; ~noteWind.(0, n) });
+			});
+			~lastSpeed = msg[1];
+		}, '/neb/speed', recvPort: 3000);
+		// the log (neb_sclog.txt via zz_sc_log): each bout of winding, once it pauses for half a second
+		~windSum = [0, 0]; ~windAt = [0, 0];
+		~noteWind = { |side, n| if(n != 0, { ~windSum[side] = ~windSum[side] + n; ~windAt[side] = Main.elapsedTime }) };
+		~windLog = { [0, 1].do { |side| if((~windSum[side] != 0) and: { (Main.elapsedTime - ~windAt[side]) > 0.5 }, {
+			("sc_clockwork " ++ ["A", "B"][side] ++ " wound " ++ ~windSum[side].round(1) ++ " steps, now " ++ ~cM[side][\phi].round(0.01)).postln;
+			~windSum[side] = 0 }) } };
 		~gotPitchSteps = false;
 		OSCdef(\neb_pitchsteps, { |msg|
 			if(~gotPitchSteps.not, { ~gotPitchSteps = true; ~ctl[\pitch] = 0.6 });
-			if(~settled.(), { ~cStepsB = ~cStepsB + msg[1] });
+			if(~settled.(), { ~cStepsB = ~cStepsB + msg[1]; ~noteWind.(1, msg[1]) });
 		}, '/neb/pitchsteps', recvPort: 3000);
 		// older firmware (no pitchsteps): Pitch's position winds B, roughly, and nothing is transposed
 		~lastPitch = nil;
 		~pitchFallback = { |v| var dlt;
 			if(~gotPitchSteps.not and: { ~lastPitch.notNil } and: { ~settled.() }, {
 				dlt = v - ~lastPitch;
-				if((dlt.abs > 0.0001) and: { dlt.abs < 0.15 }, { ~cStepsB = ~cStepsB + (dlt.sign * ((dlt.abs / 0.001) ** (1 / 3)) * 2) });
+				if((dlt.abs > 0.0001) and: { dlt.abs < 0.15 }, { var n = dlt.sign * ((dlt.abs / 0.001) ** (1 / 3)) * 2;
+					~cStepsB = ~cStepsB + n; ~noteWind.(1, n) });
 			});
 			~lastPitch = v;
 		};
@@ -843,7 +920,7 @@ if(~nrtTest.isNil, {
 		[\recordgate, \filegate].do { |n, side|
 			OSCdef(("neb_" ++ n).asSymbol, { |msg|
 				if((msg[1] > 0.5) and: { ~lastGate[side] < 0.5 } and: { ~settled.() }, {
-					~ckWind.(~cM[side], ~ckGateDose, 0.006);
+					~ckWind.(~cM[side], ~ckGateDose, 0.006); ~noteWind.(side, ~ckGateDose);
 					if(~ckLog == true, { ("CKLOG gate " ++ ["A", "B"][side]).postln });
 				});
 				~lastGate[side] = msg[1];

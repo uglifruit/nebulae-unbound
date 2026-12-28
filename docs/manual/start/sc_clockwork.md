@@ -16,7 +16,7 @@ set: speed=turn start=noon size=1 density=10 pitch=turn overlap=min blend=9 wind
 2. Wind A with **Speed** and B with **Pitch**, clockwise, a couple of turns each.
 3. **Density** for more pins; **Size** away from **Start** and the cylinders drift apart.
 4. **Overlap** up couples them: they pull into step.
-5. **File** for the next machine (clock tower, broken clock, birds, tin automaton, flywheel); hold it for another
+5. **File** for the next machine (clock tower, broken clock, birds, tin automaton, flywheel, clocks); hold it for another
    note set; **Record** for new patterns.
 
 ## What to expect

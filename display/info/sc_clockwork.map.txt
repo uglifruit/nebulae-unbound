@@ -16,11 +16,11 @@ size = RATE B | B's escapement rate, the same. Set it apart from Start and the t
 density = PINS on the cylinders | Pins on the cylinders: one (fully anticlockwise) to 32 on A, B three quarters of that. Turning it up adds pins and keeps the ones you already have where they are
 overlap = COUPLING | Coupling between A and B: off at 0 (they run on their own), up to locked together. Coupling only moves energy between the springs or loses it; it never adds any. It draws the two sides of the stereo in a little too
 window = MATERIAL | The material, a smooth sweep through each machine's own range
-blend = FRICTION | Friction: low = the cylinders run freely and the mechanism is quiet; high = they drag, the spring runs down sooner, and the mechanism's noises (gears, scraping, the escapement) come up
+blend = FRICTION | Friction: low = the cylinders run freely and the mechanism is quiet; high = they drag, the spring runs down sooner, and the mechanism's noises (gears, scraping, the escapement) come up. It also sets how loud the winding is (the ratchet, the clutch slipping, letting down): silent fully anticlockwise, loud fully clockwise
 record = NEW PINS | New pin patterns: new notes and rhythms on both cylinders (the same machine and note set) / A gate in the jack winds A (a dose of 24 steps, about 8 %); the jack doesn't make new patterns
 record.led = flips with each press
 file = NEXT MACHINE | tap: The next machine, round again. The springs keep their energy / held 1 s: The next note set / A gate in the jack winds B (24 steps, about 8 %)
-file.values = music box, clock tower, broken clock, mechanical birds, tin automaton, flywheel
+file.values = music box, clock tower, broken clock, mechanical birds, tin automaton, flywheel, clocks
 source = INPUT RINGS | tap: Input: lit = the audio input rings the machine's resonators, tuned to the pins' notes
 source.led = lit = input on
 reset = TO THE START | Both cylinders back to their starting positions. The springs keep their energy

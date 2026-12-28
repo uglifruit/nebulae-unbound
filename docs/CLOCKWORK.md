@@ -15,7 +15,8 @@ Two walk-through rounds (all recommended options except the display, where the o
   patch receives is the 1V/oct jack alone (below).
 - **Display: patch-agnostic** (the owner's rule). The brief's HDMI visualisation (spring gauges, cylinders, coupling)
   waits until the rule is relaxed.
-- **Everything in one build:** all six machines, coupling, the alt layer, gates, Source.
+- **Everything in one build:** all six machines, coupling, the alt layer, gates, Source (a seventh, clocks, came
+  after the first hardware try).
 - **Gates:** the Record jack winds A and the File jack winds B (a 24-step dose a rising edge). Record's button keeps
   its job (new patterns), so uf2_18 is told to ignore Record's jack as a button (`ignoregate,record`) and to send the
   two jacks' levels (`gatelevels,record,file`). File needs no `ignoregate`: the patch reads File's tap / hold from
@@ -76,15 +77,21 @@ Two walk-through rounds (all recommended options except the display, where the o
 | mechanical birds | bellows pumped two strokes a turn, leaking, emptied through the whistle valves, pressure pushing back on the shaft | `ck_bird`: syllables (up-chirp, down-chirp, trill, warble) gliding f0 → f1, louder with pressure; wing flutter in the mechanism |
 | tin automaton | no governor, small spring (cap 0.4), fast when wound and slowing as it unwinds | four objects a side (root, fifth, octave, tenth); two loose ones rattle when struck hard |
 | flywheel | heavy (I 0.8), soft governor (0.08), 4× rate, the wheel 10× the drive shaft | `ck_wheel`: a siren whose holes are the pins' positions (a buffer profile), a body (wood → metal), six singing `Ringz` on the pins' notes, friction squeal, bearing rumble |
+| clocks (added 2026-12-28, the owner: "one to sound just like clock mechanisms") | governed, A 4 beats a turn (a pendulum clock, ~1 a second at noon), B 20 (a watch, ~5 a second), light load; pins = mechanism noises (`~ckClockEv`): kinds 0-2 a gear click, a lever drop, the click spring's double click; pin 0 the striking train (warning click, 0.22 s later the train runs 0.45-1 s, the hammer drops) | `ck_clock` (one a side, `big` 1 / 0): a beat = three impacts (unlock, impulse, drop; spacing grows with size) through escapement metal (four `Ringz`), a low-passed click and a case body (six `Ringz`), the tock 9 % lower and later; the escapement's ticks go to it instead of `ck_mech`; Window = size (watch → grandfather), alt Window = damping; soft-saturated (tanh) so the sharpest clicks don't slam the limiter |
 
-Levels balanced per machine by ear and rms (music box 0.157 … flywheel 0.227 in the machines test).
+Levels balanced per machine: the machines test compares the 99th percentile of 10 ms frames' rms (fair to sparse
+clicks as well as ringing tines): music box 0.24, clock tower 0.21, broken clock 0.23, birds 0.17, tin automaton
+0.18, flywheel 0.43 (a steady siren; its rms 0.154 = the music box's after its level went 0.35 → 0.22), clocks 0.18.
 
 ## The sound (scsynth)
 - `ck_tine`: Mainspring's six-mode `Ringz` tine, the strike's weights worked out in sclang; at most 14 awake (the
   longest-silent fades out early). Window = the machine's slice of Mainspring's six materials; alt Window = damping
   (ring-time scale 1 → 0.07). Sympathetic partners ring a little with each strike (more with coupling).
 - `ck_mech` (one a side): gears, fan, ratchet, clutch slip, letting down, creak, friction scrape, tick-tock, the last
-  click, the pins; one noise source shared and one tick resonator whose modes follow `kind`.
+  click, the pins; one noise source shared and one tick resonator whose modes follow `kind`. The winding noises
+  (ratchet, slip, letting down) are scaled by 6·Blend^1.5 / (0.6 + 0.8·Blend), which cancels `ck_out`'s own Blend
+  scaling: silent at 0, about 6x Blend 0.3's level at 1 (the owner, 2026-12-28: "to silence at one end, louder at the
+  other").
 - `ck_link`: the coupling's gear knocks and slip squeal, centred.
 - `ck_out`: the voices, a small wooden case, the mechanism × 0.25·(0.6 + 0.8·Blend), a limiter at 0.95.
 - A left, B right (by pitch within each side); coupling draws them in a little.
@@ -104,9 +111,15 @@ measured on the module yet.
 - `nrt`: tine tuning ±0.00 c, bird glide, siren pitch, inres tuning, the limiter.
 - `machines`: each machine run offline into an NRT score, A alone and both: levels and run-down.
 - `buttons` (live, muted, maxLogins 4): Speed and Pitch steps wind, the gates wind, V/oct winds nothing, Freeze is
-  silent, File cycles all six, File held changes the note set, Source switches the input, CPU.
+  silent, File cycles all seven, File held changes the note set, Source switches the input, CPU.
 
 ## Hardware questions
 - Winding feel: 300 raw steps empty to full (`~ckWindSteps`), 2 a click (`~ckClickSteps`).
 - CPU on the module (8.6 % of the PC), especially clock tower and flywheel.
-- Levels between the six machines, and the input's level (Source).
+- Levels between the seven machines, and the input's level (Source).
+- 2026-12-28, first hardware report: "pressing Source or Freeze, I can't get it playing again without reloading".
+  Not reproduced on the PC (both toggle; it plays again after each, also with every alt value sent at 0.5 and 1, as
+  holding Source does). Likeliest: the springs ran down (a minute from the load's 0.4) and winding didn't restart
+  them (firmware not yet uf2_17+: no Speed winding at all then, now a fallback from Speed's position; or the quiet
+  ratchet). Each bout of winding is now logged ("sc_clockwork A wound N steps, now 0.62"): load `zz_sc_log` after
+  it happens and read `neb_sclog.txt`.

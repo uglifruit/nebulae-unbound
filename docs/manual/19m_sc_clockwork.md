@@ -9,7 +9,8 @@ stumble and stop with a last click.
 **Bank:** SuperCollider (the page and button are in `nebulae_banks.txt` on the stick).
 
 **Firmware:** uf2_18 (it winds B with the Pitch encoder and winds A and B from the Record and File jacks). With
-uf2_17, Speed winds A and Pitch's position winds B roughly. Before uf2_17, both wind roughly.
+uf2_17, Speed winds A and Pitch's position winds B roughly. Before uf2_17, both wind roughly from the knobs'
+positions.
 
 ## Panel map
 ```
@@ -38,7 +39,7 @@ uf2_17, Speed winds A and Pitch's position winds B roughly. Before uf2_17, both 
 | **Density** | Pins on the cylinders: one (fully anticlockwise) to 32 on A, B three quarters of that. Turning it up adds pins and keeps the ones you already have where they are |
 | **Overlap** | Coupling between A and B: off at 0 (they run on their own), up to locked together. Coupling only moves energy between the springs or loses it; it never adds any. It draws the two sides of the stereo in a little too |
 | **Window** | The material, a smooth sweep through each machine's own range (below) |
-| **Blend** | Friction: low = the cylinders run freely and the mechanism is quiet; high = they drag, the spring runs down sooner, and the mechanism's noises (gears, scraping, the escapement) come up |
+| **Blend** | Friction: low = the cylinders run freely and the mechanism is quiet; high = they drag, the spring runs down sooner, and the mechanism's noises (gears, scraping, the escapement) come up. It also sets how loud the winding is (the ratchet, the clutch slipping, letting down): silent fully anticlockwise, loud fully clockwise |
 
 | Button / jack | Does | LED |
 |---|---|---|
@@ -60,6 +61,7 @@ uf2_17, Speed winds A and Pitch's position winds B roughly. Before uf2_17, both 
 | **mechanical birds** | The cylinders pump bellows and the pins open whistles: chirps, trills and warbles, louder the faster it turns. Window: pure pipe, warbling water whistle, reedy squeak |
 | **tin automaton** | No governor: a tin toy that runs fast when wound and slows as it unwinds. Pins strike four loose objects, two of which rattle. A small spring. Window: glass to heavy metal, clangy |
 | **flywheel** | A heavy wheel with holes instead of pins: a siren that sings the pins' notes as it spins up and coasts down, with a soft governor. Window: a wooden body to a metal one |
+| **clocks** | No notes, only the works of two real clocks: A a pendulum clock (a slow wooden tick-tock, about one beat a second at noon), B a watch (fast, tiny metal ticks). The pins are the clock's other noises: gear clicks, levers dropping, the click spring, and once a turn the striking train (a warning click, the train running with its fan, then the hammer drops). Couple them and the two clocks pull into step. Window: a pocket watch to a grandfather clock |
 
 ## Note sets (File held)
 pentatonic, major, minor, dorian, lydian, whole tone, harmonic series, hirajoshi. A's notes walk the scale and B's
@@ -92,7 +94,7 @@ Alt values only count once you move the knob.
 2. Wind A with **Speed** (clockwise, a couple of turns) and B with **Pitch**. Turn **Density** up for more pins.
 3. Set **Size** a little away from **Start**: the cylinders drift against each other. Bring **Overlap** up and they
    pull into step.
-4. Press **File** for the clock tower, the broken clock, the birds, the tin automaton, the flywheel. Hold **File**
+4. Press **File** for the clock tower, the broken clock, the birds, the tin automaton, the flywheel, the clocks. Hold **File**
    for another note set; press **Record** for new patterns.
 5. Hold **Source** and turn **Overlap** to counter-rotating, then let go and wind only A: it winds B for you.
 6. Patch a slow clock into the **Record** and **File** jacks to keep both wound by themselves.
