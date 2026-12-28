@@ -10,6 +10,28 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-28: uf2_18, a config chunk for SuperCollider patches, the Pitch encoder's raw steps, gate levels**
+(for sc_clockwork, SC 22: two hand-wound clockwork mechanisms; docs/CLOCKWORK.md). Additions to uf2_17:
+- `nebulae/scconfig.py`: a `.scd` may declare, in its first 120 lines, comment lines between `// nebconfigbegin` and
+  `// nebconfigend` (`// key,value,value`), parsed into instrparser's shape. `start_supercollider` passes it to
+  `ControlHandler` as `configData`, so the existing keys (`ignoregate`, `ignorealtgate`, ...) work for SC patches.
+  No chunk = None = no change for every other SC patch; it never raises.
+- `pitchsteps <n>`: the Pitch encoder's raw steps since the last pass (SC bank only, not while the click is down), sent
+  after `speedsteps` and emptied. With `pitchsteps,hold` in the chunk, `ui.set_pitch_amount` puts Pitch back at its
+  click (0.60) every pass, so the patch's `pitch` is the 1V/oct jack alone. Alt Pitch is untouched.
+- `gatelevels,<names>` (record, file, freeze, source, reset): `<name>gate 0|1` every pass, the jack only. An ignored jack
+  (`ignoregate`) is still read here (with an update; its channel no longer reads it).
+Files changed: `scconfig.py` (new), `controlhandler.py`, `ui.py`, `nebulae.py`, the VERSION line.
+- **Install:** `firmware/dist/v2_1_2_uf2_18/neb_update.zip` to the stick root (it includes uf2_17), unplug every
+  CV/gate cable, power on, wait for the update LEDs and the reboot. `neb_log.txt`: "Firmware updated to:
+  v2_1_2_uf2_18". Revert: uf2_17's zip (sc_clockwork then winds B roughly from Pitch's position, and the jacks do
+  nothing), or uf2_16's.
+- **Test:** `22_sc_clockwork`: Pitch clockwise winds B (ratchet clicks on the right) and doesn't transpose; a CV in
+  the Pitch jack transposes; gates in the Record / File jacks wind A / B; File's button still steps the machine.
+- **Tests:** 152 logic (new: `TestScPitchStepsGates` (5), `TestPitchHold`; `TestScResetGate`'s indices moved for the
+  new tail), build, `tools/py2check.sh` 45 files clean (Python 2.7.18), crashwatch 20/20, bootclock 12/12.
+- `neb_update.zip` sha256 `3c2bd4faefebb07c5154ad028ebb5c95d878db1b8da17a4105140e47daca4434`.
+
 **Built 2026-12-27: uf2_17, the stick's `midi/` folder and the Speed encoder's raw steps** (for sc_mainspring, SC 21:
 a clockwork music box; docs/MAINSPRING.md). Two additions to uf2_16:
 - `stickfolders.MIDI_TREES`: the stick's `midi/` mirrored to `/home/alarm/midi/` (subfolders too, `.mid` / `.midi`

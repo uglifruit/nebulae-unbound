@@ -30,7 +30,7 @@ The cards are docs/manual/start/<instrument>.md (the names in tools/nebinfo.py's
 
 `set:` gives each knob's position as a clock face: min (fully anticlockwise, 7 o'clock), 8 .. 11, noon, 1 .. 4,
 max (5 o'clock), or a half hour (10:30); - = not used (drawn pale). Speed also takes lclick / rclick (its two clicks), between (noon, between them) and turn (its turns are the control),
-Pitch takes click (its home, 0.6). `lit:` lists the buttons to light. `labels:` overrides the drawing's short label for
+Pitch takes click (its home, 0.6) and turn. `lit:` lists the buttons to light. `labels:` overrides the drawing's short label for
 a control (otherwise it's the guide's panel-map label, as on the companion display). The jacks in the Patch table's
 first column get a cable on the drawing (an open ring when the second column says "optional"). The rest of the card
 is the guide's markdown subset (tools/manual_odt.py), and the whole card must fit one page.
@@ -109,7 +109,7 @@ def position(ctrl, word):
     w = word.lower()
     if w == "-":
         return None, "not used"
-    if ctrl == "speed" and w == "turn":                     # the encoder as a control, not a position (mainspring)
+    if ctrl in ("speed", "pitch") and w == "turn":          # the encoder as a control, not a position (mainspring, clockwork)
         return None, "turn it"
     if ctrl == "speed" and w in ("lclick", "rclick"):
         return (0.375, "left click") if w == "lclick" else (0.625, "right click")
@@ -248,7 +248,7 @@ def panel_png(card, labels, jacks):
         py = y + r + 8 * S
         d.rounded_rectangle([x - pw / 2, py, x + pw / 2, py + 24 * S], radius=12 * S, fill=(235, 235, 235))
         d.text((x - pw / 2 + 9 * S, py + 3 * S), words, font=fpos, fill=INK)
-        lab = labels.get(ctrl, "") if v is not None else ""
+        lab = labels.get(ctrl, "") if (v is not None or words == "turn it") else ""   # a turned encoder keeps its label
         if lab and not lab.startswith("("):
             centred(d, x, py + 30 * S, wrap(d, lab, flab, (150 if not big else 190) * S)[:2], flab, INK)
         if ctrl in jacks:

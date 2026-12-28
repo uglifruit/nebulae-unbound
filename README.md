@@ -103,6 +103,8 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [sc_cmdloop](docs/manual/19i_sc_cmdloop.md) | A looper played by commands |
 | [sc_multisample](docs/manual/19j_sc_multisample.md) | Your sample sets, played |
 | [sc_spectral](docs/manual/19k_sc_spectral.md) | Spectral Clouds+, without the clicks |
+| [sc_mainspring](docs/manual/19l_sc_mainspring.md) | A clockwork music box for your MIDI files (firmware uf2_17, after the uf2_16 release) |
+| [sc_clockwork](docs/manual/19m_sc_clockwork.md) | Two clockwork mechanisms you wind by hand (firmware uf2_18, after the uf2_16 release) |
 
 The manual also has guides for Qu-Bit's five factory instruments and for community instruments that aren't in this
 repository: Durm, Plasma Membrane, ReconetC!, Rhythmic Chords, Avalon, Bowed Drone, Mars Affects and Realms. Get
@@ -2782,6 +2784,43 @@ Guide: [`19l_sc_mainspring.md`](docs/manual/19l_sc_mainspring.md) · display fil
 | Knob page | Quick-reference card (hold Source still 2 s) |
 |---|---|
 | ![sc_mainspring: the knob page](docs/img/display/sc_mainspring_knobs.png) | ![sc_mainspring: the quick-reference card](docs/img/display/sc_mainspring_card.png) |
+
+</details>
+
+<details>
+<summary><b>sc_clockwork</b> · SC CLOCKWORK — Two clockwork mechanisms you wind by hand, coupled or apart, that run down on their own</summary>
+
+Guide: [`19m_sc_clockwork.md`](docs/manual/19m_sc_clockwork.md) · display files: [`sc_clockwork.map.txt`](display/info/sc_clockwork.map.txt), [`sc_clockwork.help.txt`](display/info/sc_clockwork.help.txt)
+
+**about** (top of the card): A SuperCollider instrument with two clockwork mechanisms: A on the left, B on the right. You give it energy, not notes. Wind A with Speed and B with Pitch. Each spring turns a pinned cylinder against friction and a governor or escapement, and the pins strike, blow or rub whatever the machine is made of. Couple the two and they pull on each other: they fall into step, knock against each other or one winds the other. Left alone, both run down, slow, stumble and stop with a last click.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **WIND B** | Winds B, the same way. The knob doesn't transpose (uf2_18 holds it at the click) / 1 V/oct jack: Transposes every pitched machine (the encoder doesn't) |  |
+| main | Speed | **WIND A** | Winds A: clockwise winds its mainspring (ratchet clicks; past full the clutch slips), anticlockwise lets it down. About 300 steps from empty to full |  |
+| main | Start | **RATE A** | A's escapement rate: how fast its governor lets the cylinder turn, from a slow crawl (fully anticlockwise) to about six times noon's speed. For machines without a governor (the tin automaton) it sets how freely the cylinder spins |  |
+| main | Size | **RATE B** | B's escapement rate, the same. Set it apart from Start and the two cylinders drift against each other |  |
+| main | Density | **PINS on the cylinders** | Pins on the cylinders: one (fully anticlockwise) to 32 on A, B three quarters of that. Turning it up adds pins and keeps the ones you already have where they are |  |
+| main | Overlap | **COUPLING** | Coupling between A and B: off at 0 (they run on their own), up to locked together. Coupling only moves energy between the springs or loses it; it never adds any. It draws the two sides of the stereo in a little too |  |
+| main | Window | **MATERIAL** | The material, a smooth sweep through each machine's own range |  |
+| main | Blend | **FRICTION** | Friction: low = the cylinders run freely and the mechanism is quiet; high = they drag, the spring runs down sooner, and the mechanism's noises (gears, scraping, the escapement) come up |  |
+| main | Record | **NEW PINS** | New pin patterns: new notes and rhythms on both cylinders (the same machine and note set) / A gate in the jack winds A (a dose of 24 steps, about 8 %); the jack doesn't make new patterns | LED: flips with each press |
+| main | File | **NEXT MACHINE** | tap: The next machine, round again. The springs keep their energy / held 1 s: The next note set / A gate in the jack winds B (24 steps, about 8 %) | **modes:** music box · clock tower · broken clock · mechanical birds · tin automaton · flywheel |
+| main | Source | **INPUT RINGS** | tap: Input: lit = the audio input rings the machine's resonators, tuned to the pins' notes | LED: lit = input on |
+| main | Reset | **TO THE START** | Both cylinders back to their starting positions. The springs keep their energy |  |
+| main | Freeze | **STOP** | Stops the escapements: the cylinders hold where they are, the springs keep their energy, the resonances ring out | LED: lit = stopped |
+| alt | Pitch | **Common tuning** | Common tuning: the key of both cylinders, 0 to 12 semitones up | default: C |
+| alt | Speed | **The module's input gain** | The module's input gain, as always |  |
+| alt | Start | **A's gear ratio** | A's gear ratio, 1:1 to 1:6: higher = each wind lasts up to six times longer, but the torque is weaker (a weak spring can't turn it at all) | default: 1:1 |
+| alt | Size | **B's gear ratio** | B's gear ratio, the same | default: 1:1 |
+| alt | Density | **Pin distribution** | Pin distribution, a morph: even, repeating, clustered, irregular | **modes:** even · repeating · clustered · irregular<br>default: even |
+| alt | Overlap | **Coupling character** | Coupling character, a morph: elastic (pulls them into step, slips if forced), gear with backlash (engages, knocks, skips teeth), friction clutch (drags), counter-rotating (each pushes the other backwards: the stronger spring winds the weaker) | **modes:** elastic · gear with backlash · friction clutch · counter-rotating<br>default: elastic |
+| alt | Window | **Resonator damping** | Resonator damping: long rings to short, muted strikes | default: long |
+| alt | Blend | **Spring capacity** | Spring capacity: a full wind lasts 40 to 400 turns of the cylinder | default: 40 turns |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_clockwork: the knob page](docs/img/display/sc_clockwork_knobs.png) | ![sc_clockwork: the quick-reference card](docs/img/display/sc_clockwork_card.png) |
 
 </details>
 

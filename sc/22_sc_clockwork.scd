@@ -13,7 +13,8 @@ You supply energy, not instructions. Speed winds mechanism A (left), Pitch winds
 pinned cylinder against friction, a governor or an escapement, and its pins strike, blow or rub whatever the machine
 is made of. Left alone, both run down and stop. The config chunk above (uf2_18, scconfig.py) asks the firmware for
 the Pitch encoder's raw steps with its position held at the click (so the pitch value is the V/oct jack alone), the
-Record and File jacks' levels, and Record's button without its jack.
+Record and File jacks' levels, and Record's button without its jack. (File's taps and holds come from
+filestate, which follows the button only in any firmware, so the File jack winds B without changing the machine.)
 
   Speed encoder   wind A (clockwise; anticlockwise lets it down; past full the clutch slips)
   Pitch encoder   wind B (the same); Pitch's jack = 1V/oct for every pitched machine
