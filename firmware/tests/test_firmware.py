@@ -884,19 +884,19 @@ class TestScResetGate(unittest.TestCase):
         for gate, button in [(0, 0), (1, 0), (1, 0), (0, 0), (0, 1), (1, 1), (0, 0)]:
             inp.gate, inp.button = gate, button
             ch.updateAll()
-            got.append(ch.pdSock.sent[-1][-2])              # uf2_17: speedsteps follows it
+            got.append(ch.pdSock.sent[-1][-3])              # uf2_17 / uf2_18: speedsteps, pitchsteps follow it
         self.assertEqual(got, ["resetgate 0", "resetgate 1", "resetgate 1", "resetgate 0", "resetgate 1",
                                "resetgate 1", "resetgate 0"])
         inp.gate, inp.ignore_gate = 1, True                 # an ignored jack doesn't count
         ch.updateAll()
-        self.assertEqual(ch.pdSock.sent[-1][-2], "resetgate 0")
+        self.assertEqual(ch.pdSock.sent[-1][-3], "resetgate 0")
 
     def test_last_in_the_bundle_and_sc_only(self):
         ch = self.make("supercollider")
         ch.channeldict["reset"].input = FakeResetInput(gate=1)
         ch.updateAll()
         names = [m.split()[0] for m in ch.pdSock.sent[-1]]
-        self.assertEqual(names[-2:], ["resetgate", "speedsteps"])   # uf2_17: speedsteps last
+        self.assertEqual(names[-3:], ["resetgate", "speedsteps", "pitchsteps"])   # uf2_17 / uf2_18 after it
         self.assertLess(names.index("pitch"), names.index("resetgate"))
         pd = self.make("puredata")
         pd.channeldict["reset"].input = FakeResetInput(gate=1)
@@ -912,22 +912,165 @@ class TestScResetGate(unittest.TestCase):
         """uf2_17: the Speed encoder's raw steps since the last pass, SuperCollider only, last in the bundle."""
         ch = self.make("supercollider")
         ch.updateAll()
-        self.assertEqual(ch.pdSock.sent[-1][-2:], ["resetgate 0", "speedsteps 0"])
+        self.assertEqual(ch.pdSock.sent[-1][-3:-1], ["resetgate 0", "speedsteps 0"])
         ch.add_speed_steps(3)
         ch.add_speed_steps(-1)
         ch.updateAll()
-        self.assertEqual(ch.pdSock.sent[-1][-1], "speedsteps 2")
+        self.assertEqual(ch.pdSock.sent[-1][-2], "speedsteps 2")
         ch.updateAll()                                      # sent once, then empty
-        self.assertEqual(ch.pdSock.sent[-1][-1], "speedsteps 0")
+        self.assertEqual(ch.pdSock.sent[-1][-2], "speedsteps 0")
         ch.add_speed_steps(-40)                             # unclamped either way
         ch.updateAll()
-        self.assertEqual(ch.pdSock.sent[-1][-1], "speedsteps -40")
+        self.assertEqual(ch.pdSock.sent[-1][-2], "speedsteps -40")
         ch.add_speed_steps(None)                            # never raises
         pd = self.make("puredata")
         pd.add_speed_steps(5)
         pd.updateAll()
         self.assertFalse(any(m.startswith("speedsteps") for m in pd.pdSock.sent[-1]))
         self.assertEqual(pd.speed_steps, 0)                 # Pd / Csound never pile them up
+
+
+class FakeGateInput(object):
+    """uf2_18: a button's input; records whether the gate was read with an update (an ignored jack must be)."""
+    def __init__(self, gate=0, ignore_gate=False):
+        self.gate, self.ignore_gate, self.ignore_button, self.updates = gate, ignore_gate, False, []
+
+    def getRawValues(self, kind, skip_update=False):
+        self.updates.append(not skip_update)
+        return (self.gate, 0) if kind == "gate" else (0, 0)
+
+
+class Cfg(dict):
+    """A config dict as Python 2 sees it (controlhandler.py calls has_key)."""
+    def has_key(self, k):
+        return k in self
+
+
+class TestScPitchStepsGates(unittest.TestCase):
+    """uf2_18: pitchsteps (the Pitch encoder's raw steps), a patch's nebconfig chunk (scconfig.py), gate levels."""
+
+    def make(self, bank, cfg=None):
+        ch_mod = py2shim.load("controlhandler")
+        py2shim.FakeControlChannel.script = {}
+        ch = ch_mod.ControlHandler(None, 0, Cfg(cfg) if cfg is not None else None, instr="x", bank=bank)
+        ch.pdSock = FakePdSock()
+        ch.enterPureDataMode()
+        return ch
+
+    def test_pitchsteps(self):
+        ch = self.make("supercollider")
+        ch.updateAll()
+        self.assertEqual(ch.pdSock.sent[-1][-3:], ["resetgate 0", "speedsteps 0", "pitchsteps 0"])
+        ch.add_pitch_steps(5)
+        ch.add_pitch_steps(-2)
+        ch.updateAll()
+        self.assertEqual(ch.pdSock.sent[-1][-1], "pitchsteps 3")
+        ch.updateAll()                                      # sent once, then empty
+        self.assertEqual(ch.pdSock.sent[-1][-1], "pitchsteps 0")
+        ch.add_pitch_steps(-77)                             # unclamped
+        ch.updateAll()
+        self.assertEqual(ch.pdSock.sent[-1][-1], "pitchsteps -77")
+        ch.add_pitch_steps("x")                             # never raises
+        pd = self.make("puredata")
+        pd.add_pitch_steps(5)
+        pd.updateAll()
+        self.assertFalse(any(m.startswith("pitchsteps") for m in pd.pdSock.sent[-1]))
+        self.assertEqual(pd.pitch_steps, 0)
+
+    def test_no_chunk_no_change(self):
+        ch = self.make("supercollider")
+        self.assertFalse(ch.pitch_hold)
+        self.assertEqual(ch.gate_levels, [])
+        ch.updateAll()
+        self.assertFalse(any(m.split()[0].endswith("gate") and m.split()[0] not in ("resetgate", "sourcegate")
+                             for m in ch.pdSock.sent[-1]))
+
+    def test_gatelevels(self):
+        cfg = {"ignoregate": ["record"], "gatelevels": ["record", "file", "bogus"], "pitchsteps": ["hold"]}
+        ch = self.make("supercollider", cfg)
+        self.assertTrue(ch.pitch_hold)
+        self.assertEqual(ch.gate_levels, ["record", "file"])
+        rec, fil = FakeGateInput(ignore_gate=True), FakeGateInput()
+        ch.channeldict["record"].input, ch.channeldict["file"].input = rec, fil
+        got = []
+        for r, f in [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]:
+            rec.gate, fil.gate = r, f
+            ch.updateAll()
+            got.append(ch.pdSock.sent[-1][-2:])
+        self.assertEqual(got, [["recordgate 0", "filegate 0"], ["recordgate 1", "filegate 0"],
+                               ["recordgate 1", "filegate 1"], ["recordgate 0", "filegate 1"],
+                               ["recordgate 0", "filegate 0"]])
+        self.assertTrue(all(rec.updates))                   # ignored jack: read with an update
+        self.assertFalse(any(fil.updates))                  # its channel already read it this pass
+        ch.channeldict["file"].input = None                 # never raises
+        self.assertEqual(ch.gate_level("file"), 0)
+        self.assertEqual(ch.gate_level("nothing"), 0)
+
+    def test_scconfig(self):
+        sc = py2shim.load("scconfig")
+        txt = ["/*", "a comment", "*/", "// nebconfigbegin", "//ignoregate,record", "// pitchsteps, hold",
+               "// gatelevels,record,file", "// nebconfigend", "// junk,after"]
+        self.assertEqual(sc.parse(txt), {"ignoregate": ["record"], "pitchsteps": ["hold"],
+                                         "gatelevels": ["record", "file"]})
+        self.assertIsNone(sc.parse(["// nothing here", "x = 1;"]))
+        self.assertEqual(sc.parse(["// nebconfigbegin", "// a,b", "x = 1;", "// c,d"]), {"a": ["b"]})  # ends at code
+        self.assertIsNone(sc.parse(["x"] * sc.MAX_LINES + ["// nebconfigbegin", "// a,b"]))   # header only
+        d = tempfile.mkdtemp()
+        try:
+            p = os.path.join(d, "p.scd")
+            open(p, "w").write("\n".join(txt) + "\n")
+            self.assertEqual(sc.read(p)["pitchsteps"], ["hold"])
+            self.assertIsNone(sc.read(os.path.join(d, "missing.scd")))
+        finally:
+            shutil.rmtree(d)
+
+    def test_clockwork_declares_it(self):
+        sc = py2shim.load("scconfig")
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        cfg = sc.read(os.path.join(root, "sc", "22_sc_clockwork.scd"))
+        self.assertEqual(cfg, {"ignoregate": ["record"], "pitchsteps": ["hold"], "gatelevels": ["record", "file"]})
+
+
+class TestPitchHold(unittest.TestCase):
+    """uf2_18: with pitchsteps,hold the Pitch encoder no longer moves the pitch value (the click's 0.6 + the jack);
+    its raw steps go out as pitchsteps. Without it, Pitch moves as always and its steps go out too."""
+
+    def setUp(self):
+        TestSelector.setUp(self)
+
+    def tearDown(self):
+        TestSelector.tearDown(self)
+
+    def build(self, cfg):
+        ch_mod = py2shim.load("controlhandler")
+        ui_mod = py2shim.load("ui")
+        py2shim.FakeControlChannel.script = {}
+        self.ch = ch_mod.ControlHandler(None, 0, Cfg(cfg) if cfg is not None else None, instr="x", bank="supercollider")
+        self.ch.pdSock = FakePdSock()
+        self.ch.enterPureDataMode()
+        self.ch.getEditFunctionFlag = lambda name: False         # (stock has_key, Python 2 only): no animation
+        self.ui = ui_mod.UserInterface(self.ch)
+        self.ch.setValue("pitch", 0.8)
+
+    def turn(self, n):
+        py2shim.FakeEncoderWorker.steps[(17, 27)] = n
+        for _ in range(3):
+            self.ch.updateAll()
+            self.ui.update()
+            py2shim.FakeEncoderWorker.steps[(17, 27)] = 0
+        return sum(int(m.split()[1]) for b in self.ch.pdSock.sent for m in b if m.startswith("pitchsteps"))
+
+    def test_hold(self):
+        self.build({"pitchsteps": ["hold"]})
+        self.assertEqual(self.turn(4), 4)
+        self.assertAlmostEqual(self.ch.getValue("pitch"), 0.6)    # at the click, not moved by the turn
+        self.assertEqual(self.turn(-9), 4 - 9)
+        self.assertAlmostEqual(self.ch.getValue("pitch"), 0.6)
+
+    def test_no_hold(self):
+        self.build(None)
+        self.assertEqual(self.turn(4), 4)
+        self.assertNotAlmostEqual(self.ch.getValue("pitch"), 0.6)  # moved as always
 
 
 class FakeLogger(object):

@@ -14,6 +14,7 @@ import ufmigrate
 import bootguard
 import nebopts
 import scengine
+import scconfig
 import csplugins
 try:
     import displaysender        # uf2_6: the companion display
@@ -454,7 +455,9 @@ class Nebulae(object):
         self.sc = scengine.ScEngine(scengine.PATCH_DIR + patch + ".scd",
                                     int(nebopts.get("sc_period")), int(nebopts.get("sc_nperiods")))
         print "SuperCollider: " + self.sc.start()
-        self.c_handle = ch.ControlHandler(None, self.orc_handle.numFiles(), None, self.new_instr, bank="supercollider", initial_startup=initial_startup)
+        # uf2_18: the patch's own nebconfig chunk (scconfig.py), None without one (as before)
+        sc_cfg = scconfig.read(scengine.PATCH_DIR + patch + ".scd")
+        self.c_handle = ch.ControlHandler(None, self.orc_handle.numFiles(), sc_cfg, self.new_instr, bank="supercollider", initial_startup=initial_startup)
         print("SC patch load -- Resetting Secondary Settings")
         self.c_handle.restoreAltToDefault()
         self.c_handle.setCsoundPerformanceThread(None)

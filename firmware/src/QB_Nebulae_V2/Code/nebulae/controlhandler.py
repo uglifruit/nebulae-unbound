@@ -56,6 +56,9 @@ class ControlHandler(object):
         self.saveFlag = 0
         self.now = int(round(time.time() * 1000))
         self.speed_steps = 0    # uf2_17: the Speed encoder's raw steps since the last send (ui.py adds them)
+        self.pitch_steps = 0    # uf2_18: the same for the Pitch encoder (pitchsteps)
+        self.pitch_hold = False # uf2_18: the patch winds with Pitch: its position stays at the click (pitch = V/oct)
+        self.gate_levels = []   # uf2_18: buttons whose gate jack's level the patch gets as <name>gate
         # uf2: a SuperCollider patch gets the same control stream as Pd, as OSC (scsender.py, same interface)
         if bank == "supercollider":
             self.pdSock = scsender.ScSend()
@@ -186,6 +189,16 @@ class ControlHandler(object):
                 for name in self.configData.get("ignorealtgate"):
                     if name + "_alt" in self.altchanneldict:
                         self.altchanneldict[name + "_alt"].setIgnoreGate(True)
+            # uf2_18: SuperCollider patches declare these in a // nebconfig chunk (scconfig.py)
+            #   pitchsteps,hold          -> the Pitch encoder doesn't move the pitch value (the click's 0.6 + the jack:
+            #                               clean V/oct); the patch reads its raw steps (pitchsteps) instead
+            #   gatelevels,record,file   -> each named button's gate jack level, every pass, as recordgate / filegate
+            #                               (with ignoregate the jack no longer works the button)
+            if "pitchsteps" in self.configData:
+                self.pitch_hold = "hold" in self.configData.get("pitchsteps")
+            if "gatelevels" in self.configData:
+                self.gate_levels = [n for n in self.configData.get("gatelevels")
+                                    if n in ("record", "file", "freeze", "source", "reset")]
             if "eol" in self.configData:
                 self.eol_from_engine = "engine" in self.configData.get("eol")
             if "ui" in self.configData and self.csound is not None:
@@ -328,6 +341,24 @@ class ControlHandler(object):
                 self.speed_steps += int(n)
         except Exception:
             pass
+
+    def add_pitch_steps(self, n):
+        """uf2_18: ui.py adds the Pitch encoder's raw steps each pass (not while Source is held: that's alt Pitch,
+        and not while the click is down). Never raises."""
+        try:
+            if self.currentBank == "supercollider":     # only the SC bank sends (and empties) the count
+                self.pitch_steps += int(n)
+        except Exception:
+            pass
+
+    def gate_level(self, name):
+        """uf2_18: 1 while the named button's gate jack is high, else 0 (the jack only, not the button). An ignored
+        jack (ignoregate) isn't read by its channel's update, so it is read here. Never raises."""
+        try:
+            inp = self.channeldict[name].input
+            return 1 if inp.getRawValues("gate", skip_update=not inp.ignore_gate)[0] else 0
+        except Exception:
+            return 0
 
     def enterPureDataMode(self):
         self.prev_control_mode = self.control_mode
@@ -592,6 +623,12 @@ class ControlHandler(object):
                 # crank). The "speed" value above is unchanged, so other patches see nothing new
                 msgs.append("speedsteps " + str(self.speed_steps))
                 self.speed_steps = 0
+                # uf2_18: the Pitch encoder's raw steps (sc_clockwork winds mechanism B with it), and the gate jack
+                # levels a patch asked for (gatelevels in its nebconfig chunk; sc_clockwork's winding gates)
+                msgs.append("pitchsteps " + str(self.pitch_steps))
+                self.pitch_steps = 0
+                for name in self.gate_levels:
+                    msgs.append(name + "gate " + str(self.gate_level(name)))
             try:
                 self.pdSock.send(msgs)
             except:

@@ -611,6 +611,14 @@ class UserInterface(object):
     def set_pitch_amount(self):
         self.pitch_amount = self.controlhandler.getStaticVal("pitch")
         inc = self.get_delta("pitch")
+        if inc and self.pitch_click.state() != True:
+            self.controlhandler.add_pitch_steps(inc)    # uf2_18: raw steps (pitchsteps, SuperCollider only)
+        if getattr(self.controlhandler, "pitch_hold", False):
+            # uf2_18: the patch winds with Pitch (pitchsteps,hold): the position stays at the click, so the pitch
+            # value is the jack alone (clean V/oct). The click is still consumed, so it can't fire later
+            self.clicked_pitch()
+            self.controlhandler.setValue("pitch", 0.60)
+            return
         inc_size = 0.001
         if self.pitch_click.state() == True:
             #inc = 0
