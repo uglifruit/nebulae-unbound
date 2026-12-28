@@ -76,3 +76,22 @@ if(SPECSNAP_TESTS)
   add_executable(test_bands tests/test_bands.cpp)
   target_link_libraries(test_bands PRIVATE specbands_core m)
 endif()
+
+# Hindsight (sc_hindsight, docs/HINDSIGHT.md): the 30-minute tape. No FFT, no RTAlloc (the memory is SC buffers
+# allocated by sclang), so no exceptions and no C++ runtime at all.
+add_library(hindsight_core STATIC src/core/tape.cpp)
+target_include_directories(hindsight_core PUBLIC src/core)
+set_property(TARGET hindsight_core PROPERTY POSITION_INDEPENDENT_CODE ON)
+
+if(SC_PATH)
+  add_library(Hindsight MODULE src/hindsight_plugin.cpp)
+  target_include_directories(Hindsight PRIVATE ${SC_PATH}/include/plugin_interface ${SC_PATH}/include/common)
+  target_link_libraries(Hindsight PRIVATE hindsight_core m)
+  set_target_properties(Hindsight PROPERTIES PREFIX "" SUFFIX ".so" CXX_VISIBILITY_PRESET hidden
+                        LINK_FLAGS "-Wl,--as-needed -Wl,--build-id=none")
+endif()
+
+if(SPECSNAP_TESTS)
+  add_executable(test_hindsight tests/test_hindsight.cpp)
+  target_link_libraries(test_hindsight PRIVATE hindsight_core m)
+endif()

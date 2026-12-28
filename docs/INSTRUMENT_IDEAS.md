@@ -121,11 +121,29 @@ covered: rungler (tangle), chaotic melody (contour), speech (murmur), chords (ve
 
 **Multisample player, designed with the owner 2026-12-16 (4 steps, built after the tabla):** SuperCollider. Samples in `samples/<instrument>/` on the stick, named by note (`C3.wav`, `F#2.wav`, `Bb4.wav`; `_v1`.. velocity layers, `_rr1`.. round robins), missing notes pitched from the nearest; firmware uf2_13 (the folder copier with subfolders, as `display/`). The owner records their own sets. Played by gates on Reset at 1V/oct, 8 voices (oldest stolen). Layout A: Density = velocity (knob + CV), Size = release, Overlap = attack, Window = tone (opens with velocity), Start = sample start, Blend = space, Pitch = note, Speed = octave transpose (none between the clicks); File = next instrument (held 1 s = previous), Freeze = sustain pedal, Record = sample your input as a new instrument tuned to Pitch's note (RAM only), Source = round robin on/off. Alt: detune spread, voices 8 -> 1, velocity curve, loop sustain, filter resonance, input mix.
 
+## With the firmware extensions (2026-12-28)
+The owner asked for instruments that use the newer firmware (stick folders `samples/` `midi/` `words/` `radio/`
+`records/`; SC's raw encoder steps `speedsteps` / `pitchsteps`, all five jack levels `gatelevels`, `scconfig`; the
+Csound gate out; 1500 MHz; our own UGens and Csound plugins) and haven't been tried. They picked the **time machine**
+(above, built as sc_hindsight). Not built yet:
+
+| Idea | What it is | Engine | Uses | Effort |
+|---|---|---|---|---|
+| **autoharp** | Five chord bars on the five gate jacks / buttons (held = that chord's strings open), Start sweeps across the strings (CV strums), Reset strums the chord, Pitch transposes (recommended next) | SC (`DWGPlucked`) | `gatelevels`, `resetgate` | M |
+| **groove library** | Drum MIDI files from `midi/` played through `samples/` kits, clocked by Reset; File = next groove, Density thins, Overlap = humanise / swing, Freeze = fill | Pd (tight timing) | `midi/` + `samples/` | M |
+| **change ringing** | Church bells ringing real methods (Plain Bob, Grandsire, Stedman) on 5-12 bells; Reset = next row, File = method, Pitch = tenor; gate out on the treble | Csound | gate out | M |
+| **gamelan** | Interlocking polos / sangsih over a gong cycle, pelog / slendro with paired beating (ombak); File = irama (half tempo, double density) | Csound or SC | gate out (Csound) | M |
+| **convolver** | The input convolved with any stick WAV (rooms, or voices / drums for cross-synthesis); Freeze captures the live input as the impulse | Csound `ftconv` / SC `PartConv` | 1500 MHz | M |
+| **harmonium** | A reed organ: bellows pumped on the Speed encoder (pressure leaks), the jacks open stops / drone keys while held | SC | `speedsteps`, `gatelevels` | M |
+| **aviary** | Synthesised birdsong: species with call grammars, calling and answering; Speed = time of day, Density = flock, input jolts startle them | Csound | | M |
+| **bytebeat** | One-line 8-bit formulas: File = formula, knobs = constants, Pitch = sample rate | Pd or Csound | | S |
+| **trigger extractor** | Drums in -> gate out on kicks / snares, plus a resynthesised layer | Csound | gate out | S-M |
+
 ## The platform (not this round)
 | Idea | What it is | Effort |
 |---|---|---|
 | **BLE-MIDI** | The Nebulae as a Bluetooth MIDI device, on the storyteller's radio stack: knobs/CV/gates out as MIDI, and MIDI in to play any instrument | M–L |
-| **time machine** | Always records the last 30–60 min in RAM: scrub back in time, replay what happened 10 minutes ago, save a span to the stick | M |
+| **time machine**: **built 2026-12-28 as sc_hindsight** (`sc/23_sc_hindsight.scd`, docs/HINDSIGHT.md; our Hindsight UGen, uf2_18's Pitch steps as the jog), awaiting hardware | Always records the last 30–60 min in RAM: scrub back in time, replay what happened 10 minutes ago, save a span to the stick | M |
 | **gate out (uf1b)** | Lets Pd/SC drive the EOL jack: gate-out sequencers, drums in / trigger out, clock divide | S–M (firmware) |
 
 ## How each one gets built

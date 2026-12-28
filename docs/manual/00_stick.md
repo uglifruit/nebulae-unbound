@@ -117,6 +117,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **sc_spectral** | SuperCollider | Spectral Clouds+ (the Pd spectral) rebuilt without the clicks (needs the new `sc_runtime.tgz`) |
 | **sc_mainspring** | SuperCollider | A clockwork music box for your MIDI files: wind it, crank it, rake it, wear it out (a `midi` folder on the stick; firmware uf2_17) |
 | **sc_clockwork** | SuperCollider | Two clockwork mechanisms you wind by hand, coupled or apart, that run down on their own (firmware uf2_18) |
+| **sc_hindsight** | SuperCollider | The last 30 minutes of your input, always recorded: travel back, play over your past, loop it, save it (firmware uf2_18 and the runtime with Hindsight) |
 | **999_fw_backup** | Csound | Utility: firmware backup and inventory (parked in `parked/`, see Utilities) |
 
 ## Also on the stick

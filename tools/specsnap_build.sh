@@ -6,7 +6,8 @@
 #    armhf for the module (toolchain-armhf.cmake) and native for the tests.
 # 3. The core tests run natively (SSE) and under qemu-arm (the NEON build).
 # 4. The plugin's ABI is checked against what the module's scsynth accepts (the stock plugins' attributes).
-# Output: firmware/dist/specsnap/SpecSnap.so and SpecBands.so (+ .sha256 each; SpecBands = sc_spectral's engine). Needs: arm-linux-gnueabihf-g++, cmake, git, qemu-user-static.
+# Output: firmware/dist/specsnap/SpecSnap.so, SpecBands.so and Hindsight.so (+ .sha256 each; SpecBands = sc_spectral's
+# engine, Hindsight = sc_hindsight's tape). Needs: arm-linux-gnueabihf-g++, cmake, git, qemu-user-static.
 set -e
 REPO=/mnt/c/Users/andyu/Documents/NebulaePD
 SC_COMMIT=95e9507e4f9c07755e297acef29fd0bccc433ed3     # tag Version-3.10.4
@@ -42,6 +43,10 @@ echo "=== SpecBands core tests, native"
 $W/build-native/test_bands
 echo "=== SpecBands core tests, armhf under qemu"
 qemu-arm-static -L /usr/arm-linux-gnueabihf $W/build-arm/test_bands
+echo "=== Hindsight core tests, native"
+$W/build-native/test_hindsight
+echo "=== Hindsight core tests, armhf under qemu"
+qemu-arm-static -L /usr/arm-linux-gnueabihf $W/build-arm/test_hindsight
 
 RE=arm-linux-gnueabihf-readelf
 fail=0
@@ -79,9 +84,10 @@ echo "exported functions: $exported"
 }
 abi_check $W/build-arm/SpecSnap.so
 abi_check $W/build-arm/SpecBands.so
+abi_check $W/build-arm/Hindsight.so
 [ $fail = 0 ] || exit 1
 
-for U in SpecSnap SpecBands; do
+for U in SpecSnap SpecBands Hindsight; do
     cp $W/build-arm/$U.so $OUT/$U.so
     cp $REPO/sc/ugens/specsnap/classes/$U.sc $OUT/$U.sc
     (cd $OUT && sha256sum $U.so > $U.so.sha256 && cat $U.so.sha256)

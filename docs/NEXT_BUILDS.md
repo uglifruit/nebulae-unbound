@@ -271,9 +271,17 @@ file brings the status up to date and gives you the build queue.
     oscillators with per-sample polyBLEP shapes, all ten algorithms and the output in one `setksmps 1`
     opcode) was ~2x the looper; rebuilt with block-rate phases, feed-forward algorithms as vectors, wavetables:
     0.46-0.74x. **Measure CPU early, and keep a setksmps 1 opcode to what truly needs each sample.**
+  - **Firmware-extensions round (2026-12-28):** the owner asked for untried instruments that use the newer
+    firmware; nine ideas (`docs/INSTRUMENT_IDEAS.md`, "With the firmware extensions") and the platform list's time
+    machine. **"Time machine. Go!"**: five walk-through steps (30 min stereo, DVR + mix, mark in/out + save; Start =
+    how far back + the Pitch encoder jogs; memory-character knobs; range/feel alt layer; jacks as buttons) ->
+    **sc_hindsight** (SC 23, `sc/23_sc_hindsight.scd`, docs/HINDSIGHT.md; the name avoids Apple's "Time
+    Machine"). Its tape is our third UGen, **Hindsight** (`sc/ugens/specsnap/src/core/tape.*`): SC's BufWr / BufRd
+    / Phasor positions are float32, exact only to 2^24 frames (5.8 min), so the UGen chains 21 sclang-allocated
+    buffers into one ring with an integer write head and keeps every head as a delay. Next suggested: autoharp.
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
-  explains why each idea fits its engine. **Platform work (BLE-MIDI, the time machine, gate out) is off the
-  table for now.**
+  explains why each idea fits its engine. BLE-MIDI and gate out for Pd/SC are still off the table; the time
+  machine became sc_hindsight (2026-12-28).
 
 ## 2. How the owner works (don't skip)
 - **Design comes before building, one step at a time.** For each instrument, walk the owner through it with

@@ -105,6 +105,7 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [sc_spectral](docs/manual/19k_sc_spectral.md) | Spectral Clouds+, without the clicks |
 | [sc_mainspring](docs/manual/19l_sc_mainspring.md) | A clockwork music box for your MIDI files (firmware uf2_17, after the uf2_16 release) |
 | [sc_clockwork](docs/manual/19m_sc_clockwork.md) | Two clockwork mechanisms you wind by hand (firmware uf2_18, after the uf2_16 release) |
+| [sc_hindsight](docs/manual/19n_sc_hindsight.md) | The last 30 minutes of your input, always recorded: travel back, loop it, save it (firmware uf2_18 and the runtime with the Hindsight UGen, after the uf2_16 release) |
 
 The manual also has guides for Qu-Bit's five factory instruments and for community instruments that aren't in this
 repository: Durm, Plasma Membrane, ReconetC!, Rhythmic Chords, Avalon, Bowed Drone, Mars Affects and Realms. Get
@@ -2821,6 +2822,43 @@ Guide: [`19m_sc_clockwork.md`](docs/manual/19m_sc_clockwork.md) · display files
 | Knob page | Quick-reference card (hold Source still 2 s) |
 |---|---|
 | ![sc_clockwork: the knob page](docs/img/display/sc_clockwork_knobs.png) | ![sc_clockwork: the quick-reference card](docs/img/display/sc_clockwork_card.png) |
+
+</details>
+
+<details>
+<summary><b>sc_hindsight</b> · SC HINDSIGHT — The last 30 minutes of your input, always recorded</summary>
+
+Guide: [`19n_sc_hindsight.md`](docs/manual/19n_sc_hindsight.md) · display files: [`sc_hindsight.map.txt`](display/info/sc_hindsight.map.txt), [`sc_hindsight.help.txt`](display/info/sc_hindsight.help.txt)
+
+**about** (top of the card): A SuperCollider instrument that always records the last 30 minutes of the stereo input, in RAM. The input passes through live; a playhead travels back into the past and plays on from there, and Blend mixes the two, so you can play over your own past. Jog the playhead with the Pitch encoder, loop a moment with Record, and save it to the stick with File.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **JOG, jack = transpose 1V/oct** | Jog: clockwise moves the playhead later (towards now), anticlockwise earlier. You hear it scrub, like a tape reel under your hand, and it settles where you stop. Spin it fast and each step goes further. A long jog jumps most of the way and scrubs the rest / 1 V/oct jack: Transposes the past without changing its speed (a pitch shifter), so the playhead stays where it is in time. Nothing patched = no change |  |
+| main | Speed | **TAPE SPEED** | Tape speed: 1x anywhere between the clicks. Clockwise of them, up to 2x (pitch rises with speed, as on tape): it catches up with now and becomes live. Anticlockwise, it slows to a stop, then plays backwards, down to -2x at the end |  |
+| main | Start | **HOW FAR BACK** | How far back the playhead is: now (fully anticlockwise), about 5 seconds at 9 o'clock, a minute at noon, about 7 minutes at 3 o'clock, 30 minutes fully clockwise (most of the travel is the recent past). Turning it jumps there with a short crossfade; then the past plays on from that moment. A CV in Start scans the past. Small wobbles are ignored |  |
+| main | Size | **LOOP SIZE** | Loop size: the marked loop shrunk from its in point to 1/2, 1/4, 1/8 or 1/16 for stutters. Fully clockwise = the whole loop as marked |  |
+| main | Density | **GHOSTS** | Ghosts: faint echoes from further back join the playhead, four of them, each quieter and darker (memories bleeding in). Off fully anticlockwise. Their spacing is alt Density |  |
+| main | Overlap | **AGE** | Age: the further back the playhead is, the more worn the past sounds: duller, with wow. Fully anticlockwise = perfect recall. Hiss is alt Overlap |  |
+| main | Window | **TONE** | Tone of the past: dark (anticlockwise), flat at noon, bright (clockwise) |  |
+| main | Blend | **LIVE / PAST** | Live / past: fully anticlockwise = only the live input, fully clockwise = only the playhead |  |
+| main | Record | **IN/OUT** | First press: marks the in point. Second press: marks the out point, and the span between loops. Third press: loop off, the playhead plays on from where it is | LED: flips with each press |
+| main | File | **SAVE** | Save: the loop if there is one, otherwise the last minute up to the playhead, to hindsight/hs_001.wav, hs_002.wav, ... on the stick (stereo, 24-bit, at most 10 minutes). A short high tick when it's written, two low ticks if there was nothing to save or it failed / A gate saves too, at most once every 30 seconds |  |
+| main | Source | **PROTECT** | tap: Protect: lit = recording stops, so the tape you have is kept (it won't be overwritten while you look for the good bit). The input still passes through live / Protect while the gate is high | LED: lit = protected |
+| main | Reset | **NOW** | Back to now (live). While looping: back to the loop's start, so a clock into Reset keeps a loop in time |  |
+| main | Freeze | **PAUSE** | Pause the playhead: a short tape stop, then silence. Press again and the past plays on from where it stopped (now further behind) / Paused while the gate is high | LED: lit = paused |
+| alt | Pitch | **Fine tune of the transpose** | Fine tune of the transpose, ±1 semitone (in tune at its centre) | default: in tune |
+| alt | Speed | **The module's input gain** | The module's input gain, as always |  |
+| alt | Start | **Start's range** | Start's range: its full travel covers 30 minutes (anticlockwise third), 5 minutes (middle) or 1 minute (clockwise third): zoom in for precise cueing | default: 30 min |
+| alt | Size | **Loop seam** | Loop seam: the crossfade where the loop goes round, 10 to 200 ms | default: 17 ms |
+| alt | Density | **Ghost spacing** | Ghost spacing: close (0.15 s, a slapback) to minutes apart (3 min) | default: 1.8 s |
+| alt | Overlap | **Hiss** | Hiss: how much tape hiss the age adds (more, the further back) | default: none |
+| alt | Window | **Jog sensitivity** | Jog sensitivity: how far one step of the Pitch encoder moves, fine (25 ms) to coarse (2 s) | default: 42 ms |
+| alt | Blend | **The past's level** | The past's level, up to +6 dB | default: 0 dB |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_hindsight: the knob page](docs/img/display/sc_hindsight_knobs.png) | ![sc_hindsight: the quick-reference card](docs/img/display/sc_hindsight_card.png) |
 
 </details>
 
