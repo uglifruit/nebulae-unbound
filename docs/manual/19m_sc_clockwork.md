@@ -62,6 +62,7 @@ positions.
 | **tin automaton** | No governor: a tin toy that runs fast when wound and slows as it unwinds. Pins strike four loose objects, two of which rattle. A small spring. Window: glass to heavy metal, clangy |
 | **flywheel** | A heavy wheel with holes instead of pins: a siren that sings the pins' notes as it spins up and coasts down, with a soft governor. Window: a wooden body to a metal one |
 | **clocks** | No notes, only the works of two real clocks: A a pendulum clock (a slow wooden tick-tock, about one beat a second at noon), B a watch (fast, tiny metal ticks). The pins are the clock's other noises: gear clicks, levers dropping, the click spring, and once a turn the striking train (a warning click, the train running with its fan, then the hammer drops). Couple them and the two clocks pull into step. Window: a pocket watch to a grandfather clock |
+| **clatter** | Only clockwork, nothing that rings or chimes: a crank and connecting rod knocking at the top and bottom of each stroke, the gear train clattering (denser the faster it turns, knocking back when it slows), pawls snapping over ratchets, the escapement ticking. The pins trip levers, thump cams, snap pawls and rattle chains. A is a heavy iron engine, B a lighter brass one. Window: light brass to heavy iron |
 
 ## Note sets (File held)
 pentatonic, major, minor, dorian, lydian, whole tone, harmonic series, hirajoshi. A's notes walk the scale and B's
@@ -94,7 +95,8 @@ Alt values only count once you move the knob.
 2. Wind A with **Speed** (clockwise, a couple of turns) and B with **Pitch**. Turn **Density** up for more pins.
 3. Set **Size** a little away from **Start**: the cylinders drift against each other. Bring **Overlap** up and they
    pull into step.
-4. Press **File** for the clock tower, the broken clock, the birds, the tin automaton, the flywheel, the clocks. Hold **File**
+4. Press **File** for the clock tower, the broken clock, the birds, the tin automaton, the flywheel, the clocks, the clatter. Hold
+   **File**
    for another note set; press **Record** for new patterns.
 5. Hold **Source** and turn **Overlap** to counter-rotating, then let go and wind only A: it winds B for you.
 6. Patch a slow clock into the **Record** and **File** jacks to keep both wound by themselves.

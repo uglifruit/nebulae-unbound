@@ -78,10 +78,12 @@ Two walk-through rounds (all recommended options except the display, where the o
 | tin automaton | no governor, small spring (cap 0.4), fast when wound and slowing as it unwinds | four objects a side (root, fifth, octave, tenth); two loose ones rattle when struck hard |
 | flywheel | heavy (I 0.8), soft governor (0.08), 4× rate, the wheel 10× the drive shaft | `ck_wheel`: a siren whose holes are the pins' positions (a buffer profile), a body (wood → metal), six singing `Ringz` on the pins' notes, friction squeal, bearing rumble |
 | clocks (added 2026-12-28, the owner: "one to sound just like clock mechanisms") | governed, A 4 beats a turn (a pendulum clock, ~1 a second at noon), B 20 (a watch, ~5 a second), light load; pins = mechanism noises (`~ckClockEv`): kinds 0-2 a gear click, a lever drop, the click spring's double click; pin 0 the striking train (warning click, 0.22 s later the train runs 0.45-1 s, the hammer drops) | `ck_clock` (one a side, `big` 1 / 0): a beat = three impacts (unlock, impulse, drop; spacing grows with size) through escapement metal (four `Ringz`), a low-passed click and a case body (six `Ringz`), the tock 9 % lower and later; the escapement's ticks go to it instead of `ck_mech`; Window = size (watch → grandfather), alt Window = damping; soft-saturated (tanh) so the sharpest clicks don't slam the limiter |
+| clatter (added 2026-12-28, the owner: "JUST clockwork sounds, no chimes, lots of clatter and crank"; an eighth machine, clocks kept) | soft governor (0.4), I 0.12, A 6 beats / crank 3 a turn, B 10 / 5, load 0.6; the crank's dead centres (2 a crank turn) sent as `\crank` events (tdc 1 = top) | `ck_clatter` (one a side, `heavy` 1 / 0): **no resonators**, every hit a noise burst through a broad BPF whose centre is drawn fresh (`TRand`): gear clatter (Dust r·80 + a mesh at r·36 with 40 % of teeth skipped, so no buzz), pawls (r·16 + their drop), backlash knocks from the deceleration (`Slope`), the crank (thump + clunk at the top, clank at the bottom, the rod's slack 6-18 ms later), a three-impact tick, pins = lever / cam / pawl / chain (`~ckClatterEv`); Window = light brass → heavy iron; tanh. NRT: every part sounds, nothing rings past 0.2 s, no pitch while running (the strongest 20 Hz band < 2 % of 0.2-10 kHz energy: 0.9 %). CPU: two voices 3.6 % of the PC, two ck_clock 2.4 % |
 
 Levels balanced per machine: the machines test compares the 99th percentile of 10 ms frames' rms (fair to sparse
 clicks as well as ringing tines): music box 0.24, clock tower 0.21, broken clock 0.23, birds 0.17, tin automaton
-0.18, flywheel 0.43 (a steady siren; its rms 0.154 = the music box's after its level went 0.35 → 0.22), clocks 0.18.
+0.18, flywheel 0.43 (a steady siren; its rms 0.154 = the music box's after its level went 0.35 → 0.22), clocks 0.18,
+clatter 0.15.
 
 ## The sound (scsynth)
 - `ck_tine`: Mainspring's six-mode `Ringz` tine, the strike's weights worked out in sclang; at most 14 awake (the
@@ -111,12 +113,12 @@ measured on the module yet.
 - `nrt`: tine tuning ±0.00 c, bird glide, siren pitch, inres tuning, the limiter.
 - `machines`: each machine run offline into an NRT score, A alone and both: levels and run-down.
 - `buttons` (live, muted, maxLogins 4): Speed and Pitch steps wind, the gates wind, V/oct winds nothing, Freeze is
-  silent, File cycles all seven, File held changes the note set, Source switches the input, CPU.
+  silent, File cycles all eight, File held changes the note set, Source switches the input, CPU.
 
 ## Hardware questions
 - Winding feel: 300 raw steps empty to full (`~ckWindSteps`), 2 a click (`~ckClickSteps`).
 - CPU on the module (8.6 % of the PC), especially clock tower and flywheel.
-- Levels between the seven machines, and the input's level (Source).
+- Levels between the eight machines, and the input's level (Source).
 - 2026-12-28, first hardware report: "pressing Source or Freeze, I can't get it playing again without reloading".
   Not reproduced on the PC (both toggle; it plays again after each, also with every alt value sent at 0.5 and 1, as
   holding Source does). Likeliest: the springs ran down (a minute from the load's 0.4) and winding didn't restart

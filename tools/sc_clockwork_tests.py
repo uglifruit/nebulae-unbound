@@ -475,6 +475,36 @@ def sc_nrt():
     check(run > 1e-3 and after > 1e-4 and rms(m, 4.15, 4.2) < run, f"clocks: the striking train runs ({run:.4f}) and the "
           f"hammer drops at its end ({after:.4f})")
     sane(x, "clock")
+    clat = r"""
+~add.(0.0, [\s_new, \ck_clatter, 1001, 0, 200, \out, 0, \heavy, 1, \tone, 0.5, \pan, 0]);
+~add.(0.2, [\n_set, 1001, \t_crank, 1, \tdc, 1]);
+~add.(0.5, [\n_set, 1001, \t_crank, 1, \tdc, 0]);
+~add.(0.8, [\n_set, 1001, \t_tick, 1, \tock, 0]);
+~add.(1.1, [\n_set, 1001, \t_ev, 1, \evk, 0]);
+~add.(1.4, [\n_set, 1001, \t_ev, 1, \evk, 1]);
+~add.(1.7, [\n_set, 1001, \t_ev, 1, \evk, 2]);
+~add.(2.0, [\n_set, 1001, \t_ev, 1, \evk, 3]);
+~add.(2.5, [\n_set, 1001, \rate, 1]);
+~add.(4.0, [\n_set, 1001, \rate, 0]);
+"""
+    x = render("clatter", clat, 5.0)
+    m = x.mean(axis=1)
+    hits = [rms(m, a, a + 0.12) for a in (0.2, 0.5, 0.8, 1.1, 1.4, 1.7, 2.0)]
+    check(rms(m, 0, 0.18) < 1e-5 and all(v > 3e-4 for v in hits), "clatter: crank top / bottom, tick, lever, cam, pawl, chain "
+          "all sound (" + ", ".join(f"{v:.4f}" for v in hits) + ")")
+    check(all(rms(m, a + 0.2, a + 0.29) < 0.05 * h for a, h in zip((0.2, 0.5, 0.8, 1.1, 1.4, 1.7), hits[:6])),
+          "clatter: nothing rings (each hit gone within 0.2 s)")
+    run, still = rms(m, 2.8, 3.9), rms(m, 4.6, 5.0)
+    check(run > 3e-3 and still < 0.1 * run, f"clatter: running = gear clatter and pawls ({run:.4f}); still = quiet ({still:.5f})")
+    seg = m[int(2.8 * SR):int(3.9 * SR)]
+    sp = np.abs(np.fft.rfft(seg * np.hanning(len(seg)))) ** 2
+    f = np.fft.rfftfreq(len(seg), 1 / SR)
+    band = (f > 200) & (f < 10000)
+    # no tone: the strongest 20 Hz slice holds a small share of the 0.2-10 kHz energy (a tine or chime holds most)
+    sl = np.add.reduceat(sp[band], np.arange(0, band.sum(), int(20 / (f[1] - f[0])) or 1))
+    share = float(sl.max() / sl.sum())
+    check(share < 0.02, f"clatter: no pitch while running (the strongest 20 Hz band holds {share * 100:.2f} % of the energy)")
+    sane(x, "clatter")
     wind = r"""
 ~add.(0.0, [\s_new, \ck_mech, 901, 1, 0, \out, 18, \side, 0, \blend, 0]);
 ~add.(0.0, [\s_new, \ck_out, 999, 1, 0, \vin, 16, \min, 18, \blend, 0]);
@@ -557,6 +587,9 @@ if(~mc[\sound] == \wheel, { [0, 1].do { |side| var pos = ~cWheels[side][0][\pos]
 	~voice[side] = 1100 + side;
 	~add.(0.001, [\s_new, \ck_wheel, 1100 + side, 0, 200, \out, 16, \pan, [-0.6, 0.6][side], \buf, side, \holes, n, \tone, ~ctl[\window],
 		\notes, ~cWheels[side][0][\note].copy.extend(6, ~cWheels[side][0][\note].last), \level, 0.3 * ~mc[\level]]) } });
+if(~mc[\sound] == \clatter, { [0, 1].do { |side| ~voice[side] = 1100 + side;
+	~add.(0.0, [\s_new, \ck_clatter, 1100 + side, 0, 200, \out, 16, \pan, [-0.6, 0.6][side], \heavy, 1 - side, \tone, ~ctl[\window],
+		\level, ~mc[\level]]) } });
 if(~mc[\sound] == \clock, { [0, 1].do { |side| ~voice[side] = 1100 + side;
 	~add.(0.0, [\s_new, \ck_clock, 1100 + side, 0, 200, \out, 16, \pan, [-0.6, 0.6][side], \big, 1 - side, \tone, ~ctl[\window],
 		\level, ~mc[\level]]) } });
@@ -570,14 +603,16 @@ if(~mc[\sound] == \clock, { [0, 1].do { |side| ~voice[side] = 1100 + side;
 	{ ~mc[\sound] == \bird } { f0 = nt.midicps;
 		#f1, tr, td = [[f0 * 1.5, 0, 0], [f0 / 1.4, 0, 0], [f0, 22 + (6 * kind), 0.07], [f0 * 1.06, 9, 0.03]][kind];
 		~add.(when, [\n_set, ~voice[side], \f0, f0, \f1, f1, \sdur, sdur, \trill, tr, \tdepth, td, \t_syl, amp.clip(0, 1.2)]) }
-	{ ~mc[\sound] == \clock } { ~ckClockEv.(kind, amp.clip(0, 1.2)).do { |e| ~add.(when + e[0], [\n_set, ~voice[side]] ++ e[1]) } };
+	{ ~mc[\sound] == \clock } { ~ckClockEv.(kind, amp.clip(0, 1.2)).do { |e| ~add.(when + e[0], [\n_set, ~voice[side]] ++ e[1]) } }
+	{ ~mc[\sound] == \clatter } { ~ckClatterEv.(kind, amp.clip(0, 1.2)).do { |e| ~add.(when + e[0], [\n_set, ~voice[side]] ++ e[1]) } };
 };
 ~ckMech = { |side, what, v, t, x| var when = ~cClock - ~ckTickDt + t + ~ckLatency, node = if(side < 2, { 901 + side }, { 903 });
 	switch(what,
 		\ratchet, { ~add.(when, [\n_set, node, \t_ratchet, 1]) },
 		\slip, { ~add.(when, [\n_set, node, \t_slip, 1]) },
 		\final, { ~add.(when, [\n_set, node, \t_final, 1]) },
-		\tick, { ~add.(when, [\n_set, if((~mc[\sound] == \clock) and: { side < 2 }, { ~voice[side] }, { node }), \t_tick, v, \tock, x]) },
+		\tick, { ~add.(when, [\n_set, if([\clock, \clatter].includes(~mc[\sound]) and: { side < 2 }, { ~voice[side] }, { node }), \t_tick, v, \tock, x]) },
+		\crank, { if(~voice[side].notNil, { ~add.(when, [\n_set, ~voice[side], \t_crank, v, \tdc, x]) }) },
 		\knock, { ~add.(when, [\n_set, 903, \t_knock, v]) });
 };
 ~script = [%(script)s];
@@ -589,7 +624,8 @@ if(~mc[\sound] == \clock, { [0, 1].do { |side| ~voice[side] = 1100 + side;
 		[~cA, ~cB].do { |m| var when = ~cClock + ~ckLatency;
 			~add.(when, [\n_set, 901 + m[\side], \rate, m[\om], \tension, m[\phi], \fric, m[\fric], \rel, m[\rel],
 				\flutter, if(~mc[\sound] == \bird, { m[\press] * m[\om].abs.min(1) }, { 0 })]);
-			if(~voice[m[\side]].notNil and: { ~mc[\sound] != \clock }, { ~add.(when, if(~mc[\sound] == \bird, { [\n_set, ~voice[m[\side]], \press, m[\press]] },
+			if(~voice[m[\side]].notNil and: { ~mc[\sound] == \clatter }, { ~add.(when, [\n_set, ~voice[m[\side]], \rate, m[\om]]) });
+			if(~voice[m[\side]].notNil and: { ~mc[\sound] != \clock } and: { ~mc[\sound] != \clatter }, { ~add.(when, if(~mc[\sound] == \bird, { [\n_set, ~voice[m[\side]], \press, m[\press]] },
 				{ [\n_set, ~voice[m[\side]], \rps, m[\om] * ~ckFlyStep, \fric, m[\fric]] })) });
 		};
 		~add.(~cClock + ~ckLatency, [\n_set, 903, \slip, ~cLink[\slip] * ~ckK.(~ctl[\overlap])]);
@@ -604,7 +640,7 @@ LEVELS = {}
 
 def sc_machines():
     print("[machines]")
-    names = ["music_box", "clock_tower", "broken_clock", "birds", "tin_automaton", "flywheel", "clocks"]
+    names = ["music_box", "clock_tower", "broken_clock", "birds", "tin_automaton", "flywheel", "clocks", "clatter"]
     for mi, nm in enumerate(names):
         # both wound, winding at 1 s, coupling (elastic) from 6 s, a new character at 9 s
         script = ("[1.0, { ~cStepsA = 40; ~cStepsB = 40 }], [6.0, { ~ctl[\\overlap] = 0.5 }], "
@@ -620,7 +656,7 @@ def sc_machines():
         check(0.08 < r < 0.5, f"{nm}: plays at a sensible level (loudness {r:.4f}, rms {rms(x, 0.5, 11.5):.4f})")
         sane(x, "full_" + nm)
         # A alone, nearly run down: on the left, then quiet
-        pa = {"clock_tower": "0.03", "tin_automaton": "0.07", "music_box": "0.045", "clocks": "0.05"}.get(nm, "0.1")
+        pa = {"clock_tower": "0.03", "tin_automaton": "0.07", "music_box": "0.045", "clocks": "0.05", "clatter": "0.06"}.get(nm, "0.1")
         ev = MACHINE.replace("%(ctl)s", "").replace("%(mi)s", str(mi)).replace("%(pa)s", pa).replace("%(pb)s", "0") \
             .replace("%(script)s", "").replace("%(dur)s", "16.0")
         x = render("aonly_" + nm, ev, 16.0)
@@ -631,7 +667,7 @@ def sc_machines():
         lim = {"clock_tower": 0.6, "flywheel": 0.9}.get(nm, 0.25)      # the flywheel coasts on by design
         check(end < lim * loud, f"{nm}: run down, the end quieter ({end:.4f} vs its loudest {loud:.4f})")
     lv = [LEVELS[n] for n in names]
-    check(max(lv) / min(lv) < 3, "the seven machines within ~10 dB of each other: " + ", ".join(f"{n} {v:.3f}" for n, v in LEVELS.items()))
+    check(max(lv) / min(lv) < 3, "the eight machines within ~10 dB of each other: " + ", ".join(f"{n} {v:.3f}" for n, v in LEVELS.items()))
 
 
 # ---- live: the firmware's OSC sender -> sclang -> scsynth (muted) ----------------------------------------------------
@@ -727,7 +763,7 @@ def sc_buttons():
         send("freeze", 0)
         time.sleep(0.8)
         tap("reset")
-        for _ in range(7):                      # every machine, back to the music box
+        for _ in range(8):                      # every machine, back to the music box
             tap("filestate", 0.15, 1.6)
         tap("filestate", 1.4, 0.5)              # held: the next note set
         send("source", 1)
@@ -777,10 +813,10 @@ def sc_buttons():
     want = ["sc_clockwork machine 1 music box, note set 1 pentatonic", "sc_clockwork new patterns 2", "sc_clockwork freeze on",
             "sc_clockwork freeze off", "sc_clockwork reset", "sc_clockwork machine 2 clock tower",
             "sc_clockwork machine 3 broken clock", "sc_clockwork machine 4 mechanical birds",
-            "sc_clockwork machine 5 tin automaton", "sc_clockwork machine 6 flywheel", "sc_clockwork machine 7 clocks",
+            "sc_clockwork machine 5 tin automaton", "sc_clockwork machine 6 flywheel", "sc_clockwork machine 7 clocks", "sc_clockwork machine 8 clatter",
             "sc_clockwork machine 1 music box",
             "sc_clockwork note set 2 major", "sc_clockwork input on", "sc_clockwork input off"]
-    check(ev == want, "Record = new patterns, Freeze, Reset, File tap through all seven machines, held = the next note "
+    check(ev == want, "Record = new patterns, Freeze, Reset, File tap through all eight machines, held = the next note "
                       "set, Source = input:\n       %s" % ev)
     cpu = [ln for ln in lines if ln.startswith("NEBTEST cpu")]
     m = re.search(r"tines awake (\d+) of (\d+)", cpu[0]) if cpu else None
