@@ -118,6 +118,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **sc_mainspring** | SuperCollider | A clockwork music box for your MIDI files: wind it, crank it, rake it, wear it out (a `midi` folder on the stick; firmware uf2_17) |
 | **sc_clockwork** | SuperCollider | Two clockwork mechanisms you wind by hand, coupled or apart, that run down on their own (firmware uf2_18) |
 | **sc_hindsight** | SuperCollider | The last 30 minutes of your input, always recorded: travel back, play over your past, loop it, save it (firmware uf2_18 and the runtime with Hindsight) |
+| **sc_steamworks** | SuperCollider | A steampunk clockwork machine: clunks, scrapes, ticks and cranks, metal but nothing tuned |
 | **sc_harmonium** | SuperCollider | A reed organ: drones on the buttons, a solo melody on Pitch, bellows that breathe on Speed or a gate (the drone jacks: firmware uf2_18) |
 | **999_fw_backup** | Csound | Utility: firmware backup and inventory (parked in `parked/`, see Utilities) |
 

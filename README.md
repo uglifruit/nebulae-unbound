@@ -106,6 +106,7 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [sc_mainspring](docs/manual/19l_sc_mainspring.md) | A clockwork music box for your MIDI files (firmware uf2_17, after the uf2_16 release) |
 | [sc_clockwork](docs/manual/19m_sc_clockwork.md) | Two clockwork mechanisms you wind by hand (firmware uf2_18, after the uf2_16 release) |
 | [sc_hindsight](docs/manual/19n_sc_hindsight.md) | The last 30 minutes of your input, always recorded: travel back, loop it, save it (firmware uf2_18 and the runtime with the Hindsight UGen, after the uf2_16 release) |
+| [sc_steamworks](docs/manual/19o_sc_steamworks.md) | A steampunk clockwork machine: clunks, scrapes, ticks and cranks, metal but nothing tuned |
 | [sc_harmonium](docs/manual/19p_sc_harmonium.md) | A reed organ: drones on the buttons, a solo melody, bellows that breathe |
 
 The manual also has guides for Qu-Bit's five factory instruments and for community instruments that aren't in this
@@ -2860,6 +2861,38 @@ Guide: [`19n_sc_hindsight.md`](docs/manual/19n_sc_hindsight.md) · display files
 | Knob page | Quick-reference card (hold Source still 2 s) |
 |---|---|
 | ![sc_hindsight: the knob page](docs/img/display/sc_hindsight_knobs.png) | ![sc_hindsight: the quick-reference card](docs/img/display/sc_hindsight_card.png) |
+
+</details>
+
+<details>
+<summary><b>sc_steamworks</b> · SC STEAMWORKS — A steampunk clockwork machine</summary>
+
+Guide: [`19o_sc_steamworks.md`](docs/manual/19o_sc_steamworks.md) · display files: [`sc_steamworks.map.txt`](display/info/sc_steamworks.map.txt), [`sc_steamworks.help.txt`](display/info/sc_steamworks.help.txt)
+
+**about** (top of the card): A SuperCollider instrument that is all machine: clunks, scrapes, ticks, cranks, ratchets, chains and hammers, and nothing tuned. Twelve kinds of metal part (escapement pallets, gear teeth, pawls, an iron crank, levers, cam followers, an anvil hammer, chains, valve tappets, latches, loose bolts) hang off one shaft through gears, so the machine's rhythm repeats every few turns the way a real one does. Every hit is one of eight versions of its part, a little faster or slower, softer or harder, so it never sounds like a sample on repeat. Speed drives the engine, Blend brings in the scraping, Source opens the steam valve, and File swaps the whole machine.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **PART SIZE** | The size of the parts, not a note: anticlockwise = big, heavy parts (darker, slower rings), clockwise = small ones (brighter, quicker). The click = as built. The jack follows 1 V/oct (an octave up = half the size) |  |
+| main | Speed | **ENGINE SPEED** | The engine's speed. The flywheel takes a moment to follow, so it winds up and runs down like a heavy machine. Fully anticlockwise = stopped. Noon is a steady working pace, fully clockwise is flat out |  |
+| main | Start | **GEARBOX** | The gearbox, three gears with a clunk as they change: even (every gear ratio a power of two: a square, marching rhythm) / as built (noon: the machine as designed) / odd (ratios of 3, 5 and 7: polyrhythms that take longer to come round) | **modes:** even · as built · odd |
+| main | Size | **HOUSING** | The housing: fully anticlockwise = close up and dry, fully clockwise = a great iron engine house with its own boom and echo |  |
+| main | Density | **MECHANISMS** | How many of the machine's ten mechanisms are engaged: two (the main ones) to all ten. Each machine adds them in order of importance |  |
+| main | Overlap | **WEAR** | Wear: 0 = precise; up = sloppy timing, missed teeth, parts bouncing, and loose bolts and chains rattling while it runs |  |
+| main | Window | **METAL** | The metal: brass (warm, fully anticlockwise), steel (bright, noon), cast iron (dark, heavy, dead, fully clockwise) | **modes:** brass · steel · cast iron |
+| main | Blend | **FRICTION** | Friction: fully anticlockwise = well oiled (only the hits); up = slides scraping on every stroke, the gears grinding, and the brake scraping when you stop it |  |
+| main | Record | **NEW CAMS** | New cam patterns: the same machine, new rhythms on its mechanisms (with a lever's clack) | LED: flips with each press |
+| main | File | **NEXT MACHINE** | tap: The next machine, round again / held 1 s: The previous machine | **modes:** clockwork · steam engine · trip hammer · loom · difference engine · automaton |
+| main | Source | **STEAM** | tap: The steam valve: lit = a chuff on every piston stroke, leaks hissing, and the engine runs a little faster and hits harder | LED: lit = steam on |
+| main | Reset | **CLUTCH** | The clutch: every wheel back in step, with a slam. A clock into the jack keeps the machine in step with it |  |
+| main | Freeze | **BRAKE** | The brake: it scrapes to a stop in about half a second (louder with Blend up). Off again: it spins back up | LED: lit = braking |
+| alt | Speed | **The module's input gain** | The module's input gain, as always (Steamworks doesn't use the input) |  |
+| alt | Start | **Cam slip** | Cam slip: the patterns drift, a step coming or going now and then (0 = fixed) | default: fixed |
+| alt | Blend | **Steam pressure** | Steam pressure: how loud the steam is and how hard it drives the engine | default: normal |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_steamworks: the knob page](docs/img/display/sc_steamworks_knobs.png) | ![sc_steamworks: the quick-reference card](docs/img/display/sc_steamworks_card.png) |
 
 </details>
 

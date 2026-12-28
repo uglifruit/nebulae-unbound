@@ -86,3 +86,5 @@ sc_mainspring.record = Governed, Ungoverned, Crank, Motor
 sc_mainspring.window = wood, kalimba, music box, glass, bell, heavy metal
 sc_clockwork.alt.density = even, repeating, clustered, irregular
 sc_clockwork.alt.overlap = elastic, gear with backlash, friction clutch, counter-rotating
+sc_steamworks.start = even, as built, odd
+sc_steamworks.window = brass, steel, cast iron
