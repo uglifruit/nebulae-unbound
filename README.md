@@ -1900,6 +1900,45 @@ Guide: [`17it_tetrad.md`](docs/manual/17it_tetrad.md) · display files: [`tetrad
 </details>
 
 <details>
+<summary><b>granular_plus</b> · GRANULAR PLUS — Qu-Bit's granular looper with a fixed loop time, files chosen with the Window knob or CV, and a clock on Reset that locks the loop to beats and, with File lit, the grains too; works on stock firmware, Pi 3 and Pi 4</summary>
+
+Guide: [`17iu_granular_plus.md`](docs/manual/17iu_granular_plus.md) · display files: [`granular_plus.map.txt`](display/info/granular_plus.map.txt), [`granular_plus.help.txt`](display/info/granular_plus.help.txt)
+
+**about** (top of the card): Qu-Bit's granular looper with three changes. Size is a fixed loop time, so Start scans through the file without changing the loop's length or the pulse out. Window picks the file, from the first to the last, with a knob or CV. A clock into Reset locks the loop to beats, and File puts the grains on the beat. Everything else (the grains, clean playback, recording, Freeze, the alt layer) is the factory instrument's own engine.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **PITCH, 1V/oct** | Pitch of the playback and the grains (the click = original), independent of the speed |  |
+| main | Speed | **PLAYHEAD SPEED** | How fast the playhead moves through the file inside each loop. The window is the loop time × the speed: at 2× a 1 s loop reads 2 s of the file. Noon = still: the playhead stays put and it keeps looping and pulsing. The clicks = 1× forwards / backwards, the ends 4×, as on the factory looper |  |
+| main | Start | **SCAN** | Where the loop's window sits in the file, from the beginning to the end. The window keeps its length, so turning Start scans through the file. Fully clockwise plays the file's last stretch |  |
+| main | Size | **LOOP TIME** | The loop time, from 10 ms to 10 s (curved: noon is about 0.3 s). With a clock on Reset it counts beats instead: 1/16, 1/8, 1/4, 1/2, 1, 2, 3, 4, 6, 8, 12, 16. The loop, and the pulse out, depend on Size and the clock only |  |
+| main | Density | **GRAIN RATE** | Grain rate. With File lit, the grains fire on divisions of the beat instead: 1/4, 1/2, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32 per beat (per loop with no clock) |  |
+| main | Overlap | **GRAIN SIZE** | Grain size. With File lit, the size follows the grain spacing |  |
+| main | Window | **FILE** | The file: the knob (or CV) sweeps from the first file on the stick to the last, in the order they load. A change dips the sound for 8 ms. A slot has a little margin at its edges, so a noisy CV doesn't flicker between two files |  |
+| main | Blend | **CLEAN &lt;-&gt; GRAINS** | Files: clean playback ↔ grains. Live input (Source on): clean loop → dry input (noon) → grains |  |
+| main | Record | **RECORD** | Live: record the input into the buffer, as on the factory looper (Blend near noon records the input; overdub with Record again) | LED: on = recording |
+| main | File | **SYNC** | Sync: lit = the grains fire on divisions of the beat (Density picks the division); with no clock, on divisions of the loop. Unlit = Density is free. A gate into the File jack toggles it too | LED: on = sync<br>small print: lit |
+| main | Source | **LIVE IN** | Live input instead of the stick files / File +: Reload the instrument (rescans the stick's files) | LED: on = live |
+| main | Reset | **CLOCK / RESTART** | Clock or restart. Two equal intervals in a row (30 ms to 4 s apart) lock the clock: Size then counts beats and the loop starts on the beat. A pulse well off the beat restarts the loop there, and the next clock pulse puts the downbeat back on the clock. With no clock, every Reset restarts the loop, as on the factory looper. If the clock stops, the loop keeps the last tempo / File +: Forget the clock (back to free loop times) and clear the recorded buffer | LED: flashes on each pulse |
+| main | Freeze | **FREEZE** | The playhead stops where it is; the loop keeps pulsing and Start still moves the window / File +: Save the buffer to the stick as neb_buffer_N.wav | LED: on = frozen |
+| main | Eol | **A pulse** | A pulse (about 27 ms) at every loop start and every restart. Loops shorter than 40 ms hold it low instead |  |
+| alt | Pitch | **Random grain pitch** | Random grain pitch |  |
+| alt | Speed | **Input gain** | The Nebulae's input gain |  |
+| alt | Start | **Random grain position** | Random grain position (scatter, up to the whole file) |  |
+| alt | Size | **Stereo spread of the grains** | Stereo spread of the grains |  |
+| alt | Density | **Grain timing** | Grain timing: regular → random |  |
+| alt | Overlap | **Random grain size** | Random grain size |  |
+| alt | Window | **Grain shape** | Grain shape: soft (Gaussian) → … → square-edged, morphing through seven shapes (the factory Window) |  |
+| alt | Blend | **Random grain drop-outs** | Random grain drop-outs (the factory alt Window) |  |
+| alt | Record | **Overdub keeps the loop's...** | Overdub keeps the loop's length |  |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![granular_plus: the knob page](docs/img/display/granular_plus_knobs.png) | ![granular_plus: the quick-reference card](docs/img/display/granular_plus_card.png) |
+
+</details>
+
+<details>
 <summary><b>ricochet</b> · FOURSES — Four bounds/bounce oscillators whose bounds are their neighbours</summary>
 
 Guide: [`17in_ricochet.md`](docs/manual/17in_ricochet.md) · display files: [`ricochet.map.txt`](display/info/ricochet.map.txt), [`ricochet.help.txt`](display/info/ricochet.help.txt)

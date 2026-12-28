@@ -287,6 +287,8 @@ file brings the status up to date and gives you the build queue.
     `sqrt` costs ~3x a `SinOsc` on the PC (a cubic knee instead); every audio-rate operator costs about the same,
     so count them; one synth per stop drawn; `~T` isn't an environment variable (capitals are class names: a
     parse error that hangs a batch sclang); `sourcegate` is both the stock trigger and uf2_18's level.
+- **2026-12-28: granular_plus** (Csound, `instr/granular_plus.instr`, docs/GRANULAR_PLUS.md): another Nebulae user's request, relayed by the owner (Csound, Pi 3 if possible): the factory granular looper with an absolute Size (Start scans, the EOL pulse steady), files on a knob, and the freed File button for clock-synced grains. Two walk-through rounds, all recommended. Built on Qu-Bit's MIT `a_granularlooper`, stock firmware only. Tests `tools/granular_plus_sim.py` (6.18 28/28, m609, the module's 6.11 under qemu). Stick `037_granular_plus`. Awaiting hardware.
+  - Found on the way: `ftgen` in a k-rate `if` runs at init regardless (the factory allocated six extra 300 s tables that way); a block counter + `phasor kr` ramp + `floor` differences gives sample-exact pulses without a per-sample opcode; mincer overshoots at a jump inside a steady tone (the factory too); a sim's output named like its input file overwrites it (live.wav).
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. BLE-MIDI and gate out for Pd/SC are still off the table; the time
   machine became sc_hindsight (2026-12-28).

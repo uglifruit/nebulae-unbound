@@ -198,6 +198,20 @@ Pulse output: write `gkeol` (cleared by Python each control cycle).
     and cancels in their difference, so nothing locks.
   - `run_csound609.js`: `CS609_MEM=512` for big tables, `CS609_FILES=a.wav,…` to load audio files; there is no live
     input, and `printks` prints only once in that build.
+  - **`ftgen` inside a k-rate `if` runs once at init, whatever the condition** (granular_plus, 2026-12-28). The
+    factory `a_granularlooper` "clears" its record buffer with `ftgen` in two such blocks: at load that only
+    allocated six more 300-second tables, and at run time the clear just marks the buffer empty. Leaving them out
+    took the instrument from 304 MB to 85 MB (max RSS, 6.18), which matters on a Pi 3 (1 GB).
+  - **A sample-exact pulse train without a per-sample opcode:** with a block-rate counter B (value at the block
+    start + a `phasor kr` ramp x its step), `floor(aG) - floor(aG - step)` is 1 on exactly the samples where aG =
+    B x D crosses a whole number (granular_plus's grain sync into partikkel's `async`; `floor` works at a-rate in
+    6.09).
+  - **`mincer` overshoots full scale where its pointer jumps within one steady tone** (phase locking sums the
+    overlapping frames): the factory looper peaks at 1.74 on a test sine at its loop wrap, granular_plus the same.
+    Expect it in loop renders of test tones; real material rarely shows it.
+  - A clock follower for Reset pulses (granular_plus): lock on two equal intervals, take the tempo as the mean of
+    the last four beats, correct half the phase error over half a beat. The loop then runs steadier than the
+    firmware's jittery pulses (±3 ms in, ±2.7 ms out at the beat; grains on the beat within ±1.3 ms).
 
 ## How a bad instrument becomes a boot loop (from upstream nebulae.py)
 1. The selected bank/instr is saved to `Code/config/bootinstr.txt` and reloaded on every start.
