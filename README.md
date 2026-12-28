@@ -106,6 +106,7 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [sc_mainspring](docs/manual/19l_sc_mainspring.md) | A clockwork music box for your MIDI files (firmware uf2_17, after the uf2_16 release) |
 | [sc_clockwork](docs/manual/19m_sc_clockwork.md) | Two clockwork mechanisms you wind by hand (firmware uf2_18, after the uf2_16 release) |
 | [sc_hindsight](docs/manual/19n_sc_hindsight.md) | The last 30 minutes of your input, always recorded: travel back, loop it, save it (firmware uf2_18 and the runtime with the Hindsight UGen, after the uf2_16 release) |
+| [sc_harmonium](docs/manual/19p_sc_harmonium.md) | A reed organ: drones on the buttons, a solo melody, bellows that breathe |
 
 The manual also has guides for Qu-Bit's five factory instruments and for community instruments that aren't in this
 repository: Durm, Plasma Membrane, ReconetC!, Rhythmic Chords, Avalon, Bowed Drone, Mars Affects and Realms. Get
@@ -2859,6 +2860,43 @@ Guide: [`19n_sc_hindsight.md`](docs/manual/19n_sc_hindsight.md) · display files
 | Knob page | Quick-reference card (hold Source still 2 s) |
 |---|---|
 | ![sc_hindsight: the knob page](docs/img/display/sc_hindsight_knobs.png) | ![sc_hindsight: the quick-reference card](docs/img/display/sc_hindsight_card.png) |
+
+</details>
+
+<details>
+<summary><b>sc_harmonium</b> · SC HARMONIUM — A reed organ</summary>
+
+Guide: [`19p_sc_harmonium.md`](docs/manual/19p_sc_harmonium.md) · display files: [`sc_harmonium.map.txt`](display/info/sc_harmonium.map.txt), [`sc_harmonium.help.txt`](display/info/sc_harmonium.help.txt)
+
+**about** (top of the card): A SuperCollider harmonium. The buttons hold drone notes (a pedal, a tonic, a fifth ...), Pitch plays a solo melody over them, as on a hurdy-gurdy, and the bellows breathe: steady wind, pumping at a speed, or a push for every gate in Reset. The wind is what you hear in the reeds: pump harder and they get louder and buzzier, let it sag and they soften, and below a certain pressure they stop speaking at all.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **MELODY** | 1 V/oct jack: The melody (solo): one note at a time, in semitone keys. It sounds all the time; each new note is a key change (the old reed stops as the new one speaks, with a soft key knock). 0 V = the key's tonic at middle C / Transposes the melody, as on every instrument; the click puts it back on the tonic |  |
+| main | Speed | **PUMPING** | Pumping. Between the two clicks: steady wind, as from an electric blower. Anticlockwise of them: one hand on a bellows, deep swells with a breath at each refill. Clockwise of them: two foot pedals into a reservoir, smooth with a gentle pulse. The further out, the faster (a slow stroke every 4 s just past a click, about one a second a third of the way, a 7 Hz bellows shake at the end) |  |
+| main | Start | **MELODY IN THE SCALE** | The melody walked through the drone set's scale, two octaves up from the tonic (CV too, so any CV plays in the scale). Leave it fully anticlockwise when a sequencer plays Pitch |  |
+| main | Size | **DRONE SET** | Drone set: which notes the four drone buttons give, and the scale Start walks | **modes:** Sa Pa · Sa Ma · Sa Ni · major · minor · open fifths · Bhairav · quartal |
+| main | Density | **STOPS** | Stops: which reeds sound for every key. More stops = fuller and louder | **modes:** 8' · 8' + celeste · 16' + 8' · 8' + 4' · 16' + 8' + 4' · full |
+| main | Overlap | **PUMP DEPTH** | Pump depth: how much of the wind comes from the pumping. Fully anticlockwise = steady wind whatever you do; fully clockwise = all of it, so when the pumping stops the harmonium runs out of air |  |
+| main | Window | **SWELL** | The swell shutter: closed (anticlockwise: dark, distant, quieter) to open (bright, close) |  |
+| main | Blend | **DRONES / MELODY** | Balance: drones only (fully anticlockwise), both full at noon, the melody only (fully clockwise) |  |
+| main | Record | **PEDAL** | Drone 1, the pedal: an octave below the others / That drone sounds while the gate is high (as well as the button: a lit drone stays on). A sequencer can play the drones as chords | LED: lit = sounding |
+| main | File | **DRONE 2** | Drone 2 | LED: lit = sounding |
+| main | Source | **DRONE 3** | tap: Drone 3 (hold Source for the alt layer: that doesn't change it) | LED: lit = sounding |
+| main | Reset | **BELLOWS** | A bellows stroke: it pushes for as long as the gate is high (or the button is held), at least 0.12 s. While gates keep coming they pump the bellows instead of Speed; 4 seconds after the last one, Speed takes over again |  |
+| main | Freeze | **DRONE 4** | Drone 4 | LED: lit = sounding |
+| alt | Pitch | **Tune** | Tune: up to a semitone sharp (to tune flat, set the key a semitone down and tune up) | default: in tune |
+| alt | Speed | **The module's input gain** | The module's input gain, as always (no input is used) |  |
+| alt | Start | **Width** | Width: the drones and the celeste spread across the stereo field (0 = mono) | default: half |
+| alt | Size | **Key** | Key, 12 zones: C, C#, D, D#, E, F, F#, G, G#, A, A#, B. The drones and the melody move together | **modes:** C · C# · D · D# · E · F · F# · G · G# · A · A# · B<br>default: C |
+| alt | Density | **Celeste** | Celeste: how sharp the celeste reed is, 2 to 30 cents (slow to fast beating) | default: 7 cents |
+| alt | Overlap | **Reed breath** | Reed breath: air noise in the reeds and the chiff as each one starts to speak | default: a little |
+| alt | Window | **Room** | Room | default: a little |
+| alt | Blend | **Key and bellows noises** | Key and bellows noises: key knocks, stop knobs, the valves and the air while pumping | default: a little |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_harmonium: the knob page](docs/img/display/sc_harmonium_knobs.png) | ![sc_harmonium: the quick-reference card](docs/img/display/sc_harmonium_card.png) |
 
 </details>
 

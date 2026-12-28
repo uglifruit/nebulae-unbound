@@ -112,6 +112,7 @@ INSTRUMENTS = [
     ("sc_mainspring", "SuperCollider", "supercollider", M + "19l_sc_mainspring.md", ""),
     ("sc_clockwork", "SuperCollider", "supercollider", M + "19m_sc_clockwork.md", ""),
     ("sc_hindsight", "SuperCollider", "supercollider", M + "19n_sc_hindsight.md", ""),
+    ("sc_harmonium", "SuperCollider", "supercollider", M + "19p_sc_harmonium.md", ""),
 ]
 
 NAMES = {c: c for c in nebinfo.CONTROLS}

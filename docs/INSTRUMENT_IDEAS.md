@@ -134,7 +134,7 @@ Csound gate out; 1500 MHz; our own UGens and Csound plugins) and haven't been tr
 | **change ringing** | Church bells ringing real methods (Plain Bob, Grandsire, Stedman) on 5-12 bells; Reset = next row, File = method, Pitch = tenor; gate out on the treble | Csound | gate out | M |
 | **gamelan** | Interlocking polos / sangsih over a gong cycle, pelog / slendro with paired beating (ombak); File = irama (half tempo, double density) | Csound or SC | gate out (Csound) | M |
 | **convolver** | The input convolved with any stick WAV (rooms, or voices / drums for cross-synthesis); Freeze captures the live input as the impulse | Csound `ftconv` / SC `PartConv` | 1500 MHz | M |
-| **harmonium** | A reed organ: bellows pumped on the Speed encoder (pressure leaks), the jacks open stops / drone keys while held | SC | `speedsteps`, `gatelevels` | M |
+| **harmonium** | **Built 2026-12-28 as sc_harmonium (SC 25, docs/HARMONIUM.md)**: drones on the buttons (their jacks while held), Size = drone sets, Pitch = the solo melody, Speed or Reset gates pump the bellows (Speed's position, not its steps: steady between the clicks) | SC | `gatelevels`, `resetgate` | M |
 | **aviary** | Synthesised birdsong: species with call grammars, calling and answering; Speed = time of day, Density = flock, input jolts startle them | Csound | | M |
 | **bytebeat** | One-line 8-bit formulas: File = formula, knobs = constants, Pitch = sample rate | Pd or Csound | | S |
 | **trigger extractor** | Drums in -> gate out on kicks / snares, plus a resynthesised layer | Csound | gate out | S-M |

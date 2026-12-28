@@ -279,6 +279,14 @@ file brings the status up to date and gives you the build queue.
     Machine"). Its tape is our third UGen, **Hindsight** (`sc/ugens/specsnap/src/core/tape.*`): SC's BufWr / BufRd
     / Phasor positions are float32, exact only to 2^24 frames (5.8 min), so the UGen chains 21 sclang-allocated
     buffers into one ring with an integer write head and keeps every head as a delay. Next suggested: autoharp.
+  - **Then (2026-12-28, the owner: "a harmonium ... build it in my absence, make sensible choices!")**:
+    **sc_harmonium** (SC 25, `sc/25_sc_harmonium.scd`, docs/HARMONIUM.md: 17 decisions to review). Drones on
+    Record / File / Source / Freeze (lit = sounding, jacks while high), Size = eight drone sets, Pitch = the solo
+    melody, Start = the melody in the set's scale, Density = stops, Speed / Reset gates = the bellows, Overlap =
+    pump depth. Free reeds modelled as air through a slot, shaped by the wind. Found on the way: an audio-rate
+    `sqrt` costs ~3x a `SinOsc` on the PC (a cubic knee instead); every audio-rate operator costs about the same,
+    so count them; one synth per stop drawn; `~T` isn't an environment variable (capitals are class names: a
+    parse error that hangs a batch sclang); `sourcegate` is both the stock trigger and uf2_18's level.
 - **The shortlist** is in `docs/INSTRUMENT_IDEAS.md`. The owner picked it on 2026-11-13, and its catalogue
   explains why each idea fits its engine. BLE-MIDI and gate out for Pd/SC are still off the table; the time
   machine became sc_hindsight (2026-12-28).
