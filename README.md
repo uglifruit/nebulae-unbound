@@ -108,6 +108,7 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [sc_hindsight](docs/manual/19n_sc_hindsight.md) | The last 30 minutes of your input, always recorded: travel back, loop it, save it (firmware uf2_18 and the runtime with the Hindsight UGen, after the uf2_16 release) |
 | [sc_steamworks](docs/manual/19o_sc_steamworks.md) | A steampunk clockwork machine: clunks, scrapes, ticks and cranks, metal but nothing tuned |
 | [sc_harmonium](docs/manual/19p_sc_harmonium.md) | A reed organ: drones on the buttons, a solo melody, bellows that breathe |
+| [sc_interferometer](docs/manual/19q_sc_interferometer.md) | A spectral interferometer: quadrature ring modulation, true frequency shifting, a lock-in, a pingable resonator and a loop that shifts and filters on every pass |
 
 The manual also has guides for Qu-Bit's five factory instruments and for community instruments that aren't in this
 repository: Durm, Plasma Membrane, ReconetC!, Rhythmic Chords, Avalon, Bowed Drone, Mars Affects and Realms. Get
@@ -2969,6 +2970,43 @@ Guide: [`19p_sc_harmonium.md`](docs/manual/19p_sc_harmonium.md) · display files
 | Knob page | Quick-reference card (hold Source still 2 s) |
 |---|---|
 | ![sc_harmonium: the knob page](docs/img/display/sc_harmonium_knobs.png) | ![sc_harmonium: the quick-reference card](docs/img/display/sc_harmonium_card.png) |
+
+</details>
+
+<details>
+<summary><b>sc_interferometer</b> · SC INTERFEROMETER — A spectral interferometer</summary>
+
+Guide: [`19q_sc_interferometer.md`](docs/manual/19q_sc_interferometer.md) · display files: [`sc_interferometer.map.txt`](display/info/sc_interferometer.map.txt), [`sc_interferometer.help.txt`](display/info/sc_interferometer.help.txt)
+
+**about** (top of the card): A SuperCollider instrument built on the ideas behind a lock-in amplifier: a reference oscillator in quadrature (a cosine and a sine from one phase) multiplies the sound, shifts it, listens for one frequency in it, and a resonant band-pass picks out a band. A feedback loop sends the result back through the filter and the shifter, so every pass shifts and filters it again. Five modes on Window: stereo ring modulation, true frequency shifting, recursion, lock-in detection and a pingable resonator. With no input, Reset pings it and Blend lets the ping grow into a sustained sound.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **FINE** | 1 V/oct jack + the encoder: Fine tuning and 1 V/oct on the reference: +1 V doubles it, −1 V halves it, whichever direction. The click = no change. At 0 Hz Pitch does nothing |  |
+| main | Speed | **REFERENCE** | The reference frequency, with a sign. The centre is exactly 0 Hz: no shift, no ring modulation (the sound passes unchanged). Clockwise shifts up, anticlockwise shifts down. A slow curve: ±5 Hz at the clicks, ±141 Hz halfway out, ±1 kHz three quarters out, ±4 kHz at the ends. The click flips the direction (from +5 Hz to −5 Hz and back). Speed is remembered from the last instrument, so it may load already shifting |  |
+| main | Start | **LOOP TIME** | Loop time: how long one pass of the feedback loop takes, 2 ms to 1 s. Changes crossfade between two read heads (no pitch bend). In Recursion it sets how fast the spectrum steps |  |
+| main | Size | **FILTER** | Filter centre: 20 Hz to 12 kHz. In Resonance, the pitch of the ring |  |
+| main | Density | **Q** | Filter Q, 0.5 (wide) to 25 (narrow). Fully anticlockwise = no filter at all (the whole sound). In Resonance: the ring time, 5 ms to 4 s, the same at every pitch |  |
+| main | Overlap | **BANDWIDTH** | Bandwidth: a low-pass after the multipliers, 20 Hz to fully open (the last bit of travel). In Detection: the lock-in's bandwidth. In Recursion: split / anchor |  |
+| main | Window | **MODE** | Mode, five zones. Changes crossfade | **modes:** Interference · Translation · Recursion · Detection · Resonance |
+| main | Blend | **FEEDBACK** | Feedback: how much of each pass comes back. 0.8 at noon, unity at about 2 o'clock, 1.5 at the top (it grows by itself; a governor holds the level). After loading, feedback stays at 0 until you move Blend |  |
+| main | Record | **SYNC** | Sync: the reference's phase snaps back to 0 (with a 4 ms dip). A clock into Record hard-syncs the beating | LED: alternates (no meaning) |
+| main | File | **CLEAR** | tap: Clear: the loop is emptied (muted for one loop time). The way back from a runaway sound: the knobs stay where they are / held: Hush: the loop is muted for as long as you hold |  |
+| main | Source | **NOISE** | tap: Source: internal noise instead of the live input (hold Source for the alt layer: that doesn't change it) | LED: lit = noise |
+| main | Reset | **PING** | Ping: an impulse (or a short noise burst: alt Overlap) into the filter, separate from the input. A trigger sequence into Reset plays it as percussion |  |
+| main | Freeze | **HOLD** | Hold: the input is shut out and the loop keeps itself at its level (up to three times the gain it needs). A shifting loop keeps moving but doesn't die. In Detection it also holds the detected tone | LED: lit = held |
+| alt | Pitch | **Not used** | Not used |  |
+| alt | Speed | **The module's input gain** | The module's input gain, as always |  |
+| alt | Start | **Input drive** | Input drive: quieter (anticlockwise), clean at noon, into soft saturation (clockwise). The loop passes through it too | default: noon |
+| alt | Size | **Filter tracking** | Filter tracking: fully anticlockwise = off. Turning it up glides the filter onto the reference frequency; Size then sets the offset (±2 octaves, noon = on the reference) | default: off |
+| alt | Density | **Loop damping** | Loop damping: a low-pass in the loop, 18 kHz to 360 Hz. Each pass darker | default: a little |
+| alt | Overlap | **Ping colour** | Ping colour: an impulse (anticlockwise) to a 12 ms noise burst (clockwise) | default: mostly impulse |
+| alt | Window | **Stereo routing** | Stereo routing: A on both sides (anticlockwise), A left and B right (noon), B on both sides (clockwise) | default: noon |
+| alt | Blend | **Dry / wet** | Dry / wet: the input as it is (anticlockwise) to the processed sound (clockwise) | default: wet |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_interferometer: the knob page](docs/img/display/sc_interferometer_knobs.png) | ![sc_interferometer: the quick-reference card](docs/img/display/sc_interferometer_card.png) |
 
 </details>
 

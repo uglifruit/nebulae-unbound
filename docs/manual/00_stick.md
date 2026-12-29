@@ -121,6 +121,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **sc_hindsight** | SuperCollider | The last 30 minutes of your input, always recorded: travel back, play over your past, loop it, save it (firmware uf2_18 and the runtime with Hindsight) |
 | **sc_steamworks** | SuperCollider | A steampunk clockwork machine: clunks, scrapes, ticks and cranks, metal but nothing tuned |
 | **sc_harmonium** | SuperCollider | A reed organ: drones on the buttons, a solo melody on Pitch, bellows that breathe on Speed or a gate (the drone jacks: firmware uf2_18) |
+| **sc_interferometer** | SuperCollider | A spectral interferometer: stereo ring modulation, frequency shifting, a lock-in that finds a tone in noise, pings, and a loop that grows them into swirling drones |
 | **999_fw_backup** | Csound | Utility: firmware backup and inventory (parked in `parked/`, see Utilities) |
 
 ## Also on the stick
