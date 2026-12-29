@@ -11,6 +11,12 @@ Built 2026-12-28 from a request the owner relayed from another Nebulae user:
 Owner's constraints: Csound, Pi 3 compatible if possible. Guide: `docs/manual/17iu_granular_plus.md`. Tests:
 `tools/granular_plus_sim.py`.
 
+Explainer images for the requester (redraw with `python tools/granular_plus_images.py`):
+
+![Granular Looper Plus panel map: the changed controls in orange, each with what it did on the factory looper](img/granular_plus_changes.png)
+
+![Loop timing: on the factory looper, Start changes the loop length and the pulse rate; on Plus the window keeps its length and the pulse stays even](img/granular_plus_timing.png)
+
 ## Decisions (two walk-through rounds; the owner took every recommendation, and chose the name)
 | Question | Choice | Alternatives offered |
 |---|---|---|
