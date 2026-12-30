@@ -1,0 +1,158 @@
+# FRICTION (sc/27_sc_friction.scd): design
+
+The owner's brief (2026-12-30, "FRICTION: an expressive bowed-resonator instrument for the Qu-Bit Nebulae v2",
+version 0.1): sound and silence virtual objects with the two endless encoders. Clockwise bows (energy goes in),
+anticlockwise chokes (energy comes out), no turning lets the object ring. The central test is tactile: clockwise
+should feel like making an object vibrate, reversing like stopping it, never like a volume knob. Owner guide:
+`docs/manual/19r_sc_friction.md`. Tests: `python tools/sc_friction_tests.py`.
+
+## Decisions
+One walk-through round, all recommended:
+- **Engine: stock SuperCollider first** (the brief's order). Modal `Ringz` banks whose decay times change in real
+  time (true damping), a bow made of slip pulses + friction noise, coupling through a bounded cross-feed. No new
+  `sc_runtime.tgz`. A custom UGen with a per-sample stick-slip bow stays the phase-2 path (below) if String doesn't
+  convince on hardware: stock SC can't close a per-sample loop (`LocalIn` is a block late).
+- **Scope: everything in one build, in the brief's order**, each milestone checked offline before the next (one
+  hardware session instead of five): the gesture estimator, one body, two bodies, coupling, all six materials (String
+  and Bowl tuned first), jacks, input excitation.
+- **Buttons and jacks:** the brief's gate table. Jacks (uf2_18 `gatelevels`, held): Record = bow A, File = bow B,
+  Freeze = damp A, Source = damp B; Reset = strike both. Buttons: File tap = next material / held 1 s = previous,
+  Freeze = sustain, Source = input excites the bodies (hold = alt, as always), Reset = strike, Record = snap B's
+  interval.
+- **Speed's CV jack: unused.** The firmware sends Speed as knob + CV in one value; separating them needs a firmware
+  change (a `speedsteps,hold` like uf2_18's Pitch hold). A's CV excitation comes from the Record / Freeze jacks.
+
+## What the firmware gives (checked before designing)
+- `speedsteps` (uf2_17) / `pitchsteps` (uf2_18): each encoder's raw signed steps since the last pass (~5.3 ms),
+  emptied each pass: per-update increments, consumed once, no wrap-around. Not counted while the click is down, and
+  **not while Source is held** (`ui.set_speed_amount` isn't called then: alt Speed is the input gain). So ALT+Speed is
+  isolated by the firmware itself: nothing is stored and nothing replays afterwards; the patch never reads
+  `speed_alt`.
+- `pitchsteps,hold` holds Pitch at its click, so the patch's `pitch` is the 1V/oct jack alone: a Pitch CV can't
+  masquerade as encoder motion.
+- `gatelevels,record,file,freeze,source` + `ignoregate,record,freeze,source`: four jack levels, the buttons kept for
+  their own jobs (File's jack is already ignored by the stock `filestate`). `sourcegate` is also the stock trigger
+  channel (a 10 ms pulse), so it counts as a level only once the other levels are seen (as Harmonium).
+- **Not known: raw steps per detent.** Mainspring assumed ~4; never measured. The estimator works in detents with
+  `spd` = 4 and logs every bout of turning (messages, raw steps each way, duration, reversals, peak rate) to the
+  SC log (`zz_sc_log` -> `neb_sclog.txt`): turn exactly one detent and the log gives the figure.
+- **Found while testing (a firmware bug in uf2_17 / uf2_18):** the SC bundle goes through `scsender.select`, which
+  passes a value only when it differs from the last pass's (resending everything once a second). Turning steadily
+  at the same raw count every pass (1 step a pass ~ 190 raw steps/s) therefore reaches the patch once. This also
+  under-counts fast winding in Mainspring / Clockwork and fast jogging in Hindsight. The estimator puts the passes
+  back (`~gestIn` / `~gestFill`): stopping always sends a 0 (a change), so silence after a nonzero count means the
+  same count every 5.3 ms; the passes between two messages are filled in when the second arrives; two equal
+  counts within 20 ms mean a sender that passes every value, and the filling stops for good; it never runs more
+  than 1.2 s past a message. Test: at exactly 1 raw step a pass the sender passes 2 of 190 messages and all 189
+  steps are recovered (also 60 / 100 / -60 detents/s, bursty and smooth); live through the firmware's own
+  `scsender`, both encoders at a steady count bow at 0.99 / 0.95. The clean fix is a firmware change (the step
+  channels always sent: a uf2_19), offered to the owner, not built.
+- Older firmware: without `speedsteps` / `pitchsteps` a rough fallback from the encoders' positions (Clockwork's:
+  the stock acceleration undone), and no tuning from Pitch (its value includes the encoder then).
+
+## The gesture estimator (reusable block in the patch)
+`~gestNew`, `~gestSteps(g, n, now, cfg)`, `~gestOut(g, now, cfg, sens)` -> [bow, choke, signed rate],
+`~gestBout` (the log line). Copy the delimited block into another patch.
+- **Rate** (detents/s): the steps in the last `win` = 80 ms, or, while turning steadily, one detent over the time its
+  `spd` raw steps took (measured `spd` steps back, so a detent's steps arriving as one burst don't read as a spike),
+  held for 1.3x that gap, at most `idle` = 120 ms. Above ~10 detents a second the bow is continuous; below, each
+  detent is its own scrape (the encoder's resolution and the brief's 50-120 ms idle return make that inevitable).
+- **Direction:** the latest wins at once; against a motion still in progress (within `guard` = 150 ms) it takes
+  `chatter` = 2 raw steps (a detent bouncing). After a rest a single reversed raw step counts (a tiny choke).
+- **Bow** = `1 - exp(-1.3 x^0.8)`, x = rate x sensitivity / 16, times the contact engagement (0.2 + 0.8 eng; eng
+  rises with a 150 ms time constant while bowing, falls over 250 ms): one detent from rest peaks ~0.35, a steady
+  12 detents/s ~0.6, 40/s ~0.85. **Choke** = `1 - exp(-x^1.5)`, x = rate x sensitivity / 14, no build-up: one
+  raw step back from rest 0.1 (negligible), one detent ~0.57 (the top partials down ~20 dB, the fundamental ~6),
+  5 detents/s a gradual fade (-12 dB in 0.4 s, darker), 40/s > 0.9 (-40 dB in 0.15 s).
+- Nothing accumulates: no position, no sums over time; history bounded (24 step times, 80 ms of messages).
+- The synth smooths: bow LagUD 20 ms up / 50 ms down, choke 8 ms up / 80 ms down; a choke beats a bow on its body
+  (bow x (1 - 4 x choke)), so they cross over without a gap or a fight.
+
+## The bodies (fr_core, one synth)
+- 16 `Ringz` modes a body. Each mode's loss (1/s): **natural** (6.91 / T60; ring times at most 30 s, 120 s with
+  sustain) + **choke** (smax x choke^gamma x (0.25 + 0.75 rel^(tilt x (1 - choke))), rel = the mode's frequency /
+  the highest sounding: a soft choke takes the top first, a hard one everything; the quarter floor makes a slow
+  reverse fade the fundamental too: without it a slow reverse only darkened the sound; alt Window: gamma 2.2 -> 0.8,
+  tilt 3.8 -> 0.3, smax 30 -> 80) + **bow contact** (sb x bow: a bow on a body damps it too, so the tone builds in ~1/sb and
+  holds steady; lifting the bow leaves the natural ring). `Ringz`'s decay time = 6.91 / loss, set every block; its
+  coefficients interpolate inside the stability triangle, so a changing loss is always stable, and the energy
+  already in the resonator is what decays: the choke is never an output gain.
+- **Bow input** scaled per mode by 2(1 - R) of the total loss: a coherent drive at a mode's centre holds it at the
+  drive's level whatever the loss. The excitation: band-limited slip pulses (`Blip`) at the lock mode, through a
+  low-pass on Blend (pressure), jittered in period and dropping periods when the bow is slow or pressed too hard,
+  a subharmonic past 3/4 pressure; plus friction noise (a band-pass around the lock mode x colour), breathy at
+  light pressure, scratchy when pressed hard and slow. Tone share grows with bow^1.4, noise with bow^0.7: a light
+  bow whispers and scrapes, a full one sings.
+- **Strike** (Reset): a 1 ms contact; a `Ringz` rings at an impulse's height, so the struck modes ring at about
+  the strike's level times their weights.
+- **Input** (Source lit): rings the modes like a strike (not normalised: transients ring the bodies), eased off by a
+  governor as the body fills (a sine at a body's pitch can't run away).
+- **Weights:** a mode's bow / strike weight = its radiation x |sin(pi r beta)| (beta = bow position, alt Size; r =
+  the harmonic number for String, the mode ratio otherwise; the lock mode at least 0.6), Density's fade folded in.
+  Folding the weights into the inputs means a mode faded out by Density stops being excited and rings out.
+- **Pans:** each body's even and odd modes as two groups, A left of centre, B right (alt Overlap = separation);
+  equal-power, nothing phase-tricked: fine in mono.
+- Output: both bodies x level, `LeakDC`, a soft clip (linear to 0.7): a safety, not the choke.
+
+## Coupling (bounded, passive in effect)
+Each body's output (a block ago, `LocalIn`) feeds the other's modes through `g x cn_k`, cn_k = 2(1 - R_natural) x
+the mode's weight: unity at a mode's centre for the natural loss, less when that body is choked or bowed (its
+peaks widen and drop), so damping B drains the coupled system. The gain from a body's coupling input to its output
+is at most M = max over f of sum_k w_k sigma_k / sqrt(sigma_k^2 + (2 pi (f - f_k))^2) (Lorentzian per mode, natural
+loss = the worst case; worked out in sclang over every mode and midpoint whenever the bodies change). `g = kappa /
+(1.1 sqrt(M_A M_B))`, kappa = 0.85 x Overlap^1.2 (0 below 3 %), so the loop gain is at most kappa^2 / 1.21 = 0.6.
+The test `bound` checks the exact loop gain of the two Ringz banks (their own difference equation, a fine grid
+round every mode) at 384 extreme settings: worst 0.573. No output limiting is involved. At 0 the bodies are
+independent; at the top B rings when A is bowed (closely tuned modes beat: B defaults to 8 cents above A).
+
+## Materials (File)
+| Material | Modes | Ring | Bow |
+|---|---|---|---|
+| String | harmonic, slightly stiff (B = 0.00002 + 0.002 inh^2) | 1x, upper partials shorter | slip pulses on the fundamental (all harmonics), contact loss 20/s (fast onset) |
+| Bowl | 8 singing-bowl modes (1, 2.76, 5.40, 8.93 ...) as doublets that beat (split 0.4 % rising) | 4x | near-sine on the fundamental, contact 2.5/s (a slow bloom) |
+| Glass | 8 wine-glass modes as narrow doublets, uneven loss | 2.5x | near-sine, contact 5/s, delicate |
+| Plate | 16 dense inharmonic modes | 1.6x | lock on mode 6, mostly scrape noise: scrape to cymbal |
+| Wood | 16 uneven modes, dark | 0.22x (short) | contact 30/s |
+| Impossible | golden / silver / pi / e^2 ratios | the top rings longer than the fundamental | lock on mode 3 |
+Octaves above Start: Bowl and Wood +1, Glass +2. alt Density detunes (String: stiffness; others: a fixed per-mode
+pattern, B's different from A's, and the doublets' split). A change glides the modes for 0.25 s and eases the
+excitation settings over 0.1 s (no click). Levels balanced on a steady bow (99th percentile of 10 ms rms, 12
+detents/s): String 1, Bowl 2.1, Glass 1.7, Plate 3.9, Wood 3.6, Impossible 3.1 -> all within 0.4 dB of -20 dBFS.
+
+## Tests (`tools/sc_friction_tests.py`: logic, bound, nrt, module, live)
+- `logic` (63): the estimator (still = nothing; one detent = a bow peaking 0.08-0.5 that ends within 150 ms; steady
+  12 detents/s, bursty and smooth, continuous with cv < 0.25; slow turning = separate scrapes; faster = stronger,
+  saturating; the contact build-up; a reverse chokes within 2 passes with the bow at 0; one raw step of chatter
+  ignored; alternation takes turns; minutes of spinning leave no trace; the bout log), the curves, the bodies
+  (tuning, stiffness, B's default and snapped intervals, Density, ring times, Freeze, every material sane, doublets,
+  Size stretches), buttons and jacks (primed after 1 s, strikes, File tap / hold, latches, the jacks, gate levels),
+  the alt pickup, the messages.
+- `bound`: 384 extreme plans x the exact Ringz loop gain: worst 0.573 (the patch's bound 0.597).
+- `nrt` (the PC's scsynth, the patch's own messages): boot silent; Pitch jack alone silent; steady bow -21 dBFS,
+  in tune (+0.1 c), 12 Hz modulation 0.2 %, no clicks; one detent -14 dB against it with a natural ring; faster =
+  +4.6 dB; slow reverse gradual and darker; fast reverse -40 dB in 0.15 s, no click (-118 dB above 12 kHz), no
+  tail (-112 dB); alternation clean; coupling 0 = B silent, top = B at -8.7 dB against A; the coupled sustain
+  only dies away; gate + choke -56 dB, the gate bows again after; Pitch +1 V = +-0.2 c; materials within 0.4 dB;
+  material / Density / coupling / Size changes during sound -55 dB above 12 kHz; strikes; input bounded; a 50 s
+  stress sweep finite and quiet after a hard choke.
+- `module`: the module's armhf scsynth under qemu renders the steady bow, the fast reverse and the stress score.
+- `live`: boots in the PC's sclang (muted), every control handled, the log, CPU.
+
+## Hardware questions
+- **Raw steps per detent** (assumed 4): turn exactly one click, then load `zz_sc_log` and read `neb_sclog.txt`
+  ("A (Speed): 1 messages, 4 raw steps cw ..."). It sets how fast a turn counts as continuous.
+- The feel: is one click a satisfying scrape, is a slow reverse gradual enough, does a fast flick kill it cleanly?
+  (`~gestCfg`: vBow 16, vChoke 14, engUp 0.15 s, idle 0.12 s; alt Pitch scales both at once.)
+- Does String read as bowed, or as a resonator buzzed? (If the latter: the phase-2 UGen.)
+- CPU on the module.
+
+## CPU
+PC, live (`tools/sc_friction_tests.py live`, both bodies bowed hard, 16 modes each): **4.2 %** average, 4.5 % peak
+(Clockwork 8.6 %, Harmonium 8.3 %, Interferometer 3.0 %). One synth, 32 `Ringz` with three inputs each, the rest
+control rate. If the module struggles: fewer modes (`~frN`, the SynthDef's array size) is the first lever.
+
+## Phase 2 (if String doesn't convince)
+A C++ UGen in `sc/ugens/specsnap` (the build, tests and bundle are in place): the same 16 modes as state-space
+oscillators, a per-sample friction curve on the summed mode velocity at the bow point (stick-slip: Helmholtz motion,
+squeaks and pressure-dependent pitch flattening for free), passive coupling between mode pairs by frequency
+proximity. The gesture estimator, panel and tests stay as they are.

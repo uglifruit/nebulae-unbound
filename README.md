@@ -3010,6 +3010,43 @@ Guide: [`19q_sc_interferometer.md`](docs/manual/19q_sc_interferometer.md) · dis
 
 </details>
 
+<details>
+<summary><b>sc_friction</b> · SC FRICTION</summary>
+
+Guide: [`19r_sc_friction.md`](docs/manual/19r_sc_friction.md) · display files: [`sc_friction.map.txt`](display/info/sc_friction.map.txt), [`sc_friction.help.txt`](display/info/sc_friction.help.txt)
+
+**about** (top of the card): A SuperCollider instrument played with the two encoders as a bow and a damper. Turn Speed clockwise and you bow body A: energy goes in, and the faster you turn the harder you bow. Stop and it rings on by itself. Turn it anticlockwise and you choke it: the energy is taken out of the body, slowly (the top dies first) or at once. The Pitch encoder does the same to body B. The two bodies can pass energy to each other, so bowing one makes the other sing. Six materials: string, singing bowl, glass, plate, wood and an impossible one.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **BOW / CHOKE B; jack = 1V/oct** | Body B, the same way / 1 V/oct for both bodies. It tunes; it never bows or chokes |  |
+| main | Speed | **BOW / CHOKE A** | Body A. Clockwise bows it: a single click is a light scrape, steady turning a full bowed tone, fast turning a hard bow. Anticlockwise chokes it: slowly = a gradual damping (the high partials die first, the sound darkens), fast = silence within a fraction of a second, with no click and nothing coming back. Still = it rings on by itself. Only the turning counts, never the position: turn as far as you like |  |
+| main | Start | **TUNING** | Tuning: C1 to C6, both bodies (each material sits in its own octave above it) |  |
+| main | Size | **BODY** | Body size: stretches the spacing of the partials (a string turns bell-like towards either end) and lengthens the ring clockwise. The fundamental stays put |  |
+| main | Density | **RESONANCES** | How many resonances each body has: 3 to 16. Fewer = purer; turning it down lets the extra ones ring out |  |
+| main | Overlap | **COUPLING** | Coupling: fully anticlockwise = two separate bodies. Turning it up, B rings when you bow A (and A when you bow B). B is tuned a hair above A, so they beat. Choking either one drains both |  |
+| main | Window | **RING TIME** | Ring time: 0.15 s to 15 s at the String's fundamental, times the material's own |  |
+| main | Blend | **BOW PRESSURE** | Bow pressure: light (airy, breathy, more noise than tone), noon = a full tone, heavy (crunchy, scratchy, a growl under the note past 3 o'clock) |  |
+| main | Record | **SNAP B** | Snap B's interval to unison, a near unison, minor / major third, fourth, fifth or octave (up or down: the nearest to alt Start) / Bow A while the gate is high (a steady medium bow) | LED: lit = snapped<br>small print: jack: bow A |
+| main | File | **MATERIAL** | tap: The next material: String, Bowl, Glass, Plate, Wood, Impossible (round again). The bodies glide into the new one / held 1 s: The previous material / Bow B while high | **modes:** String · Bowl · Glass · Plate · Wood · Impossible<br>small print: jack: bow B |
+| main | Source | **INPUT** | tap: Input: the audio input excites both bodies (a drum loop or a contact mic rings them; a matching note makes them sing). Hold Source for the alt layer, as always / Damp B while high | LED: lit = input on<br>small print: jack: damp B |
+| main | Reset | **STRIKE** | Strike both bodies, like a soft mallet |  |
+| main | Freeze | **SUSTAIN** | Sustain: the bodies hardly lose any energy (ring times x 10), so they sing until you choke them / Damp A while high | LED: lit = sustain<br>small print: jack: damp A |
+| alt | Pitch | **Gesture sensitivity** | Gesture sensitivity: x0.25 to x4 (how hard a given speed of turning bows and chokes) | default: x1 |
+| alt | Speed | **The module's input gain** | The module's input gain, as always (Friction never uses it) |  |
+| alt | Start | **B's interval** | B's interval: ±12 semitones from A (Record lit snaps it) | default: 8 cents above A |
+| alt | Size | **Bow position** | Bow position: at the bridge (anticlockwise, bright) to the middle (clockwise, round) | default: near the bridge |
+| alt | Density | **Inharmonicity and detune** | Inharmonicity and detune: a stiffer string, the bowl's pairs further apart, the bodies less alike | default: a little |
+| alt | Overlap | **Stereo** | Stereo: both bodies in the middle (anticlockwise) to A left, B right (clockwise) | default: apart |
+| alt | Window | **Choke character** | Choke character: soft (anticlockwise: the top dies first, the low partials last) to abrupt (everything at once) | default: in between |
+| alt | Blend | **Input level** | Input level (Source lit) | default: noon |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_friction: the knob page](docs/img/display/sc_friction_knobs.png) | ![sc_friction: the quick-reference card](docs/img/display/sc_friction_card.png) |
+
+</details>
+
 <!-- display-gallery:end -->
 
 ## Experimental
