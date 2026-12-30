@@ -45,8 +45,10 @@ One walk-through round, all recommended:
   counts within 20 ms mean a sender that passes every value, and the filling stops for good; it never runs more
   than 1.2 s past a message. Test: at exactly 1 raw step a pass the sender passes 2 of 190 messages and all 189
   steps are recovered (also 60 / 100 / -60 detents/s, bursty and smooth); live through the firmware's own
-  `scsender`, both encoders at a steady count bow at 0.99 / 0.95. The clean fix is a firmware change (the step
-  channels always sent: a uf2_19), offered to the owner, not built.
+  `scsender`, both encoders at a steady count bow at 0.99 / 0.95. The clean fix is firmware **uf2_19** (built
+  2026-12-30, the owner's yes): `scsender` passes every nonzero step count, so the estimator sees two equal counts
+  5.3 ms apart, stops filling, and counts exactly what was sent (live through uf2_19's sender: A 760, B 380 then
+  120 steps, as sent). The filling stays for uf2_17/18 (`python tools/sc_friction_tests.py live18`).
 - Older firmware: without `speedsteps` / `pitchsteps` a rough fallback from the encoders' positions (Clockwork's:
   the stock acceleration undone), and no tuning from Pitch (its value includes the encoder then).
 

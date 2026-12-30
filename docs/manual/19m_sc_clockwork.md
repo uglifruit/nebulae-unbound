@@ -10,7 +10,7 @@ stumble and stop with a last click.
 
 **Firmware:** uf2_18 (it winds B with the Pitch encoder and winds A and B from the Record and File jacks). With
 uf2_17, Speed winds A and Pitch's position winds B roughly. Before uf2_17, both wind roughly from the knobs'
-positions.
+positions. uf2_19 counts fast winding in full (uf2_17 and uf2_18 miss steps when you turn fast and steadily).
 
 ## Panel map
 ```

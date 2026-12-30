@@ -8,8 +8,8 @@ other sing. Six materials: string, singing bowl, glass, plate, wood and an impos
 
 **Bank:** SuperCollider (the page and button are in `nebulae_banks.txt` on the stick).
 
-**Firmware:** uf2_18 (Pitch's raw steps, a clean 1V/oct Pitch jack, the four jacks as held gates); uf2_17 has Speed's
-raw steps. Older firmware: the encoders bow and choke roughly from their positions, the jacks toggle the buttons,
+**Firmware:** uf2_19 is best (every encoder step reaches the patch). uf2_18 works too (Pitch's raw steps, a clean
+1V/oct Pitch jack, the four jacks as held gates; the patch fills in the steps it drops); uf2_17 has Speed's raw steps. Older firmware: the encoders bow and choke roughly from their positions, the jacks toggle the buttons,
 and Pitch doesn't tune.
 
 ## Panel map

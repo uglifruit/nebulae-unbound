@@ -814,9 +814,14 @@ OSCdef(\nebtest_state, { var st = ~frState;
 """
 
 
-def sc_live():
-    print("[live]")
+def sc_live(fw="uf2_19"):
+    # fw="uf2_19": the firmware's sender passes every nonzero step count; "uf2_18": a repeated count only once
+    # (scsender.COUNTS emptied), so the patch fills the dropped passes in itself
+    print("[live %s]" % fw)
     import scsender
+    counts = scsender.COUNTS
+    if fw == "uf2_18":
+        scsender.COUNTS = ()
     fd, w = tempfile.mkstemp(suffix=".scd")
     with os.fdopen(fd, "w") as f:
         f.write(WRAP % PATCH)
@@ -850,7 +855,7 @@ def sc_live():
                     sourcegate=0)
         passes(base, 250)                               # 1.3 s: past the load's settle time
         # both encoders bowing at a steady count (A 2 raw steps a pass, B 1: a hard bow), 2 s; the firmware's own
-        # sender (scsender.select) passes a repeated count once, as on the module, so the patch must fill them in
+        # sender (scsender.select): uf2_19 passes every count, uf2_18 a repeated count once (the patch fills them in)
         passes(base, 380, lambda i: [("speedsteps", 2), ("pitchsteps", 1)])
         ctl("state")
         ctl("cpu")
@@ -865,6 +870,7 @@ def sc_live():
         passes(base, 200)                              # rest: the bout logs
         ctl("cpu")
     finally:
+        scsender.COUNTS = counts
         sock.close()
         p.kill()
         subprocess.run(["taskkill", "/F", "/IM", "scsynth.exe"], capture_output=True)
@@ -884,15 +890,25 @@ def sc_live():
     print("  info " + " | ".join(states))
     s0 = states[0].replace(" ", "") if states else ""
     check(bool(re.match(r"NEBTESTstate\[0,0,0,0,0\.[5-9]\d*,0\.[5-9]", s0)),
-          f"live: both encoders at a steady count through the firmware's sender (repeats dropped): both bows 0.5-1 ({s0})")
+          f"live ({fw}): both encoders at a steady count through the firmware's sender: both bows 0.5-1 ({s0})")
+    if fw == "uf2_19":
+        # every count arrives, nothing is filled in: the bouts count exactly what was sent (Windows' sleep makes the
+        # passes ~13 ms here, so under uf2_18's sender the patch's 5.3 ms fill over-counts on the PC, not the module)
+        bouts = " | ".join(l_ for l_ in log if l_.startswith(("A (Speed)", "B (Pitch)")))
+        check("760 raw steps cw + 0 ccw" in bouts and "380 raw steps cw + 0 ccw" in bouts
+              and "0 raw steps cw + 120 ccw" in bouts,
+              f"live (uf2_19): exact step counts, A 760 cw, B 380 cw then 120 ccw ({bouts})")
     for c in [ln for ln in lines if ln.startswith("NEBTEST cpu")]:
         print("  info " + c + " (scsynth on the PC, %; both bodies bowed, 16 modes each)")
     return lines
 
 
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["logic", "bound", "nrt", "module", "live"]
+    want = sys.argv[1:] or ["logic", "bound", "nrt", "module", "live", "live18"]
     for w_ in want:
-        globals()["sc_" + w_]()
+        if w_ == "live18":
+            sc_live("uf2_18")
+        else:
+            globals()["sc_" + w_]()
     print(f"\n{len(FAILS)} failure(s)" + ("".join("\n  " + f for f in FAILS) if FAILS else ""))
     sys.exit(1 if FAILS else 0)

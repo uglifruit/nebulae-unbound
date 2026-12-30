@@ -9,6 +9,10 @@ import struct
 import time
 
 TRIGGERS = ("reset", "reset_alt")
+# uf2_19: counts since the last pass (uf2_17/18's encoder steps) are deltas, not states: a nonzero count goes out every
+# pass, even when it equals the last one (a steady turn sends the same count every pass, and uf2_17/18 dropped all
+# but the first, so patches under-counted fast turns). A zero still goes once, when the turning stops.
+COUNTS = ("speedsteps", "pitchsteps")
 
 
 def _pad(data):
@@ -80,7 +84,8 @@ class ScSend(object):
             except ValueError:
                 continue
             name = parts[0]
-            if self.last.get(name) != value or (full and name not in TRIGGERS):
+            if (self.last.get(name) != value or (full and name not in TRIGGERS)
+                    or (value != 0 and name in COUNTS)):
                 out.append((name, value))
             self.last[name] = value
         return out

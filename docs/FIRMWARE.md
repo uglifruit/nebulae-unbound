@@ -10,6 +10,25 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-30: uf2_19, every encoder step count sent** (found building sc_friction, SC 27; docs/FRICTION.md).
+`scsender.ScSend.select` sends a value only when it differs from the last pass's (all values again once a second).
+Right for states, wrong for `speedsteps` / `pitchsteps`, which are counts since the last pass: a steady turn gives
+the same count every pass, so uf2_17/18 passed it once and then nothing (at 1 raw step a pass, 2 messages of 190).
+Mainspring and Clockwork under-counted fast winding, and Hindsight's jog read a fast spin as slow (its acceleration
+is steps over time). Now `COUNTS = ("speedsteps", "pitchsteps")`: a nonzero count goes out every pass; a zero still
+goes once, when the turning stops, and in the once-a-second resend. Nothing else changes (Pd's sender is untouched).
+Files changed: `scsender.py`, the VERSION line (the archive differs from uf2_18's in exactly those two files).
+- **Install:** `firmware/dist/v2_1_2_uf2_19/neb_update.zip` to the stick root (it includes uf2_17 and uf2_18),
+  unplug every CV/gate cable, power on, wait for the update LEDs and the reboot. `neb_log.txt`: "Firmware updated
+  to: v2_1_2_uf2_19". Revert: uf2_18's zip (sc_friction then fills the dropped counts in itself).
+- **Test:** `27_sc_friction`: a fast steady Speed turn bows A fully. `zz_sc_log`'s bout lines count every step.
+  `21_sc_mainspring` / `22_sc_clockwork`: fast winding winds further than on uf2_18. `23_sc_hindsight`: a fast
+  Pitch spin jogs much further (the designed acceleration, up to 16x).
+- **Tests:** 153 logic (new: `TestScSender.test_step_counts_every_pass`), 15 build, `tools/py2check.sh` 45 files clean
+  (Python 2.7.18) + crashwatch 20/20 + bootclock 12/12, the sender run under the module's Python 2.7 (qemu),
+  `tools/sc_friction_tests.py live live18` (exact counts through uf2_19's sender; uf2_18's still filled in).
+- `neb_update.zip` sha256 `b12e5d3a2a3de069c75b74dfb0333fba44e469ae5e81b2b192e1f3ad55ee5e33`.
+
 **Built 2026-12-28: uf2_18, a config chunk for SuperCollider patches, the Pitch encoder's raw steps, gate levels**
 (for sc_clockwork, SC 22: two hand-wound clockwork mechanisms; docs/CLOCKWORK.md). Additions to uf2_17:
 - `nebulae/scconfig.py`: a `.scd` may declare, in its first 120 lines, comment lines between `// nebconfigbegin` and

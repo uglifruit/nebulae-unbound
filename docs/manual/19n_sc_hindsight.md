@@ -7,7 +7,8 @@ stick with File.
 
 **Bank:** SuperCollider (the page and button are in `nebulae_banks.txt` on the stick).
 
-**Firmware:** uf2_18 (the Pitch encoder jogs, and the Freeze and Source jacks act while held). It also needs the
+**Firmware:** uf2_18 (the Pitch encoder jogs, and the Freeze and Source jacks act while held). With uf2_19 a fast
+spin jogs much further (uf2_18 misses steps when you turn fast and steadily). It also needs the
 `sc_runtime.tgz` that carries the Hindsight UGen: without it the instrument passes the input through and beeps
 every 2 seconds.
 

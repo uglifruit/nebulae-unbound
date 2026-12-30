@@ -2,6 +2,7 @@
 # edit the guide and run it again, not this file. Format: display/infofiles.py.
 name = sc_friction
 nickname = SC FRICTION
+tagline = Two bodies played with the encoders
 engine = SuperCollider
 bank = supercollider
 title = sc_friction: bow it, choke it

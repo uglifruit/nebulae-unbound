@@ -1225,6 +1225,25 @@ class TestScSender(unittest.TestCase):
         finally:
             s.close()
 
+    def test_step_counts_every_pass(self):
+        # uf2_19: a steady turn sends the same count every pass; each one is new steps, so none may be dropped
+        s = scsender.ScSend()
+        try:
+            got = []
+            seq = [0, 2, 2, 2, -1, -1, 0, 0, 3]
+            for i, n in enumerate(seq):
+                pairs = s.select(["pitch 0.6", "speedsteps %d" % n, "pitchsteps %d" % -n], 10 + i * 5.3)
+                got.append([p for p in pairs if p[0] != "pitch"])
+            self.assertEqual(sum(v for p in got for n, v in p if n == "speedsteps"), sum(seq))
+            self.assertEqual(sum(v for p in got for n, v in p if n == "pitchsteps"), -sum(seq))
+            self.assertEqual(got[2], [("speedsteps", 2.0), ("pitchsteps", -2.0)])     # repeated: sent again
+            self.assertEqual(got[6], [("speedsteps", 0.0), ("pitchsteps", 0.0)])      # stop: one zero
+            self.assertEqual(got[7], [])                                              # then quiet
+            self.assertEqual(len(s.select(["pitch 0.6", "speedsteps 0", "pitchsteps 0"], 100)), 2)   # after the 3
+            self.assertEqual(s.select(["pitch 0.6", "speedsteps 0", "pitchsteps 0"], 105), [])
+        finally:
+            s.close()
+
     def test_udp_delivery(self):
         rx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         rx.bind(("127.0.0.1", 0))
