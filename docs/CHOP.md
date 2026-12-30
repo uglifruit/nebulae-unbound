@@ -1,83 +1,79 @@
 # 09_chop — design notes
 
-Slice sequencer, designed with the owner on 2026-11-14 (walk-through: source → sequencer → panel → buttons → alt
-layer → summary, all recommended options picked, plus "free-run at the last tempo" when there's no clock).
-Builder `tools/chop.py`, tests `tools/chop_tests.py`, guide `patches/09_chop_README.md` (also the manual section
-`docs/manual/12_chop.md`).
+A clocked tape chopper. First built on 2026-11-14 as an onset-slice sequencer (design walk-through with the owner:
+source → sequencer → panel → buttons → alt layer); **reworked on 2026-12-30** to the owner's notes, which replaced
+the onset slicing with clock divisions and the loop with a tape. Builder `tools/chop.py`, tests
+`tools/chop_tests.py`, guide `patches/09_chop_README.md` (also the manual section `docs/manual/12_chop.md`), start
+card `docs/manual/start/chop.md`.
 
-## The agreed design
-- **Source:** both. Record grabs clocked bars (1/2/4, alt Start) starting at the next bar line; File loads the
-  next stick WAV; File held = back to the last grab. Whatever arrived last plays.
-- **Slicing:** onsets, with an equal-16ths fallback (fewer than 2 onsets per bar), and alt Size from "grid" to
-  "very sensitive".
-- **Clock:** Reset = a beat, 16th steps inside; tap tempo; free-run at 120 BPM from load / the last tempo after
-  the clock stops; a gap > 2 s (or 1.5 beats) = the next pulse is step 1.
-- **Pattern:** as long as the loop; the hits stay on the loop's slice starts ("keep rhythm, swap hits").
-- **Panel (layout A):** Start shuffle, Size gate, Density hits, Overlap ratchet, Window reverse, Blend mix,
-  Pitch transpose, Speed pitch jumps (off between the clicks).
-- **Buttons (layout A):** Reset clock, Record grab, Freeze hold dice (knobs still morph), File next / held = grab,
-  Source = step 1.
-- **Alt (map A):** grab bars, slicing, swing, ratchet range, edges, stutter; Source + Record = alt reset.
+## The owner's notes (2026-12-30) and how they were settled
+| Note | Settled as |
+|---|---|
+| "If it's reading from a wav the blend knob should be blending from the wav to the stuttered version" | Blend = the straight tape ↔ chop while a WAV plays (a third voice plays the tape straight, in phase with chop); grabs keep input ↔ chop |
+| "More than 32 slices is ridiculous ... 1/2/3/4/6/8/12/16/32 so the slices play back in meaningful chunks" | Speed = divisions **per bar** (owner's pick over per loop), nine zones |
+| "'Back to step 1' should reset where in the wav we are (back to start) but if we got to end, then loop it" | Source = the next beat is step 1 and the tape starts again there; otherwise the tape loops at its end |
+| "Without a clock in at all, assume the wav file is 16 beats long" | No clock: beat = WAV length / 16 (clamped 100–2750 ms); also after the clock stops for 2 s |
+| "When there is clock, the length of the WAV is irrelevant, each clock division is just a beat. If the audio loops, the audio loops. If the incoming audio is used there is no detection - just the clock" | With a clock the tape runs at its own speed and loops wherever its end falls; no onset detection for WAVs or grabs |
+| "The probability of reverse/stutter/ratchet depth/etc are per slice. And there should be an overall mangling, so it picks slices away from (or near to) the one it 'should' be playing" | Per-slice dice as before; Start = Mangle, one knob (owner's pick): chance m, distance up to max(1, m² × half the tape) steps |
+| "Can you try to make 'file' swap wav, even on a pi3" | Without `[file glob]` (Pd < 0.52) File tries `1.wav` .. `32.wav` (owner's pick over `chop1.wav` ..) |
 
-## Decisions taken while building (not in the walk-through)
+## Panel
+- **Speed** = divisions per bar 1/2/3/4/6/8/12/16/32 (16 at 3 o'clock); **Start** = mangle; **Size** = gate;
+  **Density** = hits; **Overlap** = ratchet; **Window** = reverse; **Blend** = straight ↔ chop; **Pitch** = transpose.
+- Buttons as before: Reset clock, Record grab, Freeze hold dice, File next / held = grab, Source = step 1 (+ tape).
+- Alt: Start grab bars, **Size pitch jumps** (moved from Speed: one chance knob, up or down at random), Density
+  swing (4/8/16/32 only), Overlap ratchet counts, Window edges, Blend stutter; Source + Record = alt reset.
+
+## Decisions taken while building
 | Decision | Why |
 |---|---|
-| Our own onset detector, not `bonk~` | `bonk~` reports onsets through a clock, so it can't analyse a stored file faster than real time (a `[switch~]` bang runs many blocks in one logical instant and only the last clock fires). It ships on the unit (checked in the SD image), but files need offline analysis, and one detector for grabs and files keeps the sensitivity the same for both |
-| Onsets refined to the sample | The block-level detector is 64-sample coarse. Refining (first sample above 20 % of the local peak) let the pre-roll shrink from 3 to 1.5 ms, so a hit sounds ~1.5 ms after its step instead of ~4 ms |
-| Slices start at the onset, triggered on the step | The loop's hits get quantised to the clock (tight); a grab at Shuffle 0 is still a seamless replay because each slice runs up to the next |
-| A slice stops at its own end | A swapped short slice leaves a gap instead of running into the next hit's attack |
-| A dropped hit (Density) chokes the playing slice | Otherwise a swapped long slice would ring through the gap |
-| Last ratchet repeat plays on | The roll resolves into the hit instead of leaving a hole |
-| Ratchet counts {2}, {2,3}, {2,3,4}, {2,3,4,6} | "up to 4× + triplets" from the walk-through |
-| Pitch rounds to semitones | As glitch; the encoder and CV noise don't detune |
-| Pitch jumps +5/+7/+12 up, −12/−24 down | As agreed ("tape drop" down) |
-| Swing up to half a 16th (≈ 75 % MPC swing) | "heavy" at full |
-| Edges: fade in and out = alt Window (1–20 ms, default 1.5 ms) | Fade-in starts at the slice start (1.5 ms before the onset), so the default leaves the attack untouched |
-| No auto-load of a file at start-up | Switching to chop with Blend up shouldn't start a loop by itself |
-| Record during a grab is ignored; Source/restart during a grab restarts it at the new step 1 | Keeps "bars" exact |
-| File press while a file waits for its bar line replaces it | The waiting file's slot gets overwritten, so its pending switch is cancelled |
-| Long files (> 6 bars at the current tempo) → their first 4 bars | Better than squeezing 20 bars into 64 steps |
-| Clock: a pulse arriving ≤ 12 ms (+ the last tempo change) after the predicted beat is still "the beat" | Jitter (1–3 ms on the module) and tempo ramps never make a beat early or doubled; the cost is one beat up to 12 ms late when the clock stops |
+| The tape position is kept per step (position at the step's straight time + elapsed × rate, wrapped) | Exact over hours (no huge elapsed times in floats); swing doesn't move what a step plays |
+| A slice is the stretch of tape under its step; mangle jumps whole steps from the playhead, ± at random | "Near to / away from the one it should be playing"; when the mangling stops chop is back on the tape |
+| A hit lasts its slice + one edge, crossfading into the next | Back-to-back slices of a continuous tape were dipping at every step; now a straight replay is the file itself (offline: max difference 0.001 of 0.4) |
+| A slice crossing the buffer's end is split there (vline~ jump, the ramp 0.02 ms later, the jump target compensated) | The tape loops mid-slice. vline~ drops a jump that shares its start time with a ramp |
+| The first 3 samples are copied past the end of every slot | tabread4~ reads across the loop point |
+| The straight tape: a voice re-anchored every 100 ms to the same playhead (250 ms ramps); a 3 ms fade around jumps | Stays in phase with chop (Blend 0.5 = 1.41 × the file offline), loops with the tape, follows Source |
+| Steps come from a `[pipe]` scheduled at every beat (s0 = ceil(bt × N / 4) ..), cleared on re-anchors | Divisions that don't divide a beat (1, 2, 3, 6, 12) cross beats; the clock's lock/absorb logic is unchanged |
+| Swing only for 4/8/16/32 | Their odd steps sit inside a beat; on 2 or the triplet divisions it would cross a beat or mean nothing |
+| A WAV with no clock sets the tempo at the bar line where it starts (re-arming that beat's steps), and again 2 s after a clock stops | 16 beats = the file exactly, so the 4-bar pattern and the tape stay together |
+| Pattern (dice) length: 4 bars for a WAV, the grab's bars for a grab; dice rolled only for the steps used | Freeze repeats with the tape; the roll at the pattern start stays as small as the old one at 16 |
+| Onset analysis, slice tables, the 4-bar crop of long files: removed | The clock does all the chopping; the whole file (up to 43.7 s) is the tape |
+| Pi 3 fallback: probe `1.wav` .. `32.wav` with soundfiler (synchronous), assuming 48 kHz stereo until the info outlet says otherwise | Vanilla Pd before 0.52 has no way to list a folder; the stock firmware sends Pd no file names; a failed read leaves the frame count at 0 on any version |
+| Test prints off in the CPU test (`noprint`) | They were most of the measured cost |
 
 ## Engine
-- **Slots:** 4 stereo tables of 2^21 + 8 samples (43.7 s): 0/1 grabs, 2/3 files, so loading never touches the
-  playing slot. Meta per slot: used length, bars, sample rate, mono, candidate count.
-- **Analysis** (`[pd ana_g]` for grabs, `[pd ana_f]` for files): a `[switch~ 64]` subpatch reads the slot with an
-  `rpole~` counter; (L+R)/2 squared → two `lop~ 150` (fast) and one `lop~ 4` (slow); `snapshot~` after each
-  bang. Ratio fast/slow (gated at −70 dB): a candidate starts where it first passes 1.5 (40 ms refractory),
-  its strength is the peak ratio while it stays above. Grabs are analysed behind the write head (every 20 ms),
-  the rest at the bar line where the grab ends; files in chunks of 24 blocks per scheduler tick (~64× real time).
-- **Slicing** (`[pd slices]`, on a switch or a sensitivity change): per step, the strongest candidate ≥ the
-  threshold nearest to it; starts = onset − 1.5 ms (or the step position on the grid); lengths to the next start.
-- **Clock** (`[pd clock]`): restart / absorb / beat on each pulse; sub-steps at L/4 (odd ones swung); an internal
-  beat after L + grace without a pulse (exactly L while free-running).
-- **Sequencer** (`[pd seq]`): relabel (step 1) → bar-line work (grab end, grab start, switch) → dice at the cycle
-  start unless frozen → hit. **Hit** (`[pd hit]`): 9 dice per step (`ch_d*` tables) compared with the knobs →
-  slice, reverse, ratchet, jump → **event** (`[pd ev]`): next of 2 voices: `tabread4~` tables set per slot,
-  `vline~` index ramp at 2^(st/12) × file sr / 48 k, `vline~` envelope; the other voice fades out (choke).
-- Control math uses `resonator.py`'s `E` compiler, extended with table reads, `[random]` with a seed, loops
-  (`[until]`) and `w:table:index` writes. **Gotcha:** a float into `[v name]` sets it; reads must be banged
-  (`val()` puts a `[t b]` first). This bit three times while building.
+- **Slots:** 4 stereo tables of 2^21 + 8 samples (43.7 s): 0/1 grabs, 2/3 files. Meta per slot: used length,
+  bars, sample rate, mono.
+- **Clock** (`[pd clock]`): restart / absorb / beat on each pulse, an internal beat after L + grace without one;
+  `ch_beat 1` (a beat) / `0` (re-anchor). `ch_ext` = a pulse within max(2 s, 1.5 beats).
+- **Steps** (`[pd steps]`): per beat, the bar's steps in this beat into a `[pipe]` (step, swing offset, relabel).
+  Source sync: re-fire a beat up to 30 ms late as step 1, else the next beat is step 1.
+- **Seq** (`[pd seq]`): bar line (relabel, grab end/start, switch) → tape position → dice at the pattern start →
+  hit. **Hit**: dice → stutter / mangle / own slice, reverse, ratchet, jump → **ev**: next of 2 voices, index
+  ramp split at the loop point, envelope; the other voice is choked. **Dry**: the straight tape voice.
+- Control math uses `resonator.py`'s `E` compiler (`prog`, `val`, `when`, `loop`, `tape_assigns`).
 
-## Tests (`python tools/chop_tests.py`, 2026-11-14: all pass)
+## Tests (`python tools/chop_tests.py`, 2026-12-30: all pass)
 | Scenario | Result |
 |---|---|
-| file | 8 onset slices; starts at onset − 1.5 ms (+0.0..+0.25 ms); 16/16 hits are the right slice, 0.4–1.4 ms after their step; no clicks |
-| grab | a 500 ms clock, the loop as input: the grab plays from the bar line where it ends, 16/16 hits right (+0.4..+1.4 ms) |
-| mono44 | a mono 44.1 kHz file: right pitch, both outputs |
-| shuffle | hits stay on the loop's steps; a new order every cycle; Freeze repeats it |
-| fx | reverse, ratchets ×2–4, +12, jumps up/down, 12 ms stabs, Density 0.5 ≈ half; no clicks (max step 0.11) |
-| clock | free-run 125 ms; lock with ±2 ms jitter: beats exactly on the pulses, never doubled; stop → free-run at the last tempo; restart after 3.5 s = step 1; tempo ramps ±30–40 ms per beat: still on the pulses |
-| sync | Source gate mid-beat → the next beat is step 1; 10 ms after a beat → re-fired as step 1; the latch toggle is deduped |
-| sens | alt Size CCW = 16 equal slices; back = 8 onsets; a pad → grid |
-| long | 3 bars → 4 bars of steps (all of it); 7 bars → its first 4 bars |
-| filehold | grab → file → File held → back to the grab, at bar lines |
-| alt | 2-bar grab (32 steps); swing; ratchets ×2 only; 20 ms edges; stutter; Source + Record resets |
-| stick | the unit's own WAVs (from the SD image, 24-bit 44.1 k): drum loop 23 slices, 22/22 on attacks; Moon Beats 15/15; mbira 8/8; piano and tape loop → grid at the default sensitivity |
-| cpu | per minute of audio about 1.0–1.3× 04_glitch (batch, PC); patch load ~0.3 s longer (64 MB of tables) |
+| notempo | 4 s WAV, no clock: L = 250 ms, 62.5 ms steps, tape = time × 48 looping at 4 s; wet at Start 0 = the file (max diff 0.0012) |
+| clock | 400 ms clock, 3.3 s WAV: L stays 400, the tape runs in real time and loops mid-bar; slices split at the loop; wet = the file |
+| divs | all nine zones: N steps at bar + s × bar/N; swing 0.5 on 16 = odd steps half a step late; none on 6 |
+| source | mid-beat: the next beat is step 1, tape 0; 10 ms after a beat: re-fired; the latch toggle is deduped |
+| mangle | Start 0.25: ~26 % of hits jump ±1–2 steps; Start 1: all, up to 32 (half the tape); Freeze repeats a pattern exactly; no clicks |
+| fx | reverse, ratchets, +12, jumps {−24 −12 5 7 12}, 13.5 ms stabs, Density 0.5 ≈ half, stutter; no clicks |
+| blend | Blend 0 = the file (0.00007); Blend 0.5 = 1.41 × the file (in phase) |
+| grab | 500 ms clock: the bar grabbed (96000 samples) plays from the bar line and loops = the input (0.0026) |
+| mono44 | tempo from the real length (L 250), 1 kHz stays 1 kHz, both outputs |
+| clockstop | L 400 while clocked, the WAV's 250 after the 2 s timeout |
+| filehold | grab → file → File held → grab, at bar lines, clock tempo |
+| alt | 4-bar grab and pattern; alt Size jumps; Source + Record = none |
+| pi3 | no `[file glob]`: presses load 2.wav, 5.wav, 2.wav; kick.wav never found |
+| stick | the unit's WAVs: beat = length / 16, render bounded |
+| cpu | per minute (no test prints): 32 divisions + ratchets 1.97× 04_glitch; 16 divisions ≈ 1.3–1.5× |
 
 ## Hardware questions
-- Does the File-press dropout (blocking `soundfiler` read, up to 43 s of audio) matter in practice?
-- Onset sensitivity at noon on the owner's own drum loops; the 1.5 ms pre-roll by ear.
-- Clock feel with the module's real jitter; Source gate as step 1 from the sequencer.
-- Load time on the Pi (the four slots are 64 MB).
+- Does the 16-beat assumption suit the owner's WAVs with no clock?
+- Mangle's curve (neighbours first): too slow or too fast to go wide?
+- CPU and control bursts at 32 divisions with ratchets on the Pi (Pd runs with `-audiobuf 5`).
+- The Pi 3 path (1.wav ..) on a real Pi 3, and whether its Pd's `[soundfiler]` reports the sample rate.

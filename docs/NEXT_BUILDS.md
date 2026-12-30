@@ -16,8 +16,11 @@ file brings the status up to date and gives you the build queue.
   2/2 on 6.09) and is **waiting for the owner's hardware test**. **2026-12-25:** a Pi 3 user reported it reloading
   after 2-3 minutes: Csound 6.11's `tablewa` overran its 120 s (non-power-of-two) buffers, as in morph. Fixed with
   2^22-sample buffers (grab N now 5-87 s); old crash reproduced and fix verified on 6.11 under qemu (docs/INSTR.md).
-- **chop** (Pd, `patches/09_chop.pd`) was built on 2026-11-14 after a full design walk-through. It passed its
-  offline tests (`python tools/chop_tests.py`, 13 scenarios) and is **waiting for the owner's hardware test**.
+- **chop** (Pd, `patches/09_chop.pd`) was built on 2026-11-14 after a full design walk-through. **Reworked
+  2026-12-30** to the owner's notes into a clocked tape chopper: Speed = 1/2/3/4/6/8/12/16/32 divisions a bar,
+  Start = mangle (near -> far from the playhead), Blend = the WAV itself <-> chop, Source = tape back to the start,
+  no clock = a WAV is 16 beats, no onset detection; on a Pi 3 (no `[file glob]`) File tries 1.wav .. 32.wav
+  (docs/CHOP.md). Offline tests `python tools/chop_tests.py` (15 scenarios) pass; **awaiting hardware**.
   Stick file: `firmware/dist/stage_chop/K_chop.pd` (Pd yellow page, Record).
 - **2026-11-14, the owner (away from the keyboard): "Make auto decisions and carry on to next instruments for me to
   check."** So the builds after chop were designed without a walk-through: each design doc lists its decisions
@@ -317,7 +320,7 @@ file brings the status up to date and gives you the build queue.
 In the suggested order. Each idea's one-line pitch is in `docs/INSTRUMENT_IDEAS.md`. Below, for each: where to
 start, the questions to put to the owner, and the risks. **Nothing here is decided until the owner picks it.**
 
-### 3.1 chop (Pd): slice sequencer — **built 2026-11-14** (`docs/CHOP.md`)
+### 3.1 chop (Pd): slice sequencer — **built 2026-11-14**, reworked 2026-12-30 into a tape chopper (`docs/CHOP.md`)
 `bonk~` and `sigmund~` do ship on the unit, and so does `[file glob]` (Pd 0.52.2, checked in the SD image). chop
 still uses its own detector (see `docs/CHOP.md`). The notes below are what the build started from.
 - **Pitch:** record a loop or load a stick WAV, slice it at its onsets, and let a step sequencer clocked by Reset

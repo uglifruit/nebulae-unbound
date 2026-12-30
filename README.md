@@ -40,7 +40,7 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [topo kits](patches/11_topokits_README.md) | Topo playing your own sample kits |
 | [shimmer](patches/07_shimmer_README.md) | A shimmer reverb |
 | [resonator](patches/08_resonator_README.md) | Four voices: exciter → resonator → delay (after the Morphor ECHON) |
-| [chop](patches/09_chop_README.md) | A slice sequencer for recorded or stick audio |
+| [chop](patches/09_chop_README.md) | A tape chopper: a WAV or a grab chopped in time with your clock, 1 to 32 slices a bar |
 | [vocoder](patches/10_vocoder_README.md) | A 20-band vocoder with its own chord carrier |
 | [shift](patches/12_shift_README.md) | A frequency shifter in a feedback delay |
 | [partials](patches/13_partials_README.md) | An additive drone organ |
@@ -558,31 +558,31 @@ Guide: [`08_resonator_README.md`](patches/08_resonator_README.md) · display fil
 
 Guide: [`09_chop_README.md`](patches/09_chop_README.md) · display files: [`chop.map.txt`](display/info/chop.map.txt), [`chop.help.txt`](display/info/chop.help.txt)
 
-**about** (top of the card): A Pure Data instrument that cuts a loop into slices at its hits and plays them back in a new order, in time with your clock. The loop is either something you grab from the inputs (Record grabs exactly 1, 2 or 4 bars, starting on a bar line) or a WAV from the stick (File). Turned all the way down, chop plays the loop back exactly as it was. Turning the knobs up shuffles the hits, drops some, repeats them as ratchets, plays them backwards and makes them jump in pitch. The rhythm of the loop always stays: only what plays on each hit changes.
+**about** (top of the card): A Pure Data instrument that plays a loop like a tape and chops it in time with your clock. The tape is either something you grab from the inputs (Record grabs exactly 1, 2 or 4 bars, starting on a bar line) or a WAV from the stick (File). Speed sets how finely it chops: 1 to 32 slices a bar. Turned all the way down, chop plays the tape straight. Turning the knobs up mangles it: slices jump away from where the tape is, drop out, repeat as ratchets, play backwards and jump in pitch, each slice rolling its own dice.
 
 | Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
 |---|---|---|---|---|
-| main | Pitch | **TRANSPOSE, 1V/oct** | Transpose every hit, in semitones; the click = original. Like a sampler: higher is also shorter |  |
-| main | Speed | **PITCH JUMPS** | Pitch jumps. Between the two clicks: none (a load on either click is safe). Clockwise of the right-hand click: a growing chance that a hit jumps up (+5, +7 or +12). Anticlockwise of the left-hand click: down (−12 or −24, a tape drop) |  |
-| main | Start | **SHUFFLE** | Shuffle: the chance that a hit plays another slice of the loop instead of its own. Fully anticlockwise = the original loop; fully clockwise = every hit picks any slice |  |
-| main | Size | **GATE** | Gate: how much of each slice plays. Fully clockwise = the whole slice (a perfect replay); anticlockwise = short stabs (down to 12 ms) |  |
-| main | Density | **HITS** | Hits: the chance that a hit plays at all. Fully clockwise = every hit; turning down drops hits out (silence until the next one) |  |
-| main | Overlap | **RATCHET** | Ratchet: the chance that a hit repeats 2, 3, 4 or 6 times within its 16th (the counts are set on alt Overlap). The last repeat plays on |  |
-| main | Window | **REVERSE** | Reverse: the chance that a hit plays backwards (from the end of its slice) |  |
-| main | Blend | **input &lt;-&gt; chop** | Input ↔ chop (equal power). Fully clockwise = only chop |  |
-| main | Record | **GRAB** | Grab: the next 1, 2 or 4 bars of the input (alt Start), starting at the next bar line. When the grab ends, at a bar line, it plays at once. A press during a grab is ignored | LED: toggles (no meaning) |
-| main | File | **WAV** | Short press: the next .wav / .aif on the stick (FLAC can't be read by Pd). It plays from the next bar line. Held ½ s: back to the last grab |  |
-| main | Source | **STEP 1** | Step 1: the next beat becomes step 1. A gate up to 30 ms after a beat re-plays that beat as step 1, so a gate sent together with the clock is never a beat late. Holding Source still opens the alt layer | LED: toggles (no meaning) |
-| main | Reset | **CLOCK** | Clock in: one pulse = one beat (a quarter note). chop runs 16th steps inside the beat. Tap the button twice for a tempo by hand. With no clock it runs at 120 BPM from load, and keeps the last tempo when the clock stops. If the clock stops for over 2 s, the next pulse is step 1 (so starting your sequencer starts chop's bar) |  |
-| main | Freeze | **HOLD DICE** | Hold the dice. Off: a new pattern is rolled at the start of every cycle. On: the same pattern repeats. The knobs still work while it's held: turning Shuffle up adds swaps (the same ones each time), and turning it back takes them away again | LED: on = held |
+| main | Pitch | **TRANSPOSE, 1V/oct** | Transpose every slice, in semitones; the click = original. Like a sampler: higher is also shorter. The straight WAV on Blend isn't transposed |  |
+| main | Speed | **DIVISIONS** | Divisions: how many slices a bar is chopped into (a bar = 4 beats). Nine zones, anticlockwise to clockwise: 1, 2, 3, 4, 6, 8, 12, 16, 32. 16 (sixteenths) is at 3 o'clock; 3, 6 and 12 are triplet chunks. A change starts on the next beat | **modes:** 1 · 2 · 3 · 4 · 6 · 8 · 12 · 16 · 32 |
+| main | Start | **MANGLE** | Mangle: how often a slice jumps away from the part of the tape it should play, and how far. Fully anticlockwise = the tape straight. A little = now and then a slice plays its neighbour; more = more slices, further away; fully clockwise = every slice plays from anywhere on the tape |  |
+| main | Size | **GATE** | Gate: how much of each slice plays. Fully clockwise = the whole slice (a straight replay); anticlockwise = short stabs (down to 12 ms) |  |
+| main | Density | **HITS** | Hits: the chance that a slice plays at all. Fully clockwise = every slice; turning down drops slices out (silence until the next one) |  |
+| main | Overlap | **RATCHET** | Ratchet: the chance that a slice repeats 2, 3, 4 or 6 times within its step (the counts are set on alt Overlap). The last repeat plays on |  |
+| main | Window | **REVERSE** | Reverse: the chance that a slice plays backwards (from its end) |  |
+| main | Blend | **WAV or input &lt;-&gt; chop** | The straight sound ↔ chop (equal power). While a WAV plays, the straight side is the WAV itself, running as the tape (so Blend fades from the WAV to its chopped version); with a grab, it's the live input. Fully clockwise = only chop |  |
+| main | Record | **GRAB** | Grab: the next 1, 2 or 4 bars of the input (alt Start), starting at the next bar line. When the grab ends, at a bar line, it plays at once and loops. A press during a grab is ignored | LED: toggles (no meaning) |
+| main | File | **WAV** | Short press: the next .wav / .aif on the stick (FLAC can't be read by Pd). It plays from the next bar line, from its start. Held ½ s: back to the last grab. On a Pi 3, see "Files on a Pi 3" below |  |
+| main | Source | **STEP 1** | Step 1: the next beat becomes step 1, and the tape goes back to its start there. Otherwise the tape plays to its end and loops. A gate up to 30 ms after a beat re-plays that beat as step 1, so a gate sent together with the clock is never a beat late. Holding Source still opens the alt layer | LED: toggles (no meaning) |
+| main | Reset | **CLOCK** | Clock in: one pulse = one beat (a quarter note). Tap the button twice for a tempo by hand. With a clock, the WAV's length doesn't matter: the tape runs at its own speed and the clock chops it. With no clock, a WAV counts as 16 beats (4 bars), so chop's tempo comes from the WAV's length; a grab (or nothing loaded) runs at the last tempo (120 BPM from load). If the clock stops for over 2 s, a WAV goes back to its own tempo, and the next pulse is step 1 (so starting your sequencer starts chop's bar) |  |
+| main | Freeze | **HOLD DICE** | Hold the dice. Off: new dice for every slice at the start of every pattern (4 bars for a WAV, the grab's length for a grab). On: the same choices repeat. The knobs still work while it's held: turning Mangle up adds jumps (the same ones each time), and turning it back takes them away again | LED: on = held |
 | alt | Pitch | **Not used** | Not used (alt Speed is the Nebulae's input gain) |  |
 | alt | Speed | **Not used** | Not used (alt Speed is the Nebulae's input gain) |  |
 | alt | Start | **Grab length** | Grab length: 1 / 2 / 4 bars (three zones) | **modes:** 1 · 2 · 4 bars<br>default: 1 bar |
-| alt | Size | **Slicing** | Slicing. Fully anticlockwise = equal 16ths. Then onset detection, more sensitive clockwise (more slices). It re-slices at once | default: noon |
-| alt | Density | **Swing on the 16ths** | Swing on the 16ths: straight → heavy (the off-16ths up to half a 16th late) | default: straight |
+| alt | Size | **Pitch jumps** | Pitch jumps: the chance that a slice jumps up (+5, +7 or +12) or down (−12 or −24, a tape drop) | default: off |
+| alt | Density | **Swing** | Swing: straight → heavy (the odd steps up to half a step late). With 4, 8, 16 or 32 divisions only | default: straight |
 | alt | Overlap | **Ratchet counts** | Ratchet counts: anticlockwise 2× only → 2–3× → 2–4× → clockwise 2, 3, 4 or 6× | **modes:** 2× · 2–3× · 2–4× · 2 / 3 / 4 / 6×<br>default: 2–4× |
 | alt | Window | **Slice edges** | Slice edges: tight 1 ms fades → soft 20 ms fades | default: 1.5 ms |
-| alt | Blend | **Stutter** | Stutter: the chance that a hit repeats the slice of the hit before it (beat-repeat) | default: off |
+| alt | Blend | **Stutter** | Stutter: the chance that a slice repeats the slice before it (beat-repeat) | default: off |
 | alt | Record | **Every alt setting back to...** | Every alt setting back to their defaults |  |
 
 | Knob page | Quick-reference card (hold Source still 2 s) |

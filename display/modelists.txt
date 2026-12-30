@@ -28,6 +28,7 @@ topokits.alt.pitch = Kit | ~kit 0 (synth only), ~kits 1 to 8 (about 12 clicks ea
 topokits.start = MAP X | ~four-on-floor, ~electro/funk, ~hip-hop, ~breaks, ~broken
 shimmer.speed = ~between the clicks: off, ~right: +5 / +7 / +12 / +19 / +24, ~left: −5 / −12 / −24
 resonator.start = sine, triangle, saw, square, noise, sample-and-hold crackle
+chop.speed = 1, 2, 3, 4, 6, 8, 12, 16, 32
 chop.alt.start = 1, 2, 4 bars
 chop.alt.overlap = ~2×, ~2–3×, ~2–4×, ~2 / 3 / 4 / 6×
 shift.speed = ~with a clock: 1/16, 1/8, dotted 1/8, 1/4, 1/2, 1 bar, 2 bars
