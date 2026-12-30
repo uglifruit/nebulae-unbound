@@ -1,9 +1,10 @@
 # Pressure Vessel (sc_vessel, SC 28): design and status
 
-**Status (2026-12-30):** panel agreed with the owner (three walk-through rounds, below). The engine is built and tested: the **Vessel** UGen in our plugin project
+**Status (2026-12-30):** built: `sc/28_sc_vessel.scd` on the panel agreed with the owner (three walk-through rounds,
+below), guide `docs/manual/19s_sc_vessel.md`, tests `tools/sc_vessel_tests.py`. Awaiting hardware. The engine is built and tested: the **Vessel** UGen in our plugin project
 (`sc/ugens/specsnap/src/core/vessel.*`, `src/vessel_plugin.cpp`, `classes/Vessel.sc`, tests
-`tests/test_vessel.cpp`: 27 checks, native and under qemu). The patch (`sc/28_sc_vessel.scd`) is **not built yet**:
-its panel below is a proposal to walk through with the owner first (memory: UI designs step by step).
+`tests/test_vessel.cpp`: 27 checks, native and under qemu). The patch (`sc/28_sc_vessel.scd`):
+its panel below was walked through with the owner first (three rounds).
 
 Origin: a list of "turning both ways does two different things" ideas the owner passed on after Friction
 (2026-12-30). The owner picked Pressure Vessel, with Bellows & Valve folded in, and chose (all recommended):
@@ -18,8 +19,10 @@ Pressure is normalised: a reed beats shut near 1 to 2, voices speak from about 0
   as sqrt(P). The connecting valve passes air down the pressure difference, as sqrt(dP). Volume: small = quick and
   jumpy, large = a slow reservoir.
 - **Voices.** Five valves, each on a chamber. A valve glides open over 30 ms, and an open voice draws air in
-  proportion to sqrt(P). So opening a second voice on the same pump makes the pressure sag (test: to 35 %), and
-  the first voice gives way.
+  proportion to sqrt(P) (0.6 .. 1.2 at P 1, per type: a steady turn feeds one or two voices). So opening a second
+  voice on the same pump makes the pressure sag (test: to 19 %), and the first voice gives way. (At a third of
+  that, found in the patch's renders, even gentle pumping sat at the safety valve and a second valve changed
+  nothing.)
   - **Reed:** a beating reed on a cylindrical bore (the STK clarinet's reed table and waveguide). It speaks from
     about 0.4, with odd harmonics, and beats shut and goes silent past 2.5 x tension.
   - **Flue:** a jet on an open pipe. The returning wave deflects the jet, which reaches the edge a jet-delay later.
@@ -40,7 +43,13 @@ Pressure is normalised: a reed beats shut near 1 to 2, voices speak from about 0
   slams shut with a click into its ring (1.1 kHz). Measured chatter: 3 a second (big chamber, gentle pumping) to 73
   a second (small chamber, pumped hard). A big chamber pumped hard settles into a steady hiss. (Without the
   huddling chamber it found a steady lift and never chattered.)
-- **Machine outputs.** Per chamber: the safety valve's clicks and hiss, vent hiss, pump chuff.
+- **Machine outputs.** Per chamber: the safety valve's clicks and hiss, vent hiss, pump chuff. The vent drains
+  20 x opening x sqrt(P): wide open, a chamber dumps in a fraction of a second. A seated, pressed-shut safety valve
+  is at rest (counting each sample's push into the seat as an impact fed its ring a DC offset: a burst at load).
+- **Audio input** (rings the pipes): added into the reed's and flue's bores and the whistle's resonator, x the
+  valve's opening; a shut flue makes no jet noise.
+- **Radiation:** every voice through a 2-pole low-pass at 7.5 kHz (the reed table's and the squealer's corners are
+  sharper than air makes them; the largest sample step halved).
 - **Safety.** Every input is clipped; a non-finite state restarts silent. Fuzz: 40 random settings, finite, the
   mix at most 2.5.
 
@@ -97,3 +106,19 @@ The panel table above is now the spec (alt Window: vent size).
 3. The input as a sixth voice (alt Blend), or not at all?
 4. Gesture: the gesture estimator from Friction (rate -> pump flow; reverse -> vent opening), or each detent a
    fixed stroke of air (more mechanical, a pump you can count)?
+
+## The patch (how the panel is wired)
+- **Gesture:** Friction's estimator block (copied verbatim): clockwise = its bow amount -> pump flow (full pump
+  3 x sqrt(volume): bigger chambers take more air), anticlockwise = its choke amount -> vent opening (x vent size,
+  alt Window). Still = no flow (the voices' draw and the leak only).
+- **Valves:** the SC button lights flip on every press (as Hindsight found), so each *change* of Record / Freeze /
+  Source's latch after the first second toggles its valve (the values that arrive at load are where the lights
+  were); File toggles on a press (its momentary state); Reset (uf2_16 `resetgate`) is open while high and a release
+  within 0.25 s (a tap, or a short trigger) toggles it; before uf2_16 each Reset pulse toggles. Jacks (uf2_18
+  `ignoregate` + `gatelevels`) open a valve while high; `sourcegate` counts as a level only once the others are seen.
+- **The squealer's chamber:** whichever is fuller, chosen in the synth from the pressures a block ago with a 0.05
+  hysteresis (`Schmitt` isn't in SC 3.10's core: the previous choice comes back through `LocalIn`).
+- **The gap:** with Overlap open, band-passed noise at 2.2..4.9 kHz, as loud as sqrt of the pressure difference.
+- **No Vessel UGen** (an older runtime): the SynthDef is a soft 880 Hz beep every 2 s and the log says what to copy.
+- **CPU:** the engine measured 5 % of one PC core for five voices after moving the pressure-dependent pow / exp to
+  once a block (7.5 % before).

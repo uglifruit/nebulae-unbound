@@ -1,8 +1,8 @@
 // Vessel: the SuperCollider adapter (scsynth plugin API 3, SuperCollider 3.10.4 headers). All DSP is in
 // core/vessel.* (SC-free); this file moves the controls and fills the outputs.
 //
-// Inputs (classes/Vessel.sc, all control): 0 pumpA, 1 pumpB, 2 ventA, 3 ventB, 4 connect, 5 leak, 6 volA, 7 volB,
-// 8 relief, 9 tension, 10 air, then 5 voices x (freq, open, chamber, type).
+// Inputs (classes/Vessel.sc): 0 pumpA, 1 pumpB, 2 ventA, 3 ventB, 4 connect, 5 leak, 6 volA, 7 volB, 8 relief,
+// 9 tension, 10 air (control), 11 the audio input (audio), then 5 voices x (freq, open, chamber, type) (control).
 // Outputs (audio): 0..4 the voices, 5 / 6 chamber A / B's machine (safety valve, vent, pump), 7 / 8 the chambers'
 // pressures (one value a block).
 //
@@ -14,7 +14,7 @@
 static InterfaceTable* ft;
 
 namespace {
-enum { kPumpA, kPumpB, kVentA, kVentB, kConnect, kLeak, kVolA, kVolB, kRelief, kTension, kAir, kVoiceIn };
+enum { kPumpA, kPumpB, kVentA, kVentB, kConnect, kLeak, kVolA, kVolB, kRelief, kTension, kAir, kIn, kVoiceIn };
 const int kNumInputs = kVoiceIn + 4 * vessel::kVoices;
 const int kNumOutputs = vessel::kVoices + 4;
 }
@@ -54,7 +54,7 @@ static void Vessel_next(Vessel* unit, int inNumSamples) {
     for (int k = 0; k < vessel::kVoices; ++k) vo[k] = OUT(k);
     mo[0] = OUT(vessel::kVoices);
     mo[1] = OUT(vessel::kVoices + 1);
-    e.process(vo, mo, inNumSamples);
+    e.process(IN(kIn), vo, mo, inNumSamples);
     for (int c = 0; c < 2; ++c) {
         float* o = OUT(vessel::kVoices + 2 + c);
         const float v = e.pressure(c);
@@ -70,8 +70,9 @@ static void Vessel_next_silent(Vessel* unit, int inNumSamples) {
 }
 
 void Vessel_Ctor(Vessel* unit) {
-    if (unit->mNumInputs < (uint32)kNumInputs || unit->mNumOutputs < (uint32)kNumOutputs) {
-        Print("Vessel: wrong inputs or outputs (11 + 5 x 4 inputs, 9 outputs); silent\n");
+    if (unit->mNumInputs < (uint32)kNumInputs || unit->mNumOutputs < (uint32)kNumOutputs ||
+        INRATE(kIn) != calc_FullRate) {
+        Print("Vessel: wrong inputs or outputs (12 + 5 x 4 inputs, the input audio rate, 9 outputs); silent\n");
         SETCALC(Vessel_next_silent);
         ClearUnitOutputs(unit, 1);
         return;

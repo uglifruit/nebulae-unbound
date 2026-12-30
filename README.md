@@ -3011,7 +3011,7 @@ Guide: [`19q_sc_interferometer.md`](docs/manual/19q_sc_interferometer.md) · dis
 </details>
 
 <details>
-<summary><b>sc_friction</b> · SC FRICTION</summary>
+<summary><b>sc_friction</b> · SC FRICTION — Two bodies played with the encoders</summary>
 
 Guide: [`19r_sc_friction.md`](docs/manual/19r_sc_friction.md) · display files: [`sc_friction.map.txt`](display/info/sc_friction.map.txt), [`sc_friction.help.txt`](display/info/sc_friction.help.txt)
 
@@ -3026,7 +3026,7 @@ Guide: [`19r_sc_friction.md`](docs/manual/19r_sc_friction.md) · display files: 
 | main | Density | **RESONANCES** | How many resonances each body has: 3 to 16. Fewer = purer; turning it down lets the extra ones ring out |  |
 | main | Overlap | **COUPLING** | Coupling: fully anticlockwise = two separate bodies. Turning it up, B rings when you bow A (and A when you bow B). B is tuned a hair above A, so they beat. Choking either one drains both |  |
 | main | Window | **RING TIME** | Ring time: 0.15 s to 15 s at the String's fundamental, times the material's own |  |
-| main | Blend | **BOW PRESSURE** | Bow pressure: light (airy, breathy, more noise than tone), noon = a full tone, heavy (crunchy, scratchy, a growl under the note past 3 o'clock) |  |
+| main | Blend | **BOW PRESSURE** | Bow pressure: light (the string jumps to an airy harmonic an octave up; glass doesn't speak yet), noon = a full tone, heavy (crunchy past 3 o'clock, raucous at the top; bowls chatter) |  |
 | main | Record | **SNAP B** | Snap B's interval to unison, a near unison, minor / major third, fourth, fifth or octave (up or down: the nearest to alt Start) / Bow A while the gate is high (a steady medium bow) | LED: lit = snapped<br>small print: jack: bow A |
 | main | File | **MATERIAL** | tap: The next material: String, Bowl, Glass, Plate, Wood, Impossible (round again). The bodies glide into the new one / held 1 s: The previous material / Bow B while high | **modes:** String · Bowl · Glass · Plate · Wood · Impossible<br>small print: jack: bow B |
 | main | Source | **INPUT** | tap: Input: the audio input excites both bodies (a drum loop or a contact mic rings them; a matching note makes them sing). Hold Source for the alt layer, as always / Damp B while high | LED: lit = input on<br>small print: jack: damp B |
@@ -3044,6 +3044,43 @@ Guide: [`19r_sc_friction.md`](docs/manual/19r_sc_friction.md) · display files: 
 | Knob page | Quick-reference card (hold Source still 2 s) |
 |---|---|
 | ![sc_friction: the knob page](docs/img/display/sc_friction_knobs.png) | ![sc_friction: the quick-reference card](docs/img/display/sc_friction_card.png) |
+
+</details>
+
+<details>
+<summary><b>sc_vessel</b> · SC VESSEL — Pressure Vessel</summary>
+
+Guide: [`19s_sc_vessel.md`](docs/manual/19s_sc_vessel.md) · display files: [`sc_vessel.map.txt`](display/info/sc_vessel.map.txt), [`sc_vessel.help.txt`](display/info/sc_vessel.help.txt)
+
+**about** (top of the card): A SuperCollider drone machine made of air. Two chambers, A and B, fill with air as you turn the encoders clockwise and empty when you turn them back. Five voices sit on valves: a reed, a flue pipe, a free reed, a whistle and a squealer. Each one speaks only once its chamber's pressure is high enough, overblows or chokes when it gets too high, and takes air the others were using, so opening another valve can make the first voice sag, stutter or fall silent. A safety valve on each chamber chatters when the pressure runs away.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **PUMP / VENT B; jack = 1V/oct** | Chamber B, the same way / 1 V/oct for every voice. It tunes; it never pumps or vents |  |
+| main | Speed | **PUMP / VENT A** | Chamber A. Clockwise pumps air in: the faster you turn, the more air (a chuff with every stroke). Anticlockwise opens the vent: the faster, the wider (a hiss); a flick lets it all out. Still = the vent shuts and the pressure holds, except for what the open voices use and a little leak. Only the turning counts, never the position |  |
+| main | Start | **ROOT** | The root: C1 to C5 |  |
+| main | Size | **CHORD SET** | Chord set: the five voices' pitches. Eight steps: octaves, fifths, sus4, minor 7, harmonics, cluster, Bhairav, quartal | **modes:** octaves · fifths · sus4 · minor 7 · harmonics · cluster · Bhairav · quartal |
+| main | Density | **CHAMBER SIZE** | Chamber size: small (anticlockwise) = quick and jumpy, every turn and every valve heard at once, the safety valve buzzing; large = a slow reservoir that swells and fades over seconds |  |
+| main | Overlap | **A &lt;-&gt; B VALVE** | The valve between the chambers: fully anticlockwise = two separate machines. Turning it up, air flows from the fuller chamber to the emptier one, so pumping A feeds B's voices too, and a big difference whistles through the gap |  |
+| main | Window | **SAFETY VALVE** | The safety valves: low = they lift early and burp, keeping things polite; high = the pressure climbs into overblowing, squeals and reeds beating shut before they let go |  |
+| main | Blend | **AIR AND MACHINE** | Air and machine: clean pipes (anticlockwise) to breathy voices plus the machine itself: pump chuffs, vent hiss, safety-valve clatter (clockwise) |  |
+| main | Record | **REED** | The reed's valve (chamber A): each press opens or closes it. Open when the instrument loads / The reed open while the gate is high | LED: flips each press<br>small print: (A) jack: each |
+| main | File | **FLUE** | The flue pipe's valve (chamber A): each press opens or closes it / The flue open while high | small print: (A) valve open |
+| main | Source | **WHISTLE** | tap: The whistle's valve (chamber B). Hold Source for the alt layer, as always / The whistle open while high | LED: flips each press<br>small print: (B) while |
+| main | Reset | **SQUEALER** | The squealer's valve: a tap opens or closes it; held, it is open while you hold it. The squealer sits on whichever chamber is fuller / The squealer open while high (a short trigger opens or closes it, like a tap) | small print: (fuller) the gate is |
+| main | Freeze | **FREE REED** | The free reed's valve (chamber B): each press opens or closes it. Open when the instrument loads / The free reed open while high | LED: flips each press<br>small print: (B) high |
+| alt | Pitch | **Sensitivity** | Sensitivity: x0.25 to x4 (how much a given speed of turning pumps and vents) | default: x1 |
+| alt | Speed | **The module's input gain** | The module's input gain, as always (Vessel never uses it) |  |
+| alt | Start | **B's transposition** | B's transposition: ±12 semitones for chamber B's voices (free reed, whistle) | default: none |
+| alt | Size | **Tension** | Tension: the voices' thresholds. Soft (anticlockwise) = they speak at a breath and overblow easily; stiff = they need real pumping | default: in between |
+| alt | Density | **Leak** | Leak: airtight (anticlockwise) to a steady hiss away (you must keep pumping) | default: a little |
+| alt | Overlap | **Stereo** | Stereo: everything in the middle (anticlockwise) to A's voices left, B's right (clockwise) | default: apart |
+| alt | Window | **Vent size** | Vent size: small = turning back bleeds the air gently; large = a flick dumps it at once | default: fairly large |
+| alt | Blend | **Input level** | Input level: the audio input rings the open reed, flue and whistle at their pitches, even with nothing pumped. Off fully anticlockwise | default: low |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_vessel: the knob page](docs/img/display/sc_vessel_knobs.png) | ![sc_vessel: the quick-reference card](docs/img/display/sc_vessel_card.png) |
 
 </details>
 

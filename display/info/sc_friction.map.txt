@@ -16,7 +16,7 @@ size = BODY | Body size: stretches the spacing of the partials (a string turns b
 density = RESONANCES | How many resonances each body has: 3 to 16. Fewer = purer; turning it down lets the extra ones ring out
 overlap = COUPLING | Coupling: fully anticlockwise = two separate bodies. Turning it up, B rings when you bow A (and A when you bow B). B is tuned a hair above A, so they beat. Choking either one drains both
 window = RING TIME | Ring time: 0.15 s to 15 s at the String's fundamental, times the material's own
-blend = BOW PRESSURE | Bow pressure: light (airy, breathy, more noise than tone), noon = a full tone, heavy (crunchy, scratchy, a growl under the note past 3 o'clock)
+blend = BOW PRESSURE | Bow pressure: light (the string jumps to an airy harmonic an octave up; glass doesn't speak yet), noon = a full tone, heavy (crunchy past 3 o'clock, raucous at the top; bowls chatter)
 record = SNAP B | Snap B's interval to unison, a near unison, minor / major third, fourth, fifth or octave (up or down: the nearest to alt Start) / Bow A while the gate is high (a steady medium bow)
 record.note = jack: bow A
 record.led = lit = snapped

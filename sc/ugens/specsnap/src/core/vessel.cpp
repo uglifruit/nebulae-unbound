@@ -7,7 +7,7 @@ namespace vessel {
 
 static const double kPi = 3.14159265358979323846;
 // air each voice draws at pressure 1, valve open (pressure x volume / s)
-static const double kDraw[kNumTypes] = {0.25, 0.35, 0.2, 0.3, 0.4};
+static const double kDraw[kNumTypes] = {0.75, 1.05, 0.6, 0.9, 1.2};   // (a steady turn feeds one or two voices: a second valve on the same pump starves the first)
 
 static inline double clipd(double x, double lo, double hi) { return x < lo ? lo : (x > hi ? hi : x); }
 // the flue's jet: its delay in periods at P = tension, and its gain (tuned: tests/test_vessel.cpp)
@@ -41,6 +41,7 @@ float Delay::read(double d) const {
 void Engine::init(double sampleRate) {
     sr = sampleRate > 1000.0 ? sampleRate : 48000.0;
     dt = 1.0 / sr;
+    kRadK = 1.0 - exp(-2.0 * kPi * 7500.0 / sr);
     seed = 777u;
     Params p;
     for (int c = 0; c < 2; ++c) { p.pump[c] = 0.f; p.vent[c] = 0.f; p.volume[c] = 1.f; }
@@ -61,7 +62,7 @@ void Engine::reset() {
         vc.phaseX = vc.phaseV = 0.0;
         vc.r1 = vc.r2 = vc.rb1 = vc.rb2 = 0.0;
         vc.wb0 = 0.0; vc.wa1 = 0.0; vc.wa2 = 0.0;
-        vc.lp = vc.dcx = vc.dcy = 0.0;
+        vc.lp = vc.dcx = vc.dcy = vc.o1 = vc.o2 = 0.0;
         vc.open = 0.0;
         vc.stage = 0;
         vc.draw = 0.f;
@@ -92,7 +93,7 @@ void Engine::set(const Params& p) {
             // a new kind of voice in this slot: it starts from rest
             Voice& vc = v[k];
             vc.type = prm.type[k];
-            vc.phaseX = vc.phaseV = vc.r1 = vc.r2 = vc.rb1 = vc.rb2 = vc.lp = vc.dcx = vc.dcy = 0.0;
+            vc.phaseX = vc.phaseV = vc.r1 = vc.r2 = vc.rb1 = vc.rb2 = vc.lp = vc.dcx = vc.dcy = vc.o1 = vc.o2 = 0.0;
             vc.stage = 0;
             vc.bore.clear();
             vc.jet.clear();
@@ -118,7 +119,7 @@ static inline void vdp(double& x, double& v, double w, double mu, double g, doub
     if (x < -6.0) { x = -6.0; if (v < 0.0) v = 0.0; }
 }
 
-float Engine::voice_tick(Voice& vc, int k, double pm, double noise) {
+float Engine::voice_tick(Voice& vc, int k, double pm, double noise, double ex) {
     const double t = prm.tension;
     const double f = prm.freq[k];
     double out = 0.0;
@@ -127,14 +128,14 @@ float Engine::voice_tick(Voice& vc, int k, double pm, double noise) {
         // the STK clarinet: a reed table on a cylindrical bore (round trip = half a period)
         const double L = clipd(0.5 * sr / f - 1.0, 2.0, kMaxDelay - 3);
         // (the breath grows slowly with the pressure: it speaks from ~0.5 x tension and beats shut near 2)
-        const double breath = 0.62 * kReedBreath * pow(pm / (0.5 * t) > 0.0 ? pm / (0.5 * t) : 0.0, 0.35) *
-                              (1.0 + noise * 0.08);
+        // (its slope worked out once a block, vc.bk: breath = bk x pm near the block's pressure)
+        const double breath = vc.bk * pm * (1.0 + noise * 0.08);
         const double b = vc.bore.read(L);
         const double refl = 0.5 * (b + vc.lp);
         vc.lp = b;
         const double pd = -0.95 * refl - breath;
         const double r = clipd(0.7 - 0.3 * pd, -1.0, 1.0);
-        const double nv = breath + pd * r;
+        const double nv = breath + pd * r + ex;            // (the audio input rings the bore)
         vc.bore.write((float)nv);
         out = 0.6 * nv;
         break;
@@ -147,10 +148,10 @@ float Engine::voice_tick(Voice& vc, int k, double pm, double noise) {
         const double pj = pm > 0.02 ? pm : 0.02;
         // (the jet's delay: half a period at P = tension, halving as the pressure doubles: the octave takes over
         // near twice the speaking pressure)
-        const double tau = clipd(kFlueJet * pow(t / pj, 0.9), 0.15, 1.2) * sr / f;
+        const double tau = vc.btau;                        // (once a block)
         const double b = vc.bore.read(Lb);
         // the pipe's losses grow with frequency (radiation): a one-pole low-pass at kFlueLp x its pitch
-        const double la = 1.0 - exp(-2.0 * kPi * clipd(kFlueLp * f, 50.0, 0.45 * sr) / sr);
+        const double la = vc.bla;
         vc.lp = la * b + (1.0 - la) * vc.lp;
         const double refl = 0.88 * vc.lp;                  // a round trip of an open pipe (two inversions)
         vc.jet.write((float)refl);
@@ -158,7 +159,8 @@ float Engine::voice_tick(Voice& vc, int k, double pm, double noise) {
         // the edge: small-signal gain grows with the pressure (it speaks above ~0.3 x tension), the amplitude with
         // the jet's speed; inverting (the jet's deflection lags the acoustic flow)
         const double G = kFlueGain * 0.14 * pj / (0.3 * t), A = 0.3 * sqrt(pj);
-        double nb = refl - A * tanh((G / A) * jd + noise * 0.3);
+        const double Aon = pm > 0.0 ? 0.3 * sqrt(pm) : 0.0;   // (a shut valve: no jet, no hiss)
+        double nb = refl - Aon * tanh((G / A) * jd + noise * 0.3) + ex;
         // DC block inside the loop
         const double dcn = nb - vc.dcx + 0.995 * vc.dcy;
         vc.dcx = nb;
@@ -166,7 +168,7 @@ float Engine::voice_tick(Voice& vc, int k, double pm, double noise) {
         nb = dcn;
         vc.bore.write((float)nb);
         out = 0.3 * nb;
-        return (float)out;
+        return (float)radiate(vc, out);
     }
     case kFreeReed: {
         const double pth = 0.3 * t;
@@ -181,7 +183,8 @@ float Engine::voice_tick(Voice& vc, int k, double pm, double noise) {
     }
     case kWhistle: {
         // a band-pass (coefficients per block) with its own output fed back through tanh, plus jet noise
-        const double in = noise * pow(pm > 0.0 ? pm : 0.0, 1.5) * 0.25 * (0.3 + prm.air) +
+        const double pp = pm > 0.0 ? pm : 0.0;
+        const double in = ex + noise * pp * sqrt(pp) * 0.25 * (0.3 + prm.air) +
                           tanh(3.0 * vc.rb1) / 3.0 * (1.12 * pm / (0.32 * t));
         const double y = vc.wb0 * (in - vc.r2) - vc.wa1 * vc.rb1 - vc.wa2 * vc.rb2;
         vc.r2 = vc.r1;
@@ -194,7 +197,7 @@ float Engine::voice_tick(Voice& vc, int k, double pm, double noise) {
     default: {   // kSquealer
         const double pth = 0.25 * t;
         const double g = clipd((pm - pth) / pth, -1.0, 3.0);
-        const double w = 2.0 * kPi * f * pow(0.35 + 0.8 * pm / t, 0.7);
+        const double w = vc.bw;                            // (once a block: the pitch climbs with the pressure)
         if (fabs(vc.phaseX) < 1e-6 && pm > pth) vc.phaseX = 1e-3 * (noise + 0.1);
         // raspier as it is pushed (relaxation), the nonlinearity scaled by g so the pitch follows the pressure
         const double m = 1.0 + 2.0 * clipd(pm / t - 1.0, 0.0, 2.0);
@@ -209,11 +212,36 @@ float Engine::voice_tick(Voice& vc, int k, double pm, double noise) {
     const double y = out - vc.dcx + 0.995 * vc.dcy;
     vc.dcx = out;
     vc.dcy = y;
-    return (float)y;
+    return (float)radiate(vc, y);
 }
 
-void Engine::process(float* const* voiceOut, float* const* machineOut, int n) {
+// every voice through a gentle 2-pole low-pass at 7.5 kHz (radiation; the reed table's and the squealer's corners
+// are sharper than air makes them)
+double Engine::radiate(Voice& vc, double x) {
+    vc.o1 += kRadK * (x - vc.o1);
+    vc.o2 += kRadK * (vc.o1 - vc.o2);
+    return vc.o2;
+}
+
+void Engine::process(const float* ext, float* const* voiceOut, float* const* machineOut, int n) {
     const double glide = 1.0 - exp(-dt / 0.03);
+    // the pressure-dependent shapes, once a block (the pressure moves slowly against a block; pow costs)
+    for (int k = 0; k < kVoices; ++k) {
+        Voice& vc = v[k];
+        const double t = prm.tension, f = prm.freq[k];
+        const double pmb = (P[prm.chamber[k]] > 0.0 ? P[prm.chamber[k]] : 0.0) * vc.open;
+        if (vc.type == kReed) {
+            // the breath grows slowly with the pressure: it speaks from ~0.5 x tension and beats shut near 2
+            const double pq = pmb > 1e-4 ? pmb : 1e-4;
+            vc.bk = 0.62 * kReedBreath * pow(pq / (0.5 * t), 0.35) / pq;
+        } else if (vc.type == kFlue) {
+            const double pj = pmb > 0.02 ? pmb : 0.02;
+            vc.btau = clipd(kFlueJet * pow(t / pj, 0.9), 0.15, 1.2) * sr / f;
+            vc.bla = 1.0 - exp(-2.0 * kPi * clipd(kFlueLp * f, 50.0, 0.45 * sr) / sr);
+        } else if (vc.type == kSquealer) {
+            vc.bw = 2.0 * kPi * f * pow(0.35 + 0.8 * pmb / t, 0.7);
+        }
+    }
     // the whistles' tuning for this block (from the pressure at its start), with their register's hysteresis
     for (int k = 0; k < kVoices; ++k) {
         Voice& vc = v[k];
@@ -242,7 +270,7 @@ void Engine::process(float* const* voiceOut, float* const* machineOut, int n) {
             const double Pc = P[c] > 0.0 ? P[c] : 0.0;
             const double pm = Pc * vc.open;
             const double nz = white() * prm.air;
-            voiceOut[k][i] = voice_tick(vc, k, pm, nz);
+            voiceOut[k][i] = voice_tick(vc, k, pm, nz, ext ? (double)ext[i] * vc.open : 0.0);
             double d = kDraw[vc.type] * vc.open * sqrt(Pc);
             if (vc.type == kSquealer) d *= clipd(0.3 + 0.35 * (1.0 + 0.6 * vc.phaseX), 0.0, 2.0);
             vc.draw = (float)d;
@@ -251,7 +279,7 @@ void Engine::process(float* const* voiceOut, float* const* machineOut, int n) {
         double q[2];
         for (int c = 0; c < 2; ++c) {
             const double Pc = P[c] > 0.0 ? P[c] : 0.0, sq = sqrt(Pc);
-            const double qvent = 3.0 * prm.vent[c] * sq;
+            const double qvent = 20.0 * prm.vent[c] * sq;   // (wide open: a chamber dumps in a fraction of a second)
             const double qrel = 60.0 * vx[c] * sq;
             q[c] = prm.pump[c] - qvent - prm.leak * Pc - drawC[c] - qrel;
             // the safety valve: lifts above the set pressure, slams onto its seat (a click into its ring)
@@ -262,13 +290,19 @@ void Engine::process(float* const* voiceOut, float* const* machineOut, int n) {
                 // fills again: chatter, whose rate follows the pump and the chamber's size
                 const double area = 1.0 + 0.3 * clipd(vx[c] / 0.05, 0.0, 1.0);
                 const double force = (Pc * area - prm.relief) / prm.relief;
-                vv[c] += dt * (wv * wv * (force - vx[c]) - 2.0 * zv * wv * vv[c]);
-                vx[c] += dt * vv[c];
-                if (vx[c] < 0.0) {
-                    if (vv[c] < -1e-4) { imp = clipd(-vv[c] / wv, 0.0, 2.0); if (imp > 0.01) ++clicks[c]; }
-                    vx[c] = 0.0;
-                    vv[c] = vv[c] < 0.0 ? -0.3 * vv[c] : vv[c];
-                    if (vv[c] < 1e-4) vv[c] = 0.0;
+                if (vx[c] <= 0.0 && vv[c] <= 0.0 && force <= 0.0) {
+                    vx[c] = vv[c] = 0.0;           // seated and pressed shut: at rest (no impacts, no ring)
+                } else {
+                    const bool lifted = vx[c] > 0.0;
+                    vv[c] += dt * (wv * wv * (force - vx[c]) - 2.0 * zv * wv * vv[c]);
+                    vx[c] += dt * vv[c];
+                    if (vx[c] < 0.0) {
+                        // it lands on its seat: a click into its ring (only coming down from a lift), a small bounce
+                        if (lifted && vv[c] < -1e-4) { imp = clipd(-vv[c] / wv, 0.0, 2.0); if (imp > 0.01) ++clicks[c]; }
+                        vx[c] = 0.0;
+                        vv[c] = (lifted && vv[c] < 0.0) ? -0.3 * vv[c] : 0.0;
+                        if (vv[c] < 1e-4) vv[c] = 0.0;
+                    }
                 }
             } else {
                 vx[c] = vv[c] = 0.0;

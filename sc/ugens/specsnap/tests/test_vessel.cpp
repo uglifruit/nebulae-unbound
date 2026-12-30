@@ -40,12 +40,13 @@ struct Run {
         mp[0] = mo[0]; mp[1] = mo[1];
     }
     // runs `secs`, holding chamber 0 at `hold` if >= 0; y gets voice `voice` (or the mix if voice < 0)
+    const float* in_ = 0;   // an audio input (as long as the run), or none
     int go(const vessel::Params& p, double secs, double hold, int voice, float* y, int at = 0) {
         e.set(p);
         const int n = (int)(secs * SR);
         for (int s = 0; s < n; s += BLK) {
             if (hold >= 0) e.set_pressure(0, (float)hold);
-            e.process(vp, mp, BLK);
+            e.process(in_ ? in_ + s : 0, vp, mp, BLK);
             if (y)
                 for (int i = 0; i < BLK && s + i < n; ++i) {
                     double m = 0;
@@ -176,10 +177,27 @@ static void tests() {
         check(g2 > g1 * 1.8, "whistle: past its upper threshold it jumps up a register (Hz ratio)", g2 / g1);
     }
 
+    printf("[input]\n");
+    {
+        vessel::Params p = base();
+        p.type[0] = vessel::kFlue; p.open[0] = 1; p.freq[0] = 220; p.air = 0;
+        float* in = (float*)calloc(SR * 2, sizeof(float));
+        for (int i = SR / 2; i < SR * 2; i += SR / 4) in[i] = 0.5f;   // clicks
+        Run r;
+        r.in_ = in;
+        r.go(p, 2, 0.1, 0, y);
+        const double ri = rms(y, SR / 2, 2 * SR);
+        Run q;
+        q.go(p, 2, 0.1, 0, y);
+        const double rq = rms(y, SR / 2, 2 * SR);
+        check(ri > 5 * rq && ri > 1e-4, "the input rings an open pipe below its speaking pressure (rms with / without)", ri / (rq + 1e-12));
+        free(in);
+    }
+
     printf("[stealing]\n");
     {
         vessel::Params p = base();
-        p.type[0] = vessel::kReed; p.type[1] = vessel::kFlue; p.open[0] = 1; p.pump[0] = 0.25f;
+        p.type[0] = vessel::kReed; p.type[1] = vessel::kFlue; p.open[0] = 1; p.pump[0] = 0.6f;
         Run r;
         r.go(p, 6, -1, 0, y);
         const double pa = r.e.pressure(0);

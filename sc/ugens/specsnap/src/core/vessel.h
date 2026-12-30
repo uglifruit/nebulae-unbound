@@ -59,7 +59,9 @@ struct Voice {
     double phaseX, phaseV;        // FreeReed / Squealer oscillator state
     double r1, r2, rb1, rb2;      // Whistle resonator state
     double wb0, wa1, wa2;         // and its coefficients (per block)
+    double bk, btau, bla, bw;     // per block: the reed's breath slope, the flue's jet delay and loss, the squealer's w
     double lp, dcx, dcy;          // reflection filters, DC blocker
+    double o1, o2;                // the output's low-pass
     double open;                  // the valve, gliding
     int stage;                    // Whistle register
     float draw;                   // last sample's air draw (pressure x volume / s)
@@ -71,8 +73,9 @@ public:
     void init(double sr);
     void reset();
     void set(const Params& p);
-    // out: kVoices voice signals and 2 machine signals (each chamber's safety valve, vent hiss and pump noise)
-    void process(float* const* voiceOut, float* const* machineOut, int n);
+    // ext: the audio input (may be 0), ringing the open reed, flue and whistle; out: kVoices voice signals and 2
+    // machine signals (each chamber's safety valve, vent hiss and pump noise)
+    void process(const float* ext, float* const* voiceOut, float* const* machineOut, int n);
     float pressure(int c) const { return (float)P[c]; }
     float valve_lift(int c) const { return (float)vx[c]; }
     int relief_clicks(int c) const { return clicks[c]; }   // seat impacts so far (tests)
@@ -88,7 +91,9 @@ private:
     int clicks[2];
     unsigned int seed;
     double white();
-    float voice_tick(Voice& vc, int k, double pm, double noise);
+    float voice_tick(Voice& vc, int k, double pm, double noise, double ex);
+    double radiate(Voice& vc, double x);
+    double kRadK;
 };
 
 }  // namespace vessel
