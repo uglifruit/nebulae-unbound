@@ -133,3 +133,23 @@ if(SPECSNAP_TESTS)
   add_executable(test_vessel tests/test_vessel.cpp)
   target_link_libraries(test_vessel PRIVATE vessel_core m)
 endif()
+
+# Billow (sc_billow, docs/BILLOW.md): an envelope-driven reverb (8-line FDN). One RTAlloc'd block (~3 MB): the
+# adapter catches 3.10's RTAlloc exception (as SpecSnap), so it alone is built with exceptions.
+add_library(billow_core STATIC src/core/billow.cpp)
+target_include_directories(billow_core PUBLIC src/core)
+set_property(TARGET billow_core PROPERTY POSITION_INDEPENDENT_CODE ON)
+
+if(SC_PATH)
+  add_library(Billow MODULE src/billow_plugin.cpp)
+  target_include_directories(Billow PRIVATE ${SC_PATH}/include/plugin_interface ${SC_PATH}/include/common)
+  target_link_libraries(Billow PRIVATE billow_core m)
+  set_source_files_properties(src/billow_plugin.cpp PROPERTIES COMPILE_OPTIONS "-fexceptions")
+  set_target_properties(Billow PROPERTIES PREFIX "" SUFFIX ".so" CXX_VISIBILITY_PRESET hidden
+                        LINK_FLAGS "-Wl,--as-needed -Wl,--build-id=none")
+endif()
+
+if(SPECSNAP_TESTS)
+  add_executable(test_billow tests/test_billow.cpp)
+  target_link_libraries(test_billow PRIVATE billow_core m)
+endif()

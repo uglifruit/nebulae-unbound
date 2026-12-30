@@ -130,12 +130,12 @@ class Bundle(object):
 
 SPECSNAP = os.path.join(REPO, "firmware", "dist", "specsnap")
 SNAP_STAGE = os.path.join(REPO, "firmware", "dist", "stage_snap")
-UNITS = ("SpecSnap", "SpecBands", "Hindsight", "Rosin", "Vessel")
+UNITS = ("SpecSnap", "SpecBands", "Hindsight", "Rosin", "Vessel", "Billow")
 
 
 def add_specsnap(b):
     """Our UGens (tools/specsnap_build.sh): SpecSnap (sc_snap), SpecBands (sc_spectral), Hindsight (sc_hindsight)
-    Rosin (sc_friction) and Vessel (sc_vessel), each plugin into plugins/ and its class into share/Extensions/. Returns their sha256s."""
+    Rosin (sc_friction), Vessel (sc_vessel) and Billow (sc_billow), each plugin into plugins/ and its class into share/Extensions/. Returns their sha256s."""
     shas = []
     for unit in UNITS:
         so = os.path.join(SPECSNAP, unit + ".so")

@@ -89,3 +89,4 @@ sc_clockwork.alt.density = even, repeating, clustered, irregular
 sc_clockwork.alt.overlap = elastic, gear with backlash, friction clutch, counter-rotating
 sc_steamworks.start = even, as built, odd
 sc_steamworks.window = brass, steel, cast iron
+sc_billow.file = Cavern, Mist, Chamber, Labyrinth, Erosion, Collapse, ~held: Input / Wet / Triggered / Cycling

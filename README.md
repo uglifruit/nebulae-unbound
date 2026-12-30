@@ -3084,6 +3084,43 @@ Guide: [`19s_sc_vessel.md`](docs/manual/19s_sc_vessel.md) · display files: [`sc
 
 </details>
 
+<details>
+<summary><b>sc_billow</b> · SC BILLOW — A reverb whose space swells with what you play</summary>
+
+Guide: [`19t_sc_billow.md`](docs/manual/19t_sc_billow.md) · display files: [`sc_billow.map.txt`](display/info/sc_billow.map.txt), [`sc_billow.help.txt`](display/info/sc_billow.help.txt)
+
+**about** (top of the card): A SuperCollider reverb whose space moves with the sound. An envelope (the input's level, the reverb's own level, a triggered rise and fall, or one that cycles) pushes six of the reverb's settings by amounts you choose on the alt layer: a hit can make the room grow, darken the tail, shorten the decay or throw the mix wet, and the space settles back as the envelope falls. Six spaces, from an enormous cavern to one that collapses under its own weight, plus freeze, reverse pre-delay and bursts of noise into the tank.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **SWELL FALL** | Swell fall: how fast it sinks back, 10 ms to 30 s (the click = 1.2 s). The Pitch jack moves it |  |
+| main | Speed | **SWELL RISE** | Swell rise: how fast the envelope climbs, 2 ms to 10 s. The click toggles between a quick 49 ms and a slow 0.41 s |  |
+| main | Start | **PRE-DELAY** | Pre-delay: 0 to 1 s before the reverb starts (curved: a quarter of a second at noon) |  |
+| main | Size | **ROOM SIZE** | Room size. The delay lines glide to a new size instead of jumping, so a big change bends the tail's pitch a little, like a tape speeding up or slowing down, and never clicks |  |
+| main | Density | **DIFFUSION** | Diffusion: anticlockwise = separate echoes you can count, clockwise = a smooth wash |  |
+| main | Overlap | **DECAY** | Decay: 0.2 to 60 s. In Collapse, past about 4 o'clock the space feeds itself and never quite dies |  |
+| main | Window | **DAMPING** | Damping: bright (anticlockwise) to dark: how fast the high frequencies die away in the tail |  |
+| main | Blend | **DRY / WET** | Dry / wet: fully anticlockwise = the input untouched, fully clockwise = only the reverb |  |
+| main | Record | **REVERSE** | Reverse pre-delay: the pre-delay plays its window backwards (Start sets the window, at least 40 ms), so every sound swells in reversed before the reverb takes it / A gate turns reverse on or off, as the button does | LED: lit = on<br>small print: lit |
+| main | File | **tap SPACE** | tap: The next space / held (1 s): The next envelope mode | **modes:** Cavern · Mist · Chamber · Labyrinth · Erosion · Collapse · held: Input / Wet / Triggered / Cycling<br>small print: hold MODE |
+| main | Source | **SWELL** | tap: A swell: one rise and fall of the envelope, in every mode. Hold Source for the alt layer, as always / A gate = a swell | LED: flips each tap<br>small print: hold ALT |
+| main | Reset | **BURST** | A burst: a short blast of noise straight into the tank (Window colours it), so the space blooms even with no input / held (1 s): Clear: the tank empties at once / A trigger = a burst (a gate held over a second clears the tank, as the button does) | small print: hold CLEAR |
+| main | Freeze | **FREEZE** | The tank holds forever and the input stays out, but the envelope still moves the space: a frozen chord that warps, darkens and breathes with what you play / A gate turns freeze on or off, as the button does | LED: lit = on<br>small print: lit |
+| alt | Pitch | **Swell threshold** | Swell threshold: -54 dB (fully anticlockwise, the default) to -6 dB. Quieter sounds than this don't move the envelope | default: -54 dB |
+| alt | Speed | **Input gain** | Input gain: the module's own, as always |  |
+| alt | Start | **Pre-delay amount** | Pre-delay amount: how far the envelope moves the pre-delay (clockwise = longer as it rises, anticlockwise = shorter) | default: noon = none |
+| alt | Size | **Size amount** | Size amount: how far the envelope moves the room size | default: noon = none |
+| alt | Density | **Diffusion amount** | Diffusion amount: how far the envelope moves the diffusion | default: noon = none |
+| alt | Overlap | **Decay amount** | Decay amount: how far the envelope moves the decay | default: noon = none |
+| alt | Window | **Damping amount** | Damping amount: how far the envelope moves the damping | default: noon = none |
+| alt | Blend | **Mix amount** | Mix amount: how far the envelope moves the dry / wet mix | default: noon = none |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_billow: the knob page](docs/img/display/sc_billow_knobs.png) | ![sc_billow: the quick-reference card](docs/img/display/sc_billow_card.png) |
+
+</details>
+
 <!-- display-gallery:end -->
 
 ## Experimental

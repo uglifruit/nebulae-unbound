@@ -124,6 +124,7 @@ higher, **Freeze** = much higher. All four flash once when it picks up.
 | **sc_interferometer** | SuperCollider | A spectral interferometer: stereo ring modulation, frequency shifting, a lock-in that finds a tone in noise, pings, and a loop that grows them into swirling drones |
 | **sc_friction** | SuperCollider | Two bodies played with the encoders: clockwise bows, anticlockwise chokes, still lets them ring; strings, bowls, glass, plate, wood, coupled or apart; the Speed jack bows and chokes both (firmware uf2_20; uf2_18 without the jack) |
 | **sc_vessel** | SuperCollider | Pressure Vessel: two air chambers you pump and vent with the encoders, feeding a reed, a flue, a free reed, a whistle and a squealer on valves that steal air from each other; the Speed jack pumps and vents both (Vessel runtime, firmware uf2_20; uf2_18 without the jack) |
+| **sc_billow** | SuperCollider | A reverb whose space swells with what you play: an envelope from your dynamics grows the room, darkens or tightens the tail, throws the mix wet; six spaces, freeze, reverse pre-delay, bursts of noise (Billow runtime) |
 | **999_fw_backup** | Csound | Utility: firmware backup and inventory (parked in `parked/`, see Utilities) |
 
 ## Also on the stick
