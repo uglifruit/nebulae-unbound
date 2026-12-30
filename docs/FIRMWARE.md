@@ -10,6 +10,23 @@ Goal: a custom Nebulae firmware for the owner's **Pi 4** unit (stock v2.1.2) wit
 Pitch, fixes, Pd externals copied from the stick, `_`-prefixed abstractions hidden from the selector) → `uf1b` (back-channel) → `uf2` (SuperCollider).
 
 ## To do
+**Built 2026-12-30: uf2_20, the Speed jack for patches that turn with Speed** (the owner, after Friction and Vessel:
+"the SPEED (CV in) should do the job of turning +/- the knobs ... split between the A and B voices"; picks: both
+together, firmware hold, both recommended). Like uf2_18's `pitchsteps,hold`: a patch's nebconfig chunk may say
+`speedsteps,hold`; then `ui.set_speed_amount` still adds the raw steps (`speedsteps`) but puts Speed's position at
+0.5 every pass (the click consumed), so the speed value is 0.5 + the jack, and the SC bundle adds
+`speedcv <speed - 0.5>` (about -1 .. +1 for -5 .. +5 V, the channel's own calibration offset applied). Without the
+key nothing changes, for any patch. Files changed: `controlhandler.py` (speed_hold, the config key, speedcv), `ui.py`
+(the hold), the VERSION line.
+- **Install:** `firmware/dist/v2_1_2_uf2_20/neb_update.zip` to the stick root (it includes uf2_17 .. uf2_19), unplug
+  every CV/gate cable, power on, wait for the update LEDs and the reboot. `neb_log.txt`: "Firmware updated to:
+  v2_1_2_uf2_20". Revert: uf2_19's zip (Friction and Vessel then ignore the Speed jack).
+- **Test:** `27_sc_friction` / `28_sc_vessel`: an LFO into the Speed jack bows / pumps both sides on its positive
+  half and chokes / vents on its negative half; turning Speed still plays A alone.
+- **Tests:** 155 logic (new: `TestSpeedHold` (2)), 15 build, `tools/py2check.sh` 45 files clean (Python 2.7.18) +
+  crashwatch 20/20 + bootclock 12/12.
+- `neb_update.zip` sha256 `2876116afe2788610688abc02d95a8d2150cfeec25a8331b5a7ff4324ed8a27e`.
+
 **Built 2026-12-30: uf2_19, every encoder step count sent** (found building sc_friction, SC 27; docs/FRICTION.md).
 `scsender.ScSend.select` sends a value only when it differs from the last pass's (all values again once a second).
 Right for states, wrong for `speedsteps` / `pitchsteps`, which are counts since the last pass: a steady turn gives

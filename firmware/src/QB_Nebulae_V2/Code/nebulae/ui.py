@@ -390,6 +390,12 @@ class UserInterface(object):
             inc = 0
         if inc:
             self.controlhandler.add_speed_steps(inc)    # uf2_17: raw steps (speedsteps, SuperCollider only)
+        if getattr(self.controlhandler, "speed_hold", False):
+            # uf2_20: the patch turns with Speed (speedsteps,hold): the position stays at 0.5, so the speed value is
+            # 0.5 + the jack (sent as speedcv). The click is still consumed, so it can't fire later
+            self.clicked_speed()
+            self.controlhandler.setValue("speed", 0.5)
+            return
         if self.speed_delay == -1:
             if inc > 0:
                 if self.speed_inc_dir == 1:

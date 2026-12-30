@@ -1073,6 +1073,54 @@ class TestPitchHold(unittest.TestCase):
         self.assertNotAlmostEqual(self.ch.getValue("pitch"), 0.6)  # moved as always
 
 
+class TestSpeedHold(unittest.TestCase):
+    """uf2_20: with speedsteps,hold the Speed encoder no longer moves the speed value (held at 0.5), its raw steps
+    still go out as speedsteps, and the jack alone goes out as speedcv. Without it nothing changes."""
+
+    def setUp(self):
+        TestSelector.setUp(self)
+
+    def tearDown(self):
+        TestSelector.tearDown(self)
+
+    def build(self, cfg):
+        ch_mod = py2shim.load("controlhandler")
+        ui_mod = py2shim.load("ui")
+        py2shim.FakeControlChannel.script = {}
+        self.ch = ch_mod.ControlHandler(None, 0, Cfg(cfg) if cfg is not None else None, instr="x", bank="supercollider")
+        self.ch.pdSock = FakePdSock()
+        self.ch.enterPureDataMode()
+        self.ch.getEditFunctionFlag = lambda name: False
+        self.ch.channeldict["speed"].staticVal = 0.8       # (the fake's stored position)
+        self.ui = ui_mod.UserInterface(self.ch)
+        self.ch.setValue("speed", 0.8)
+
+    def turn(self, n):
+        py2shim.FakeEncoderWorker.steps[(6, 13)] = n
+        for _ in range(3):
+            self.ch.updateAll()
+            self.ui.update()
+            py2shim.FakeEncoderWorker.steps[(6, 13)] = 0
+        return sum(int(m.split()[1]) for b in self.ch.pdSock.sent for m in b if m.startswith("speedsteps"))
+
+    def cvs(self):
+        return [m for b in self.ch.pdSock.sent for m in b if m.startswith("speedcv")]
+
+    def test_hold(self):
+        self.build({"speedsteps": ["hold"]})
+        self.assertEqual(self.turn(4), 4)
+        self.assertAlmostEqual(self.ch.getValue("speed"), 0.5)    # held, not moved by the turn
+        self.assertEqual(self.turn(-9), 4 - 9)
+        self.assertAlmostEqual(self.ch.getValue("speed"), 0.5)
+        self.assertTrue(self.cvs() and abs(float(self.cvs()[-1].split()[1])) < 1e-6)   # held, no jack: 0
+
+    def test_no_hold(self):
+        self.build(None)
+        self.assertEqual(self.turn(4), 4)
+        self.assertNotAlmostEqual(self.ch.getValue("speed"), 0.5)  # moved as always
+        self.assertEqual(self.cvs(), [])                            # and no speedcv
+
+
 class FakeLogger(object):
     usb_status = False
 

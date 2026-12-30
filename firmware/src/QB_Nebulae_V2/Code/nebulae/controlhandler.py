@@ -58,6 +58,7 @@ class ControlHandler(object):
         self.speed_steps = 0    # uf2_17: the Speed encoder's raw steps since the last send (ui.py adds them)
         self.pitch_steps = 0    # uf2_18: the same for the Pitch encoder (pitchsteps)
         self.pitch_hold = False # uf2_18: the patch winds with Pitch: its position stays at the click (pitch = V/oct)
+        self.speed_hold = False # uf2_20: the same for Speed: held at 0.5, the patch gets the jack alone (speedcv)
         self.gate_levels = []   # uf2_18: buttons whose gate jack's level the patch gets as <name>gate
         # uf2: a SuperCollider patch gets the same control stream as Pd, as OSC (scsender.py, same interface)
         if bank == "supercollider":
@@ -196,6 +197,10 @@ class ControlHandler(object):
             #                               (with ignoregate the jack no longer works the button)
             if "pitchsteps" in self.configData:
                 self.pitch_hold = "hold" in self.configData.get("pitchsteps")
+            #   speedsteps,hold          -> uf2_20: the Speed encoder doesn't move the speed value (held at 0.5), and
+            #                               the jack alone goes out every pass as speedcv (speed - 0.5)
+            if "speedsteps" in self.configData:
+                self.speed_hold = "hold" in self.configData.get("speedsteps")
             if "gatelevels" in self.configData:
                 self.gate_levels = [n for n in self.configData.get("gatelevels")
                                     if n in ("record", "file", "freeze", "source", "reset")]
@@ -629,6 +634,10 @@ class ControlHandler(object):
                 self.pitch_steps = 0
                 for name in self.gate_levels:
                     msgs.append(name + "gate " + str(self.gate_level(name)))
+                # uf2_20: with speedsteps,hold the Speed jack alone (the position is held at 0.5): about -1 .. +1 for
+                # -5 .. +5 V (the channel's own calibration offset applied), 0 = nothing patched
+                if self.speed_hold:
+                    msgs.append("speedcv " + str(round(self.getValue("speed") - 0.5, 4)))
             try:
                 self.pdSock.send(msgs)
             except:
