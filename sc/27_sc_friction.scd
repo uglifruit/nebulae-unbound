@@ -193,6 +193,37 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 		t60f: (0..15).collect { |k| 0.4 + (0.08 * k) }, out: (1..16).collect { |k| k ** -0.35 }, lock: 2, sb: 10,
 		tone: 0.9, nh: 24, noise: 0.35, col: 5, jit: 0.7, oct: 0, tscale: 1.4, level: 3.1)
 ];
+// Rosin (the stick-slip engine, our Rosin UGen; docs/FRICTION.md "Rosin"): each material's contact. mus / mud:
+// static / dynamic friction; v0: the slip speed between them; rough / rhz: the pressure's grain (rosin, scrape);
+// slack / cf / cd: a compliant contact (0 = rigid; how far it winds before it slips, its ring: a leather stick on a
+// bowl, a wet finger on glass, a creaking hinge on wood); fnk: the pressure scale; vmax: the bow speed at a full
+// bow; fe: pressure follows bow speed ^fe (1 = in step; 0.5 = relatively heavier when slow: slow and heavy creaks);
+// pr: Blend's range in decades of pressure (bowls and glass sing only while light: 1.3 .. 1.5, the top chatters);
+// pw: how the bow's weight falls over the modes for bowls and glass (rubbed at the rim: all modes, the low ones
+// most); lv: the level (balanced on a steady bow, as the Ringz levels). Tuned 2026-12-30 on the patch's own modes
+// (the regimes in docs/FRICTION.md "Rosin").
+~frRo = [
+	(mus: 0.8, mud: 0.3, v0: 0.005, rough: 0.08, rhz: 3000, slack: 0, cf: 40, cd: 0.05, fnk: 0.5, fe: 1.25, pr: 2,
+		vmax: 0.3, lv: 1.0),
+	(mus: 0.7, mud: 0.35, v0: 0.02, rough: 0.04, rhz: 1500, slack: 0.0001, cf: 2000, cd: 0.3, fnk: 0.04, fe: 0.5,
+		pr: 1.5, vmax: 0.3, pw: 6, lv: 3.63),
+	(mus: 0.9, mud: 0.4, v0: 0.01, rough: 0.02, rhz: 1500, slack: 0.00005, cf: 4000, cd: 0.3, fnk: 0.03, fe: 0.5,
+		pr: 1.3, vmax: 0.3, pw: 6, lv: 3.85),
+	(mus: 0.8, mud: 0.25, v0: 0.02, rough: 0.5, rhz: 5000, slack: 0, cf: 40, cd: 0.05, fnk: 1.0, fe: 0.5, pr: 2,
+		vmax: 0.3, lv: 1.32),
+	(mus: 0.9, mud: 0.3, v0: 0.01, rough: 0.2, rhz: 2000, slack: 0.002, cf: 150, cd: 0.05, fnk: 1.0, fe: 0.5, pr: 2,
+		vmax: 0.3, lv: 3.16),
+	(mus: 1.0, mud: 0.2, v0: 0.02, rough: 0.1, rhz: 3000, slack: 0, cf: 40, cd: 0.05, fnk: 1.0, fe: 0.5, pr: 2,
+		vmax: 0.3, lv: 0.84)
+];
+// the Rosin UGen is in the runtime (sc_runtime.tgz with Rosin.so + Rosin.sc): the stick-slip engine; else the
+// Ringz version (slip pulses + friction noise), as before
+// (the class through a symbol: a missing class named in the code would stop the whole file compiling)
+~frRosinCls = \Rosin.asClass;
+~frRosin = (~frRosinCls.notNil and: { ~frForceRingz != true });
+~frVbMap = { |bowE, vmax| vmax * (bowE.max(0) ** 1.4) };                // the bow amount -> bow speed
+// Blend -> pressure (velocity units; equal to fnk x 0.15 x 10^(pr x Blend) x vb at a third of the full bow speed)
+~frFnMap = { |vb, press, vmax, fnk, fe, pr| fnk * 0.15 * (10 ** (pr * press)) * (vb.max(0) ** fe) * ((vmax * 0.33) ** (1 - fe)) };
 // a fixed pseudo-random table in -1..1 (the same on every run and machine): per-mode detune patterns
 ~frRand = { |i| var x = ((i * 7919) + 104729) % 65521; ((((x * x) % 65521) / 65520) * 2) - 1 };
 // the 16 raw ratios, ring-time factors and radiation weights of a material; inh 0..1 (alt Density); body 0 / 1
@@ -342,7 +373,7 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 	var midi = ~frMidi.(st[\start]) + (12 * mat[\oct]) + ((st[\pitch] - 0.6) * 60) + off;
 	var f0 = midi.midicps, nm = ~frModes.(st[\density]), beta = ~frBeta.(st[\size_alt]);
 	var tw = ~frT60.(st[\window]) * mat[\tscale] * ~frSizeT.(st[\size]);
-	var f, a, o, t60, sn, fmax, rel, w, cn, m, lock, fl, nh, sep, px, sp;
+	var f, a, o, t60, sn, fmax, rel, w, cn, m, lock, fl, nh, sep, px, sp, ph, cnu, ro = ~frRo[st[\mat]];
 	f = ms[0].collect { |r| (f0 * (r ** s)).clip(20, 20000) };
 	a = f.collect { |fk, k| (nm - k).clip(0, 1) * ((16000 - fk) / 2000).clip(0, 1) };
 	o = ms[2].collect { |ok, k| ok * a[k] };
@@ -355,8 +386,16 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 	lock = mat[\lock].min(nm.floor.asInteger - 1).max(0);
 	w[lock] = max(w[lock], 0.6);
 	w = w / w.maxItem;
+	// Rosin: the bow's weight on each mode (its shape at the bow point; for rubbed bowls and glass the low modes
+	// most, alt Size still moving it) with Density's fade, apart from the radiation (o): the bow feels the body's
+	// motion at the bow point, the ear hears the radiation
+	ph = if(mat[\kind] == \pairs, {
+		f.collect { |fk, k| var pr = (k / 2).floor; (1 / (1 + (ro[\pw] * pr))) * (0.6 + (0.4 * w[k])) } }, { w.copy });
+	ph = ph / ph.maxItem;
+	ph = ph.collect { |pk, k| pk * a[k] };
 	w = w.collect { |wk, k| wk * o[k] };
-	cn = sn.collect { |sk, k| 2 * (1 - (sk.neg / ~frSR).exp) * o[k] };
+	cnu = sn.collect { |sk| 2 * (1 - (sk.neg / ~frSR).exp) };
+	cn = cnu.collect { |c, k| c * o[k] };
 	// the bound on the body's gain from its coupling input to its output (Lorentzian per mode, normalised to 1 at
 	// its centre: a choke or a bow only widens and lowers a peak, so the natural loss is the worst case)
 	m = 0;
@@ -372,7 +411,7 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 	sp = 0.3 * (1 - (0.5 * sep));
 	(f: f, sn: sn, rel: rel, w: w, cn: cn, m: m.max(1e-6), fl: fl, nh: nh, pan0: (px - sp).clip(-1, 1),
 		pan1: (px + sp).clip(-1, 1), f0: f0, nm: nm, off: off, sb: mat[\sb], tone: mat[\tone], noise: mat[\noise],
-		col: mat[\col], jit: mat[\jit])
+		col: mat[\col], jit: mat[\jit], ph: ph, o: o, cnu: cnu, ro: ro)
 };
 
 // the state at time `now` -> the synth's settings (the bodies; the gestures are sent on their own)
@@ -380,7 +419,8 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 	var st = ~frState, a = ~frBody.(st, 0), b = ~frBody.(st, 1), ch = ~frChar.(st[\window_alt]);
 	var kappa = ~frKappa.(st[\overlap]);
 	(a: a, b: b, g: kappa / (1.1 * sqrt(a[\m] * b[\m])), kappa: kappa, gamma: ch[0], tilt: ch[1], smax: ch[2],
-		glide: if((now - st[\matAt]) < 0.4, 0.25, 0.012), level: ~frMats[st[\mat]][\level])
+		glide: if((now - st[\matAt]) < 0.4, 0.25, 0.012),
+		level: if(~frRosin, { ~frRo[st[\mat]][\lv] }, { ~frMats[st[\mat]][\level] }))
 };
 
 // the gestures at time `now`: [bow, choke] per body, from the encoders and the jacks (a held bow gate places a
@@ -432,18 +472,41 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 				var tAmt = bowE.pow(1.4) * Lag.kr(ctl.("tone", 1), 0.1) * (0.35 + (1.3 * press)).min(1) * (1 - (over * 0.3));
 				var nAmt = bowE.pow(0.7) * Lag.kr(ctl.("noise", 0.5), 0.1) * (0.15 + (0.6 * (1 - press).squared) + (0.8 * over * (1 - bowE)));
 				var nz = BPF.ar(WhiteNoise.ar, (fl * Lag.kr(ctl.("col", 5), 0.1) * (0.6 + (0.8 * press))).clip(60, 15000), 1.0);
-				var exc, coup, lv, sw, modes, g0, g1;
-				per = per * (1 - (jit * 0.35 * (LFNoise0.ar(fl * 0.5) + 1)));
-				per = per * (1 + (over * LFPulse.ar(fl * 0.5, 0, 0.5, 1.2, -0.6)));
-				exc = (per * tAmt) + (nz * nAmt * \nzk.kr(6));
+				var exc, coup, lv, sw, modes, g0, g1, ro, vmax, vb, fnv;
 				// the other body's output a block ago, through the bounded coupling gain
 				coup = fb[1 - x] * g;
 				// the input (Source): rings the modes like a strike; a governor eases it off as the body fills
 				lv = live * (0.25 / Amplitude.kr(fb[x], 0.01, 0.3).max(0.25));
 				sw = strk + lv;
+				if(~frRosin, {
+					// Rosin: the bow is a contact with real stick-slip friction on the same modes (no contact loss
+					// added: a sticking bow holds the bow point by itself); bow speed from the bow amount, pressure
+					// from Blend (relatively heavier when slow: slow and heavy creaks)
+					vmax = Lag.kr(ctl.("vmax", 0.3), 0.1);
+					// (smoothed: a turn arrives as uneven steps a pass, and a real bow's speed doesn't jitter at
+					// 100 Hz, it would go raucous; quick down, so a choke or a lift acts at once, and a landing bow
+					// doesn't bite)
+					vb = LagUD.kr(~frVbMap.(bowE, vmax), 0.06, 0.015);
+					fnv = LagUD.kr(~frFnMap.(vb, press, vmax, Lag.kr(ctl.("fnk", 1), 0.1), Lag.kr(ctl.("fe", 0.5), 0.1),
+						Lag.kr(ctl.("pr", 2), 0.1)), 0.06, 0.01);
+					// a choke lifts the bow at once (unsmoothed): a bow still pressing while the choke clamps the
+					// body drags and scratches
+					fnv = fnv * Lag.kr((1 - (chk * 4)).clip(0, 1), 0.005);
+					ro = ~frRosinCls.ar(sw, coup, vb, fnv, Lag.kr(ctl.("mus", 0.8), 0.1), Lag.kr(ctl.("mud", 0.3), 0.1),
+						Lag.kr(ctl.("v0", 0.02), 0.1), Lag.kr(ctl.("rough", 0), 0.1), ctl.("rhz", 2000),
+						Lag.kr(ctl.("slack", 0), 0.1), ctl.("cf", 40), ctl.("cd", 0.05), nm,
+						f, sn + sc, Lag.kr(ctl.("ph", 0 ! nm), 0.05), Lag.kr(ctl.("o", 0 ! nm), 0.05),
+						Lag.kr(ctl.("cnu", 0 ! nm), 0.05));
+					g0 = ro[0];
+					g1 = ro[1];
+				}, {
+				per = per * (1 - (jit * 0.35 * (LFNoise0.ar(fl * 0.5) + 1)));
+				per = per * (1 + (over * LFPulse.ar(fl * 0.5, 0, 0.5, 1.2, -0.6)));
+				exc = (per * tAmt) + (nz * nAmt * \nzk.kr(6));
 				modes = nm.collect { |k| Ringz.ar((exc * bn[k]) + (coup * cn[k]) + (sw * w[k]), f[k], dec[k]) };
 				g0 = Mix(modes[0, 2 ..]);
 				g1 = Mix(modes[1, 3 ..]);
+				});
 				[g0 + g1, Pan2.ar(g0, Lag.kr(ctl.("pan0", 0), 0.1)) + Pan2.ar(g1, Lag.kr(ctl.("pan1", 0), 0.1))]
 			};
 			LocalOut.ar([bodies[0][0], bodies[1][0]]);
@@ -489,6 +552,11 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 		[[\a, "A"], [\b, "B"]].do { |e| var bd = pl[e[0]], sfx = e[1];
 			[\f, \sn, \rel, \w, \cn].do { |k| ~frSetN.((k ++ sfx).asSymbol, bd[k].collect { |v| v.round(1e-7) }) };
 			[\fl, \nh, \pan0, \pan1, \sb, \tone, \noise, \col, \jit].do { |k| ~frSet.((k ++ sfx).asSymbol, bd[k].round(1e-5)) };
+			if(~frRosin, {
+				[\ph, \o, \cnu].do { |k| ~frSetN.((k ++ sfx).asSymbol, bd[k].collect { |v| v.round(1e-7) }) };
+				[\mus, \mud, \v0, \rough, \rhz, \slack, \cf, \cd, \fnk, \fe, \pr, \vmax].do { |k|
+					~frSet.((k ++ sfx).asSymbol, bd[\ro][k].round(1e-6)) };
+			});
 		};
 		~frSet.(\g, pl[\g].round(1e-6));
 		~frSet.(\gamma, pl[\gamma].round(0.001));

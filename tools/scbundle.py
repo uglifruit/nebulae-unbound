@@ -2,7 +2,7 @@
 """Build the SuperCollider runtime bundle and the probe's stick folder (docs/FIRMWARE.md, Stage 2).
 
   python tools/scbundle.py      # -> firmware/dist/sc_probe/  (copy its contents to the USB stick root)
-  python tools/scbundle.py --specsnap   # the same runtime + our UGens SpecSnap + SpecBands + Hindsight (firmware/dist/
+  python tools/scbundle.py --specsnap   # the same runtime + our UGens SpecSnap + SpecBands + Hindsight + Rosin (firmware/dist/
                                         # specsnap, built by tools/specsnap_build.sh) -> firmware/dist/stage_snap/ with
                                         # sc/10_sc_snap.scd + sc/20_sc_spectral.scd + sc/23_sc_hindsight.scd (utility/:
                                         # sc/10_sc_snapcheck.scd)
@@ -130,13 +130,14 @@ class Bundle(object):
 
 SPECSNAP = os.path.join(REPO, "firmware", "dist", "specsnap")
 SNAP_STAGE = os.path.join(REPO, "firmware", "dist", "stage_snap")
+UNITS = ("SpecSnap", "SpecBands", "Hindsight", "Rosin", "Vessel")
 
 
 def add_specsnap(b):
-    """Our UGens (tools/specsnap_build.sh): SpecSnap (sc_snap), SpecBands (sc_spectral) and Hindsight
-    (sc_hindsight), each plugin into plugins/ and its class into share/Extensions/. Returns their sha256s."""
+    """Our UGens (tools/specsnap_build.sh): SpecSnap (sc_snap), SpecBands (sc_spectral), Hindsight (sc_hindsight)
+    Rosin (sc_friction) and Vessel (sc_vessel), each plugin into plugins/ and its class into share/Extensions/. Returns their sha256s."""
     shas = []
-    for unit in ("SpecSnap", "SpecBands", "Hindsight"):
+    for unit in UNITS:
         so = os.path.join(SPECSNAP, unit + ".so")
         with open(os.path.join(SPECSNAP, unit + ".so.sha256")) as f:
             want = f.read().split()[0]
@@ -198,16 +199,18 @@ def main():
         # the instruments at the root; the hardware check patch as a utility (stick root only when wanted)
         for name, dest in (("10_sc_snap.scd", "10_sc_snap.scd"), ("20_sc_spectral.scd", "20_sc_spectral.scd"),
                            ("23_sc_hindsight.scd", "23_sc_hindsight.scd"),
+                           ("27_sc_friction.scd", "27_sc_friction.scd"),
                            ("10_sc_snapcheck.scd", "utility/10_sc_snapcheck.scd")):
             with open(os.path.join(REPO, "sc", name), "rb") as f:
                 text = f.read().replace(b"\r\n", b"\n")
             os.makedirs(os.path.dirname(os.path.join(SNAP_STAGE, dest)), exist_ok=True)
             with open(os.path.join(SNAP_STAGE, dest), "wb") as f:
                 f.write(text)
-        print("bundle + SpecSnap.so %s + SpecBands.so %s + Hindsight.so %s: %d files, %.1f MB, sha256 %s" % (
-            so_sha[0][:12], so_sha[1][:12], so_sha[2][:12], len(b.files), len(data) / 1e6,
+        print("bundle + %s: %d files, %.1f MB, sha256 %s" % (
+            " + ".join("%s.so %s" % (u, h[:12]) for u, h in zip(UNITS, so_sha)), len(b.files), len(data) / 1e6,
             hashlib.sha256(data).hexdigest()))
-        print("wrote %s: sc_runtime.tgz + 10_sc_snap.scd + 20_sc_spectral.scd + 23_sc_hindsight.scd -> copy them to "
+        print("wrote %s: sc_runtime.tgz + 10_sc_snap.scd + 20_sc_spectral.scd + 23_sc_hindsight.scd + "
+              "27_sc_friction.scd -> copy them to "
               "the stick root "
               "(utility/: the check patch)" % os.path.relpath(SNAP_STAGE, REPO))
         return

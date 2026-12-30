@@ -153,8 +153,46 @@ PC, live (`tools/sc_friction_tests.py live`, both bodies bowed hard, 16 modes ea
 (Clockwork 8.6 %, Harmonium 8.3 %, Interferometer 3.0 %). One synth, 32 `Ringz` with three inputs each, the rest
 control rate. If the module struggles: fewer modes (`~frN`, the SynthDef's array size) is the first lever.
 
-## Phase 2 (if String doesn't convince)
-A C++ UGen in `sc/ugens/specsnap` (the build, tests and bundle are in place): the same 16 modes as state-space
-oscillators, a per-sample friction curve on the summed mode velocity at the bow point (stick-slip: Helmholtz motion,
-squeaks and pressure-dependent pitch flattening for free), passive coupling between mode pairs by frequency
-proximity. The gesture estimator, panel and tests stay as they are.
+## Rosin: real stick-slip (built 2026-12-30, the owner: "Roll rosin into friction")
+The Rosin idea from the owner's list of follow-ups (stick-slip: creaks, squeaks, bowed metal) went into Friction
+as its phase 2: the **Rosin** UGen (`sc/ugens/specsnap/src/core/rosin.*`, `src/rosin_plugin.cpp`,
+`classes/Rosin.sc`; core tests `tests/test_rosin.cpp`, 17 checks). Owner's picks: the UGen for **all** materials
+(recommended), and clockwise stays bow speed with Blend = pressure (recommended). With `Rosin.so` in the runtime
+(`scbundle.py --specsnap`) the patch uses it; without it (`~frRosin` false: the class is looked up through a symbol,
+so a missing class can't stop the file compiling) it plays the Ringz version above, unchanged.
+- **The body:** the same 16 modes (frequencies, natural + choke loss from the same curves), as damped oscillators
+  integrated with the trapezoidal rule (A-stable, prewarped): the state is displacement and velocity, so a change of
+  loss takes energy out of what is ringing. External inputs (strike, input, coupling) are scaled by the sample rate,
+  so an impulse rings a mode at its height and a sine at its centre holds it at sr / (2 sigma) times its height, as
+  `Ringz` (tested): the levels, the coupling bound and the input governor carry over. The radiation (`o`) moved from
+  the input weights to the output, the bow's weight (`ph`) is the mode's shape at the bow point.
+- **The bow:** a contact at the bow point where the body's velocity is the phi-weighted sum of the modes'. Each
+  sample the contact force is solved exactly against the body's instantaneous admittance: it sticks while the force
+  needed is under mus x fn, else it slips at the single slip speed where the friction curve
+  (mu = mud + (mus - mud) v0 / (v0 + slip)) and the body agree (a quadratic). Helmholtz motion, flautando octaves,
+  raucous scrapes, and flattening under pressure all come from this.
+- **Compliant contact** (bowls, glass, wood): the bow touches through a small mass on a spring, set by how far it
+  winds before slipping (slack) and its ring (cf). On wood it creaks (slow and heavy: bursts, mostly stuck between
+  slips); on bowls and glass, like a leather stick or a wet finger, it keeps the bow on the fundamental (a rigid
+  contact clamps a near-single-mode body: it locked 11 % flat or onto the second mode).
+- **Roughness:** the pressure wobbles with band-limited noise (rosin grain; Plate's scrape at 0.5).
+- **Mapping** (in the synth, from the gesture's bow amount and Blend): bow speed = vmax x bow^1.4; pressure =
+  fnk x 0.15 x 10^(pr x Blend) x speed^fe (x a constant so it's in step at a third of full speed). Both smoothed
+  (60 ms up, ~10 ms down): a turn arrives as uneven steps a pass, and a bow whose speed jitters at 100 Hz goes
+  raucous (fast turning measured *quieter* before this); quick down so a choke or a lift acts at once.
+- **Tuning** (`~frRo`, on the patch's own mode sets dumped from sclang, rendered by the native core):
+  | Material | Contact | Regimes (bow 0.15 .. 1, Blend 0 .. 1) |
+  |---|---|---|
+  | String | rigid, v0 0.005, fe 1.25, fnk 0.5 | tonal from a light bow to a full one; Blend low = airy octave (flautando), noon = tone, 3/4 = crunch, top = raucous. A sharper friction curve (v0 0.02 -> 0.005) took the default flattening from -14 to under 2 cents and cleaned slow bows |
+  | Bowl | slack 1e-4, cf 2000, fnk 0.04, pr 1.5, pw 6 | the fundamental at every speed, within 0.3 % to noon (+2.6 % at the top), the top chatters into upper modes |
+  | Glass | slack 5e-5, cf 4000, fnk 0.03, pr 1.3, pw 6 | a threshold: below a quarter of Blend it doesn't speak (a dry finger), then the fundamental within 1 % |
+  | Plate | rigid, rough 0.5 | scrape and squeal |
+  | Wood | slack 0.002, cf 150 | creaks and groans (10 ms envelope cv 0.3 .. 0.4) |
+  | Impossible | rigid, mus 1, mud 0.2 | chaotic when slow, tonal at mid speed |
+  Levels balanced on a steady bow (lv: String 1, Bowl 3.63, Glass 3.85, Plate 1.32, Wood 3.16, Impossible 0.84).
+- **Clicks:** stick-slip has its own sizzle above 12 kHz (each slip through the modes' skirts, occasional double
+  slips; Plate's scrape), so the tests judge a Rosin click against the material's own steady bowing (+3 dB), not the
+  Ringz version's "nothing up there".
+- **Tests:** `python tools/sc_friction_tests.py rosin` (the same scores, built by sclang with the class on its
+  include path, rendered by the module's own scsynth under qemu with `Rosin.so`, the same analysis) and
+  `rosin:<score,score>` for a subset. About a minute of qemu per 9 s score.

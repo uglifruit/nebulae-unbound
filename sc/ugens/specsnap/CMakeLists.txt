@@ -95,3 +95,41 @@ if(SPECSNAP_TESTS)
   add_executable(test_hindsight tests/test_hindsight.cpp)
   target_link_libraries(test_hindsight PRIVATE hindsight_core m)
 endif()
+
+# Rosin (sc_friction, docs/FRICTION.md "Rosin"): bowed modal bodies with real stick-slip friction. No FFT, no
+# allocation, so no exceptions and no C++ runtime.
+add_library(rosin_core STATIC src/core/rosin.cpp)
+target_include_directories(rosin_core PUBLIC src/core)
+set_property(TARGET rosin_core PROPERTY POSITION_INDEPENDENT_CODE ON)
+
+if(SC_PATH)
+  add_library(Rosin MODULE src/rosin_plugin.cpp)
+  target_include_directories(Rosin PRIVATE ${SC_PATH}/include/plugin_interface ${SC_PATH}/include/common)
+  target_link_libraries(Rosin PRIVATE rosin_core m)
+  set_target_properties(Rosin PROPERTIES PREFIX "" SUFFIX ".so" CXX_VISIBILITY_PRESET hidden
+                        LINK_FLAGS "-Wl,--as-needed -Wl,--build-id=none")
+endif()
+
+if(SPECSNAP_TESTS)
+  add_executable(test_rosin tests/test_rosin.cpp)
+  target_link_libraries(test_rosin PRIVATE rosin_core m)
+endif()
+
+# Vessel (sc_vessel, docs/VESSEL.md): two air chambers feeding reeds, pipes and whistles. No allocation, no C++
+# runtime.
+add_library(vessel_core STATIC src/core/vessel.cpp)
+target_include_directories(vessel_core PUBLIC src/core)
+set_property(TARGET vessel_core PROPERTY POSITION_INDEPENDENT_CODE ON)
+
+if(SC_PATH)
+  add_library(Vessel MODULE src/vessel_plugin.cpp)
+  target_include_directories(Vessel PRIVATE ${SC_PATH}/include/plugin_interface ${SC_PATH}/include/common)
+  target_link_libraries(Vessel PRIVATE vessel_core m)
+  set_target_properties(Vessel PROPERTIES PREFIX "" SUFFIX ".so" CXX_VISIBILITY_PRESET hidden
+                        LINK_FLAGS "-Wl,--as-needed -Wl,--build-id=none")
+endif()
+
+if(SPECSNAP_TESTS)
+  add_executable(test_vessel tests/test_vessel.cpp)
+  target_link_libraries(test_vessel PRIVATE vessel_core m)
+endif()

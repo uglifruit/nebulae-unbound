@@ -6,11 +6,18 @@ anticlockwise and you choke it: the energy is taken out of the body, slowly (the
 **Pitch** encoder does the same to body B. The two bodies can pass energy to each other, so bowing one makes the
 other sing. Six materials: string, singing bowl, glass, plate, wood and an impossible one.
 
+The bow is real friction (the **Rosin** engine): it sticks to the body and slips, many times a second, as rosin on
+a string does. Bow speed and pressure decide what happens: a steady tone, an airy harmonic, a scrape, a creak.
+
 **Bank:** SuperCollider (the page and button are in `nebulae_banks.txt` on the stick).
 
 **Firmware:** uf2_19 is best (every encoder step reaches the patch). uf2_18 works too (Pitch's raw steps, a clean
-1V/oct Pitch jack, the four jacks as held gates; the patch fills in the steps it drops); uf2_17 has Speed's raw steps. Older firmware: the encoders bow and choke roughly from their positions, the jacks toggle the buttons,
-and Pitch doesn't tune.
+1V/oct Pitch jack, the four jacks as held gates; the patch fills in the steps it drops); uf2_17 has Speed's raw
+steps. Older firmware: the encoders bow and choke roughly from their positions, the jacks toggle the buttons, and
+Pitch doesn't tune.
+
+**SuperCollider runtime:** the stick's `sc_runtime.tgz` with the Rosin engine (from 2026-12-30). With an older one
+Friction still plays, with its first engine: a bow made of pulses and noise instead of real friction (same panel).
 
 ## Panel map
 ```
@@ -40,7 +47,7 @@ and Pitch doesn't tune.
 | **Density** | How many resonances each body has: 3 to 16. Fewer = purer; turning it down lets the extra ones ring out |
 | **Overlap** | Coupling: fully anticlockwise = two separate bodies. Turning it up, B rings when you bow A (and A when you bow B). B is tuned a hair above A, so they beat. Choking either one drains both |
 | **Window** | Ring time: 0.15 s to 15 s at the String's fundamental, times the material's own |
-| **Blend** | Bow pressure: light (airy, breathy, more noise than tone), noon = a full tone, heavy (crunchy, scratchy, a growl under the note past 3 o'clock) |
+| **Blend** | Bow pressure: light (the string jumps to an airy harmonic an octave up; glass doesn't speak yet), noon = a full tone, heavy (crunchy past 3 o'clock, raucous at the top; bowls chatter) |
 
 | Button / jack | Does | LED |
 |---|---|---|
@@ -61,12 +68,12 @@ bowing it, and once you stop choking, the jack bows it again.
 ## Materials (File)
 | Material | Sound |
 |---|---|
-| **String** | Harmonic and slightly stiff. Bowing near the bridge (alt Size anticlockwise) is thin and bright, further along round and full |
-| **Bowl** | A singing bowl: few modes, each one a pair that beats slowly; the tone blooms over a second or so and rings long |
-| **Glass** | Narrow, bright, delicate: a rubbed wine glass |
-| **Plate** | Dense, inharmonic: scraping grows into cymbal wash |
-| **Wood** | Dark and short: knocks and groans more than notes |
-| **Impossible** | Artificial ratios (golden, pi ...) whose high partials ring longer than the low ones |
+| **String** | Harmonic and slightly stiff, a real bowed string: a clean tone from a light bow to a full one. Bowing near the bridge (alt Size anticlockwise) is thin and bright, further along round and full |
+| **Bowl** | A singing bowl rubbed with a leather stick: it sings on its fundamental, each mode a pair that beats slowly, and rings long. Pressed hard it chatters |
+| **Glass** | A wine glass under a wet finger: below a quarter of Blend it doesn't speak, then a pure, bright tone |
+| **Plate** | Dense, inharmonic: scraping and squealing, growing into cymbal wash |
+| **Wood** | Dark and short, through a springy contact: it creaks and groans (slow and heavy: a creaking door) |
+| **Impossible** | Artificial ratios (golden, pi ...) whose high partials ring longer than the low ones; chaotic when bowed slowly |
 
 ## Alt layer (hold Source)
 | Control | Does | Default |
@@ -96,6 +103,8 @@ defaults.
 
 ## Notes
 - The bow builds up: a single click from rest is a light scrape on purpose; keep turning for the full tone.
+- The bow is physical, so the same turn can give a tone one moment and a scratch the next, as a real bow does:
+  heavier Blend or a slower turn tips it towards scratches and creaks.
   Below about ten clicks a second each click is its own little scrape; turning faster joins them into one bow.
 - Choking takes the energy out of the body (as a hand on a bell would), not the volume: a partly choked sound rings
   on, quieter, from where you left it.

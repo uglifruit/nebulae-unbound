@@ -6,8 +6,8 @@
 #    armhf for the module (toolchain-armhf.cmake) and native for the tests.
 # 3. The core tests run natively (SSE) and under qemu-arm (the NEON build).
 # 4. The plugin's ABI is checked against what the module's scsynth accepts (the stock plugins' attributes).
-# Output: firmware/dist/specsnap/SpecSnap.so, SpecBands.so and Hindsight.so (+ .sha256 each; SpecBands = sc_spectral's
-# engine, Hindsight = sc_hindsight's tape). Needs: arm-linux-gnueabihf-g++, cmake, git, qemu-user-static.
+# Output: firmware/dist/specsnap/SpecSnap.so, SpecBands.so, Hindsight.so, Rosin.so and Vessel.so (+ .sha256 each; SpecBands =
+# sc_spectral's engine, Hindsight = sc_hindsight's tape, Rosin = sc_friction's bowed bodies, Vessel = sc_vessel's chambers). Needs: arm-linux-gnueabihf-g++, cmake, git, qemu-user-static.
 set -e
 REPO=/mnt/c/Users/andyu/Documents/NebulaePD
 SC_COMMIT=95e9507e4f9c07755e297acef29fd0bccc433ed3     # tag Version-3.10.4
@@ -47,6 +47,14 @@ echo "=== Hindsight core tests, native"
 $W/build-native/test_hindsight
 echo "=== Hindsight core tests, armhf under qemu"
 qemu-arm-static -L /usr/arm-linux-gnueabihf $W/build-arm/test_hindsight
+echo "=== Rosin core tests, native"
+$W/build-native/test_rosin
+echo "=== Rosin core tests, armhf under qemu"
+qemu-arm-static -L /usr/arm-linux-gnueabihf $W/build-arm/test_rosin
+echo "=== Vessel core tests, native"
+$W/build-native/test_vessel
+echo "=== Vessel core tests, armhf under qemu"
+qemu-arm-static -L /usr/arm-linux-gnueabihf $W/build-arm/test_vessel
 
 RE=arm-linux-gnueabihf-readelf
 fail=0
@@ -85,9 +93,11 @@ echo "exported functions: $exported"
 abi_check $W/build-arm/SpecSnap.so
 abi_check $W/build-arm/SpecBands.so
 abi_check $W/build-arm/Hindsight.so
+abi_check $W/build-arm/Rosin.so
+abi_check $W/build-arm/Vessel.so
 [ $fail = 0 ] || exit 1
 
-for U in SpecSnap SpecBands Hindsight; do
+for U in SpecSnap SpecBands Hindsight Rosin Vessel; do
     cp $W/build-arm/$U.so $OUT/$U.so
     cp $REPO/sc/ugens/specsnap/classes/$U.sc $OUT/$U.sc
     (cd $OUT && sha256sum $U.so > $U.so.sha256 && cat $U.so.sha256)
