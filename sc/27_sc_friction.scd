@@ -1,5 +1,6 @@
 // nebconfigbegin
 // pitchsteps,hold
+// speedsteps,hold
 // ignoregate,record,freeze,source
 // gatelevels,record,file,freeze,source
 // nebconfigend
@@ -274,7 +275,7 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 	~frState = (start: 0.4, size: 0.5, density: 0.6, overlap: 0, window: 0.5, blend: 0.5, pitch: 0.6, mat: 0,
 		frz: 0, src: 0, snap: 0, offB: 0.08, gate: [0, 0], damp: [0, 0], gateEng: [0, 0], tGate: nil,
 		strikes: 0, lastReset: 0, fileState: 0, filePress: -100, fileHeldDone: false, matAt: -100,
-		gotSpeedSteps: false, gotPitchSteps: false, gotLevels: false, lastSpeed: nil, lastPitch: nil,
+		gotSpeedSteps: false, gotPitchSteps: false, gotLevels: false, lastSpeed: nil, lastPitch: nil, cv: 0,
 		dirty: true, loaded: now);
 	~frAltKeys.do { |k| ~frState[k] = ~frAltDefaults[k] };
 	~frState[\offB] = 0.08;
@@ -312,6 +313,7 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 		\window, { if(v != st[\window], { st[\window] = v; st[\dirty] = true }) },
 		\blend, { st[\blend] = v },
 		\speedsteps, { st[\gotSpeedSteps] = true; ~frSteps.(0, v, now) },
+		\speedcv, { st[\cv] = v },
 		\pitchsteps, { if(st[\gotPitchSteps].not, { st[\gotPitchSteps] = true; st[\pitch] = 0.6; st[\dirty] = true });
 			~frSteps.(1, v, now) },
 		// firmware before uf2_17: Speed's position bows / chokes A, roughly (its acceleration undone, as Clockwork)
@@ -423,16 +425,25 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 		level: if(~frRosin, { ~frRo[st[\mat]][\lv] }, { ~frMats[st[\mat]][\level] }))
 };
 
-// the gestures at time `now`: [bow, choke] per body, from the encoders and the jacks (a held bow gate places a
-// bow at 0.5 that settles in over 0.1 s; a damp gate = a choke of 0.8; a choke beats a bow in the synth)
+// the Speed jack as a turn (firmware uf2_20: speedsteps,hold sends it alone as speedcv, about -1 .. +1 for
+// -5 .. +5 V): positive = clockwise, negative = anticlockwise, the same strength as turning at x5 the voltage in
+// detents/s over the gesture's scale; a deadband round 0 V. Both bodies / chambers at once (the owner's pick)
+~cvTurn = { |cv, sens = 1|
+	var c = cv ? 0, dz = 0.02;
+	[if(c > dz, { ~gestBowCurve.((c - dz) * 5 * sens) }, 0), if(c < dz.neg, { ~gestChokeCurve.((c.neg - dz) * 5 * sens) }, 0)]
+};
+// the gestures at time `now`: [bow, choke] per body, from the encoders, the Speed jack (both bodies) and the gate
+// jacks (a held bow gate places a bow at 0.5 that settles in over 0.1 s; a damp gate = a choke of 0.8; a choke beats a
+// bow in the synth); the strongest of each wins
 ~frGestures = { |now|
 	var st = ~frState, sens = ~frSens.(st[\pitch_alt]), dt = if(st[\tGate].isNil, 0, { (now - st[\tGate]).clip(0, 0.1) });
+	var cv = ~cvTurn.(st[\cv], sens);
 	st[\tGate] = now;
 	[0, 1].collect { |x|
 		var e = ~gestOut.(~frG[x], now, ~gestCfg, sens);
 		if(st[\gate][x] == 1, { st[\gateEng][x] = st[\gateEng][x] + ((1 - st[\gateEng][x]) * (1 - (dt.neg / 0.1).exp)) },
 			{ st[\gateEng][x] = 0 });
-		[max(e[0], 0.5 * st[\gateEng][x]), max(e[1], 0.8 * st[\damp][x]), e[2]]
+		[max(max(e[0], 0.5 * st[\gateEng][x]), cv[0]), max(max(e[1], 0.8 * st[\damp][x]), cv[1]), e[2]]
 	}
 };
 
@@ -527,6 +538,7 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 ~frSent = ();
 ~frCtx = (core: 1000);
 ~frLevel = 0.3;
+~frStrike = 0.03;      // a strike's height (0.4 until the owner's first hardware try: 16 dB over a steady bow)
 ~frLog = { |text| if(~frQuiet != true, { ("sc_friction " ++ text).postln }) };
 ~frSet = { |k, v| if(~frSent[k] != v, { ~frSent[k] = v; ~frSend.([\n_set, ~frCtx[\core], k, v]) }) };
 ~frSetN = { |k, arr| var r = arr.collect { |v| v.asFloat }; if(~frSent[k] != r, { ~frSent[k] = r; ~frSend.([\n_setn, ~frCtx[\core], k, r.size] ++ r) }) };
@@ -563,6 +575,8 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 		~frSet.(\tilt, pl[\tilt].round(0.001));
 		~frSet.(\smax, pl[\smax].round(0.01));
 		~frSet.(\level, (~frLevel * pl[\level]).round(0.0001));
+		// a strike as loud as a steady bow on every material (the level balances the bowing: divided out here)
+		~frSet.(\strikeAmp, (~frStrike / pl[\level]).round(0.0001));
 		~frLast[\glide] = pl[\glide];
 		~frLast[\plan] = pl;
 	});
@@ -592,7 +606,7 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 if(~nrtTest.isNil, {
 	s.waitForBoot({
 		var names = [\start, \size, \density, \overlap, \window, \blend, \speed, \pitch, \speedsteps, \pitchsteps,
-			\record, \filestate, \source, \freeze, \reset, \recordgate, \filegate, \freezegate, \sourcegate,
+			\speedcv, \record, \filestate, \source, \freeze, \reset, \recordgate, \filegate, \freezegate, \sourcegate,
 			\start_alt, \size_alt, \density_alt, \overlap_alt, \window_alt, \blend_alt, \pitch_alt];
 		var pending = false;
 		~frDefs.value.do(_.add);

@@ -108,6 +108,9 @@ The panel table above is now the spec (alt Window: vent size).
    fixed stroke of air (more mechanical, a pump you can count)?
 
 ## The patch (how the panel is wired)
+- **Speed jack** (2026-12-30, the owner; firmware uf2_20 `speedcv`): works both chambers at once, positive = pump,
+  negative = vent (Friction's `~cvTurn`: the gesture curves, a 0.02 deadband); the strongest of the encoder and the
+  jack wins on each chamber.
 - **Gesture:** Friction's estimator block (copied verbatim): clockwise = its bow amount -> pump flow (full pump
   3 x sqrt(volume): bigger chambers take more air), anticlockwise = its choke amount -> vent opening (x vent size,
   alt Window). Still = no flow (the voices' draw and the leak only).

@@ -183,6 +183,17 @@ LOGIC = r"""(
 ~t.(~vsState[\window_alt] == 0.15, "  then follows it", ~vsState[\window_alt]);
 ~t.(~vsInGain.(0) == 0 and: { ~vsInGain.(1) > 0.9 }, "alt Blend: the input off fully anticlockwise, full clockwise", [~vsInGain.(0), ~vsInGain.(1)]);
 ~t.(~vsConnect.(0) == 0 and: { ~vsConnect.(0.015) == 0 } and: { ~vsConnect.(1) == 1 }, "Overlap: the chambers apart at 0", [~vsConnect.(0), ~vsConnect.(1)]);
+// the Speed jack (uf2_20 speedcv): both chambers, both ways, a deadband, the encoders on top
+~vsReset.(0);
+~vsHandle.(\speedcv, 0.01, 2); ~p = ~tick.([], 1.9, 2.1);
+~t.(~p[\pumpA] == 0 and: { ~p[\pumpB] == 0 } and: { ~p[\ventA] == 0 }, "Speed jack near 0 V: nothing (deadband)", [~p[\pumpA], ~p[\pumpB]]);
+~vsHandle.(\speedcv, 0.3, 2.2); ~p = ~tick.([], 2.11, 2.3);
+~t.(~p[\pumpA] > 1 and: { ~p[\pumpB] == ~p[\pumpA] } and: { ~p[\ventA] == 0 }, "Speed jack +1.5 V: both chambers pumped alike", [~p[\pumpA], ~p[\pumpB]]);
+~vsHandle.(\speedcv, -0.4, 2.4); ~p = ~tick.([], 2.31, 2.5);
+~t.(~p[\ventA] > 0.2 and: { ~p[\ventB] == ~p[\ventA] } and: { ~p[\pumpA] == 0 }, "Speed jack negative: both vented", [~p[\ventA], ~p[\ventB]]);
+~vsHandle.(\speedcv, 0, 2.6);
+~p = ~tick.(~encEvents.(\pitchsteps, { 12 }, 3, 4.5), 2.61, 4.3);
+~t.(~p[\pumpB] > 0.5 and: { ~p[\pumpA] == 0 }, "Speed jack at 0 V, Pitch turned: only B pumps (the encoders work as before)", [~p[\pumpA], ~p[\pumpB]]);
 "VSTEST done".postln;
 0.exit;
 )
@@ -249,6 +260,8 @@ File.mkdir(~defdir);
 ~score.(\reset, ~a.(12, 1, 9) ++ [[3, \resetgate, 1], [3.1, \resetgate, 0], [6, \resetgate, 1], [6.1, \resetgate, 0]], 10, ~base);
 ~score.(\input, [], 6, ~base ++ [[\blend_alt, 1.0]]);
 ~score.(\pitchcv, ~a.(12, 1, 6) ++ [[3.5, \pitch, 0.8]], 6, ~base);
+// the Speed jack: +1.5 V for 3 s (both chambers pumped: the reed and the free reed), then -2 V (both vented)
+~score.(\speedcv, [[1, \speedcv, 0.3], [4, \speedcv, -0.4], [4.5, \speedcv, 0]], 7, ~base);
 // stress: everything at random every 5 ms for 40 s (a fixed seed), bursts on both encoders, then both vented hard
 thisThread.randSeed = 2468;
 ~ev = [];
@@ -269,7 +282,7 @@ thisThread.randSeed = 2468;
 )
 """
 NAMES = ["boot", "pumpA", "pumpB", "vent", "steal", "stealp", "relief0", "relief1", "couple0", "couple1", "chords", "gate",
-         "reset", "input", "pitchcv", "stress"]
+         "reset", "input", "pitchcv", "speedcv", "stress"]
 
 
 def inputs():
@@ -400,6 +413,13 @@ def analyse(R):
         y = mono(R["pitchcv"])
         f1, f2 = peak_freq(seg(y, 2.5, 3.4), 120, 142), peak_freq(seg(y, 4.5, 5.5), 245, 280)
         check(abs(T.cents(f2 / f1, 2)) < 30, f"the Pitch jack +1 V: an octave up ({f1:.1f} -> {f2:.1f} Hz)")
+    if has("speedcv"):
+        y = mono(R["speedcv"])
+        a, b = band(seg(y, 3, 4), C3), band(seg(y, 3, 4), 2 * C3)
+        e = env(y)
+        t30 = T.t_db(e, 4.0, 30)
+        check(a > 1e-4 and b > 1e-4 and rms(seg(y, 3, 4)) > 0.02, f"Speed jack +1.5 V: both chambers pumped (the reed {20 * np.log10(a + 1e-12):.0f} dB, the free reed {20 * np.log10(b + 1e-12):.0f} dB)")
+        check(t30 is not None and t30 < 0.6, f"  -2 V: both vented (-30 dB in {t30} s)")
     if has("stress"):
         y = mono(R["stress"])
         lv = rms(seg(y, 1, 40))

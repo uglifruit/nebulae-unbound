@@ -1,5 +1,6 @@
 // nebconfigbegin
 // pitchsteps,hold
+// speedsteps,hold
 // ignoregate,record,file,freeze,source
 // gatelevels,record,file,freeze,source
 // nebconfigend
@@ -202,7 +203,7 @@ functions and the SynthDef are defined.
 	~vsState = (start: 0.4, size: 0.0, density: 0.5, overlap: 0, window: 0.55, blend: 0.4, pitch: 0.6,
 		valve: ~vsDefaultValves.copy, gate: [0, 0, 0, 0, 0], latch: (), fileState: 0, resetLevel: 0, resetT: -100,
 		gotResetGate: false, lastReset: 0, gotSpeedSteps: false, gotPitchSteps: false, gotLevels: false,
-		lastSpeed: nil, lastPitch: nil, loaded: now);
+		lastSpeed: nil, lastPitch: nil, cv: 0, loaded: now);
 	~vsAltKeys.do { |k| ~vsState[k] = ~vsAltDefaults[k] };
 	~vsPicks = ();
 	~vsG = [~gestNew.value, ~gestNew.value];
@@ -246,6 +247,7 @@ functions and the SynthDef are defined.
 		\window, { st[\window] = v },
 		\blend, { st[\blend] = v },
 		\speedsteps, { st[\gotSpeedSteps] = true; ~vsSteps.(0, v, now) },
+		\speedcv, { st[\cv] = v },
 		\pitchsteps, { if(st[\gotPitchSteps].not, { st[\gotPitchSteps] = true; st[\pitch] = 0.6 }); ~vsSteps.(1, v, now) },
 		// firmware before uf2_17: Speed's position pumps / vents A, roughly (its acceleration undone, as Friction)
 		\speed, {
@@ -315,10 +317,19 @@ functions and the SynthDef are defined.
 };
 
 // the state at time `now` -> the synth's settings
+// the Speed jack as a turn (firmware uf2_20: speedsteps,hold sends it alone as speedcv, about -1 .. +1 for
+// -5 .. +5 V): positive = clockwise, negative = anticlockwise, the same strength as turning at x5 the voltage in
+// detents/s over the gesture's scale; a deadband round 0 V. Both bodies / chambers at once (the owner's pick)
+~cvTurn = { |cv, sens = 1|
+	var c = cv ? 0, dz = 0.02;
+	[if(c > dz, { ~gestBowCurve.((c - dz) * 5 * sens) }, 0), if(c < dz.neg, { ~gestChokeCurve.((c.neg - dz) * 5 * sens) }, 0)]
+};
 ~vsPlan = { |now|
 	var st = ~vsState, vol = ~vsVol.(st[\density]), sens = ~vsSens.(st[\pitch_alt]), pm = ~vsPumpMax.(vol);
 	var vent = ~vsVent.(st[\window_alt]);
-	var ge = [0, 1].collect { |x| ~gestOut.(~vsG[x], now, ~gestCfg, sens) };
+	// the encoders, and the Speed jack on both chambers (the strongest wins)
+	var cv = ~cvTurn.(st[\cv], sens);
+	var ge = [0, 1].collect { |x| var e = ~gestOut.(~vsG[x], now, ~gestCfg, sens); [max(e[0], cv[0]), max(e[1], cv[1])] };
 	(pumpA: pm * ge[0][0], pumpB: pm * ge[1][0], ventA: vent * ge[0][1], ventB: vent * ge[1][1],
 		connect: ~vsConnect.(st[\overlap]), leak: ~vsLeak.(st[\density_alt]), vol: vol, relief: ~vsRelief.(st[\window]),
 		tension: ~vsTension.(st[\size_alt]), air: ~vsAir.(st[\blend]), mach: ~vsMach.(st[\blend]),
@@ -412,7 +423,7 @@ functions and the SynthDef are defined.
 if(~nrtTest.isNil, {
 	s.waitForBoot({
 		var names = [\start, \size, \density, \overlap, \window, \blend, \speed, \pitch, \speedsteps, \pitchsteps,
-			\record, \filestate, \source, \freeze, \reset, \resetgate, \recordgate, \filegate, \freezegate, \sourcegate,
+			\speedcv, \record, \filestate, \source, \freeze, \reset, \resetgate, \recordgate, \filegate, \freezegate, \sourcegate,
 			\start_alt, \size_alt, \density_alt, \overlap_alt, \window_alt, \blend_alt, \pitch_alt];
 		var pending = false;
 		~vsDefs.value.do(_.add);

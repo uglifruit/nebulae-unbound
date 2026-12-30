@@ -153,6 +153,16 @@ PC, live (`tools/sc_friction_tests.py live`, both bodies bowed hard, 16 modes ea
 (Clockwork 8.6 %, Harmonium 8.3 %, Interferometer 3.0 %). One synth, 32 `Ringz` with three inputs each, the rest
 control rate. If the module struggles: fewer modes (`~frN`, the SynthDef's array size) is the first lever.
 
+## The Speed jack and the strike (2026-12-30, after the owner's first hardware try)
+- **Speed jack** (firmware uf2_20: `speedsteps,hold` in the config chunk, the jack alone as `speedcv`): it turns both
+  bodies at once (the owner's pick of the splits): positive = a bow of `~gestBowCurve((cv - 0.02) x 5 x sens)`,
+  negative = a choke likewise, a deadband of 0.02 (~0.1 V); the strongest of the encoder, the jack and the gate jacks
+  wins on each body. `~cvTurn` is shared with Vessel. Before uf2_20 there is no `speedcv` and the jack does nothing
+  (the brief's "Speed CV unused" until then).
+- **Strike:** "far far far too loud next to bowing": it peaked at 0.98 (into the soft clip), 16 dB over a steady
+  bow, and the per-material levels (which lift the weaker bowing of Bowl, Glass, Wood) lifted it up to 11 dB more.
+  Now its height is `~frStrike` (0.03; 0.07 still measured +8 dB) divided by the material's level: about a steady bow's level everywhere.
+
 ## Rosin: real stick-slip (built 2026-12-30, the owner: "Roll rosin into friction")
 The Rosin idea from the owner's list of follow-ups (stick-slip: creaks, squeaks, bowed metal) went into Friction
 as its phase 2: the **Rosin** UGen (`sc/ugens/specsnap/src/core/rosin.*`, `src/rosin_plugin.cpp`,

@@ -8,6 +8,7 @@ lit:
 | Jack | Patch |
 |---|---|
 | Out L / R | Your mixer |
+| Speed | Optional: a CV works both chambers (+ pumps, - vents; firmware uf2_20) |
 | Pitch | Optional: 1 V/oct (tunes every voice, never pumps) |
 | Record / File / Freeze / Source / Reset | Optional: a valve open while the gate is high |
 

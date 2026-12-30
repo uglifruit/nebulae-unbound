@@ -11,7 +11,8 @@ a string does. Bow speed and pressure decide what happens: a steady tone, an air
 
 **Bank:** SuperCollider (the page and button are in `nebulae_banks.txt` on the stick).
 
-**Firmware:** uf2_19 is best (every encoder step reaches the patch). uf2_18 works too (Pitch's raw steps, a clean
+**Firmware:** uf2_20 is best (the Speed jack bows and chokes; every encoder step reaches the patch). uf2_19 and
+uf2_18 work too, without the Speed jack (Pitch's raw steps, a clean
 1V/oct Pitch jack, the four jacks as held gates; the patch fills in the steps it drops); uf2_17 has Speed's raw
 steps. Older firmware: the encoders bow and choke roughly from their positions, the jacks toggle the buttons, and
 Pitch doesn't tune.
@@ -41,6 +42,7 @@ Friction still plays, with its first engine: a bow made of pulses and noise inst
 |---|---|
 | **Speed** (the encoder) | Body A. **Clockwise bows it**: a single click is a light scrape, steady turning a full bowed tone, fast turning a hard bow. **Anticlockwise chokes it**: slowly = a gradual damping (the high partials die first, the sound darkens), fast = silence within a fraction of a second, with no click and nothing coming back. **Still** = it rings on by itself. Only the turning counts, never the position: turn as far as you like |
 | **Pitch** (the encoder) | Body B, the same way |
+| **Speed** jack | Turns both bodies at once, as if you turned the encoders: positive voltage bows (more = harder), negative chokes, 0 V does nothing. Full strength at about ±2.5 V; an LFO or envelope bows and damps hands-free, and the encoders still play each body on top (needs firmware uf2_20) |
 | **Pitch** jack | 1 V/oct for both bodies. It tunes; it never bows or chokes |
 | **Start** | Tuning: C1 to C6, both bodies (each material sits in its own octave above it) |
 | **Size** | Body size: stretches the spacing of the partials (a string turns bell-like towards either end) and lengthens the ring clockwise. The fundamental stays put |
@@ -56,7 +58,7 @@ Friction still plays, with its first engine: a bow made of pulses and noise inst
 | **Freeze** | Sustain: the bodies hardly lose any energy (ring times x 10), so they sing until you choke them | lit = sustain |
 | **Source** tap | Input: the audio input excites both bodies (a drum loop or a contact mic rings them; a matching note makes them sing). Hold Source for the alt layer, as always | lit = input on |
 | **Record** | Snap B's interval to unison, a near unison, minor / major third, fourth, fifth or octave (up or down: the nearest to alt Start) | lit = snapped |
-| **Reset** (button or gate) | Strike both bodies, like a soft mallet | — |
+| **Reset** (button or gate) | Strike both bodies, like a soft mallet: about as loud as a steady bow, on every material | — |
 | **Record** jack | Bow A while the gate is high (a steady medium bow) | — |
 | **File** jack | Bow B while high | — |
 | **Freeze** jack | Damp A while high | — |

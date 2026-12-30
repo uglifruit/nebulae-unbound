@@ -8,7 +8,8 @@ silent. A safety valve on each chamber chatters when the pressure runs away.
 
 **Bank:** SuperCollider (the page and button are in `nebulae_banks.txt` on the stick).
 
-**Firmware:** uf2_19 is best (every encoder step reaches the patch). uf2_18 works (Pitch's raw steps, a clean 1V/oct
+**Firmware:** uf2_20 is best (the Speed jack pumps and vents; every encoder step reaches the patch). uf2_19 and
+uf2_18 work without the Speed jack (Pitch's raw steps, a clean 1V/oct
 Pitch jack, the jacks as held gates); uf2_16 for Reset's jack held open. Older firmware: the encoders pump roughly
 from their positions.
 
@@ -37,6 +38,7 @@ the instrument only beeps softly every 2 seconds, and the SC log (`zz_sc_log`) s
 |---|---|
 | **Speed** (the encoder) | Chamber A. **Clockwise pumps air in**: the faster you turn, the more air (a chuff with every stroke). **Anticlockwise opens the vent**: the faster, the wider (a hiss); a flick lets it all out. **Still** = the vent shuts and the pressure holds, except for what the open voices use and a little leak. Only the turning counts, never the position |
 | **Pitch** (the encoder) | Chamber B, the same way |
+| **Speed** jack | Works both chambers at once, as if you turned the encoders: positive voltage pumps (more = faster), negative opens the vents, 0 V does nothing. Full strength at about ±2.5 V; the encoders still work each chamber on top (needs firmware uf2_20) |
 | **Pitch** jack | 1 V/oct for every voice. It tunes; it never pumps or vents |
 | **Start** | The root: C1 to C5 |
 | **Size** | Chord set: the five voices' pitches. Eight steps: octaves, fifths, sus4, minor 7, harmonics, cluster, Bhairav, quartal |

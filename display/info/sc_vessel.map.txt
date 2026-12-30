@@ -10,7 +10,7 @@ about = A SuperCollider drone machine made of air. Two chambers, A and B, fill w
 
 [main]
 pitch = PUMP / VENT B; jack = 1V/oct | Chamber B, the same way / 1 V/oct for every voice. It tunes; it never pumps or vents
-speed = PUMP / VENT A | Chamber A. Clockwise pumps air in: the faster you turn, the more air (a chuff with every stroke). Anticlockwise opens the vent: the faster, the wider (a hiss); a flick lets it all out. Still = the vent shuts and the pressure holds, except for what the open voices use and a little leak. Only the turning counts, never the position
+speed = PUMP / VENT A | Chamber A. Clockwise pumps air in: the faster you turn, the more air (a chuff with every stroke). Anticlockwise opens the vent: the faster, the wider (a hiss); a flick lets it all out. Still = the vent shuts and the pressure holds, except for what the open voices use and a little leak. Only the turning counts, never the position / Works both chambers at once, as if you turned the encoders: positive voltage pumps (more = faster), negative opens the vents, 0 V does nothing. Full strength at about ±2.5 V; the encoders still work each chamber on top (needs firmware uf2_20)
 start = ROOT | The root: C1 to C5
 size = CHORD SET | Chord set: the five voices' pitches. Eight steps: octaves, fifths, sus4, minor 7, harmonics, cluster, Bhairav, quartal
 size.values = octaves, fifths, sus4, minor 7, harmonics, cluster, Bhairav, quartal

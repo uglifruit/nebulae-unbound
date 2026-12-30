@@ -8,6 +8,7 @@ lit:
 | Jack | Patch |
 |---|---|
 | Out L / R | Your mixer |
+| Speed | Optional: a CV turns both bodies (+ bows, - chokes; firmware uf2_20) |
 | Pitch | Optional: 1 V/oct (tunes both bodies, never bows) |
 | Record / File | Optional: gates bow A / B while high |
 | Freeze / Source | Optional: gates damp A / B while high |

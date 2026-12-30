@@ -340,6 +340,23 @@ LOGIC = r"""(
 ~msgs = [];
 ~frCommit.(4.6);
 ~t.(~msgs.select { |m| m[2] == \glide and: { m[3] == 0.012 } }.size == 1, "  and the glide ends after 0.4 s", ~msgs.select { |m| m[2] == \glide });
+// the strike: as loud as a steady bow on every material (its height divided by the material's level)
+~frSent = (); ~msgs = []; ~frState[\dirty] = true; ~frCommit.(5);
+~sa = ~msgs.select { |m| m[2] == \strikeAmp };
+~t.(~sa.size == 1 and: { (~sa[0][3] - (~frStrike / ~frPlan.(5)[\level])).abs < 1e-3 } and: { ~frStrike <= 0.05 }, "the strike's height follows the material (x 1 / its level), 0.03 at String", ~sa);
+// the Speed jack (uf2_20 speedcv): both bodies, both ways, a deadband, the encoders on top
+~frReset.(0);
+~frHandle.(\speedcv, 0.01, 2); ~ge = ~frGestures.(2.1);
+~t.(~ge[0][0] == 0 and: { ~ge[1][0] == 0 } and: { ~ge[0][1] == 0 }, "Speed jack near 0 V: nothing (deadband)", ~ge);
+~frHandle.(\speedcv, 0.3, 2.2); ~ge = ~frGestures.(2.3);
+~t.(~ge[0][0] > 0.5 and: { ~ge[1][0] == ~ge[0][0] } and: { ~ge[0][1] == 0 }, "Speed jack +1.5 V: both bodies bowed alike", ~ge);
+~frHandle.(\speedcv, 0.6, 2.4); ~g2 = ~frGestures.(2.5);
+~t.(~g2[0][0] > ~ge[0][0], "  more voltage = a harder bow", [~ge[0][0], ~g2[0][0]]);
+~frHandle.(\speedcv, -0.4, 2.6); ~ge = ~frGestures.(2.7);
+~t.(~ge[0][1] > 0.5 and: { ~ge[1][1] == ~ge[0][1] } and: { ~ge[0][0] == 0 }, "Speed jack negative: both choked", ~ge);
+~frHandle.(\speedcv, 0, 2.8);
+(3, 3.01 .. 4.0).do { |t| ~frSteps.(1, 2, t); ~ge = ~frGestures.(t) };
+~t.(~ge[1][0] > 0.3 and: { ~ge[0][0] == 0 }, "Speed jack at 0 V, Pitch turned: only B bows (the encoders work as before)", ~ge);
 "FRTEST done".postln;
 0.exit;
 )
@@ -497,6 +514,8 @@ File.mkdir(~defdir);
 (0, 0.05 .. 11).do { |t| ~ev = ~ev ++ [[t, \density, (t * 0.37).sin.abs], [t, \overlap, (t * 0.23).sin.abs], [t, \size, (t * 0.31).cos.abs]] };
 ~score.(\changes, ~ev, 12);
 ~score.(\strike, [[0.5, \reset, 1], [0.51, \reset, 0], [1, \reset, 1], [1.01, \reset, 0], [2.5, \reset, 1], [2.51, \reset, 0]], 5);
+// the Speed jack: +1.5 V for 2 s (both bodies bowed), then -2 V (both choked)
+~score.(\speedcv, [[1, \speedcv, 0.3], [3, \speedcv, -0.4], [3.5, \speedcv, 0]], 6, [[\overlap, 0]]);
 ~score.(\input, [[0.5, \source, 1]], 8);
 // stress: everything at random every 5 ms for 50 s (a fixed seed), bursts on both encoders, then both choked hard
 thisThread.randSeed = 4321;
@@ -669,7 +688,7 @@ def sc_nrt():
     R = {}
     names = ["boot", "single", "sustain", "sustainfast", "slowrev", "fastrev", "natural", "alternate", "coup0", "coup1",
              "coup1a", "coupbound", "gate", "pitchcv", "pitchonly"] + [f"mat{i}" for i in range(6)] + \
-        ["changes", "strike", "input", "stress"]
+        ["changes", "strike", "speedcv", "input", "stress"]
     for nm in names:
         inp = f"{OUT}/{nm}_in.wav" if nm in ins else None
         y = scsynth_render(nm, inp)
@@ -792,6 +811,19 @@ def analyse(R):
         c = clicks(y, 0.6, 11.5)
         e = env(y)
         check(float(e[50:1100].max()) < 0.9 and noclick(c, "any"), f"changes during sound (material, density, coupling, size): no spikes (peak frame {e[50:1100].max():.3f}), no clicks (loudest 2 ms above 12 kHz {c[0]:.0f} dB, at {c[1]:.3f} s)")
+    if has("strike", "sustain"):
+        # the owner, first hardware try: "STRIKE is far far far too loud next to bowing" (it was +16 dB)
+        es = float(env(mono(R["strike"])).max())
+        eb = float(np.percentile(env(mono(R["sustain"]))[200:500], 99))
+        check(db(es, eb) < 4, f"Reset: a strike about as loud as a steady bow ({db(es, eb):+.1f} dB)")
+    if has("speedcv"):
+        y = R["speedcv"]
+        lv = rms(seg(mono(y), 2, 3))
+        l_, r_ = rms(seg(y[:, 0], 2, 3)), rms(seg(y[:, 1], 2, 3))
+        e = env(mono(y))
+        t40 = t_db(e, 3.0, 40)
+        check(lv > 0.02 and min(l_, r_) > 0.3 * max(l_, r_), f"Speed jack +1.5 V: both bodies bowed (rms {lv:.3f}, L {l_:.3f} R {r_:.3f})")
+        check(t40 is not None and t40 < 0.4, f"  -2 V: both choked (-40 dB in {t40} s)")
     if has("strike"):
         e = env(mono(R["strike"]))
         check(e[2:45].max() < 1e-6 and e[100:110].max() > 0.01 and e[250:260].max() > 0.01, f"Reset: a strike rings (not in the first second) ({e[100:110].max():.3f})")
@@ -841,7 +873,7 @@ ROSIN_CLASSES = os.path.join(ROOT, "sc", "ugens", "specsnap", "classes").replace
 OUTR = OUT + "/rosin"
 ROSIN_NAMES = ["boot", "single", "sustain", "sustainfast", "slowrev", "fastrev", "natural", "alternate", "coup0",
                "coup1", "coup1a", "coupbound", "gate", "pitchcv", "pitchonly"] + [f"mat{i}" for i in range(6)] + \
-    ["changes", "strike", "input", "stress"]
+    ["changes", "strike", "speedcv", "input", "stress"]
 
 
 def sc_rosin(names=None):

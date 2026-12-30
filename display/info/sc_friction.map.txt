@@ -10,7 +10,7 @@ about = A SuperCollider instrument played with the two encoders as a bow and a d
 
 [main]
 pitch = BOW / CHOKE B; jack = 1V/oct | Body B, the same way / 1 V/oct for both bodies. It tunes; it never bows or chokes
-speed = BOW / CHOKE A | Body A. Clockwise bows it: a single click is a light scrape, steady turning a full bowed tone, fast turning a hard bow. Anticlockwise chokes it: slowly = a gradual damping (the high partials die first, the sound darkens), fast = silence within a fraction of a second, with no click and nothing coming back. Still = it rings on by itself. Only the turning counts, never the position: turn as far as you like
+speed = BOW / CHOKE A | Body A. Clockwise bows it: a single click is a light scrape, steady turning a full bowed tone, fast turning a hard bow. Anticlockwise chokes it: slowly = a gradual damping (the high partials die first, the sound darkens), fast = silence within a fraction of a second, with no click and nothing coming back. Still = it rings on by itself. Only the turning counts, never the position: turn as far as you like / Turns both bodies at once, as if you turned the encoders: positive voltage bows (more = harder), negative chokes, 0 V does nothing. Full strength at about ±2.5 V; an LFO or envelope bows and damps hands-free, and the encoders still play each body on top (needs firmware uf2_20)
 start = TUNING | Tuning: C1 to C6, both bodies (each material sits in its own octave above it)
 size = BODY | Body size: stretches the spacing of the partials (a string turns bell-like towards either end) and lengthens the ring clockwise. The fundamental stays put
 density = RESONANCES | How many resonances each body has: 3 to 16. Fewer = purer; turning it down lets the extra ones ring out
@@ -26,7 +26,7 @@ file.values = String, Bowl, Glass, Plate, Wood, Impossible
 source = INPUT | tap: Input: the audio input excites both bodies (a drum loop or a contact mic rings them; a matching note makes them sing). Hold Source for the alt layer, as always / Damp B while high
 source.note = jack: damp B
 source.led = lit = input on
-reset = STRIKE | Strike both bodies, like a soft mallet
+reset = STRIKE | Strike both bodies, like a soft mallet: about as loud as a steady bow, on every material
 freeze = SUSTAIN | Sustain: the bodies hardly lose any energy (ring times x 10), so they sing until you choke them / Damp A while high
 freeze.note = jack: damp A
 freeze.led = lit = sustain
