@@ -33,6 +33,10 @@ topokits = GRIDS KITS           # Grids, through topo, playing your sample kits
 resonator = ECHON               # Morphor ECHON
 pearls = BEADS                  # Mutable Instruments Beads (XponentOneAudio's port)
 avalon = TERRARIUM              # Synthesis Technology E350 / E352 (Ian Hoogeboom's instrument)
+murmur = SWEET NOTHINGS         # daylight noise's sweet nothings
+mutual = LYRA-8 FX              # SOMA Laboratory Lyra-8 FX (its delay and self-modulation)
+observatory = NO-INPUT MIXER    # no-input mixing (and Dark Matter, which is horizon's nickname)
+granular_plus = GRANULAR LOOPER+   # Qu-Bit's granular looper (the factory a_granularlooper, plus)
 
 # --- what it is (no model named in the guide) ---
 stretch = TIME STRETCH
@@ -67,6 +71,16 @@ sc_spectral = SPECTRAL CLOUDS   # Spectral Clouds / WorkshopSpectral (the Pd spe
 mimic = PHRASE RECORDER
 tabla = TABLA
 sc_west = WEST COAST
+tetrad = OSC NETWORK
+sc_mainspring = MUSIC BOX
+sc_clockwork = WIND-UP MACHINE
+sc_hindsight = TIME MACHINE
+sc_steamworks = STEAMPUNK MACHINE
+sc_harmonium = HARMONIUM
+sc_interferometer = LOCK-IN AMP     # the lab instrument it is built on (the guide's own description)
+sc_friction = BOWED BODIES
+sc_vessel = AIR DRONES
+sc_billow = ENVELOPE REVERB
 
 # --- Qu-Bit's factory instruments ---
 a_granularlooper = GRANULAR LOOPER

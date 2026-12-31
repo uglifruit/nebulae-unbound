@@ -1792,7 +1792,7 @@ Guide: [`17iq_tabla.md`](docs/manual/17iq_tabla.md) · display files: [`tabla.ma
 </details>
 
 <details>
-<summary><b>mutual</b> · MUTUAL — Two delay lines that feed, colour and bend each other at audio rate</summary>
+<summary><b>mutual</b> · LYRA-8 FX — Two delay lines that feed, colour and bend each other at audio rate</summary>
 
 Guide: [`17ir_mutual.md`](docs/manual/17ir_mutual.md) · display files: [`mutual.map.txt`](display/info/mutual.map.txt), [`mutual.help.txt`](display/info/mutual.help.txt)
 
@@ -1828,7 +1828,7 @@ Guide: [`17ir_mutual.md`](docs/manual/17ir_mutual.md) · display files: [`mutual
 </details>
 
 <details>
-<summary><b>observatory</b> · OBSERVATORY — Two no-input-mixer feedback loops that ring, sing, chase each other and pump; your input excites, ducks, recolours and jolts them; strike it, breathe into it, or put another module in its loop</summary>
+<summary><b>observatory</b> · NO-INPUT MIXER — Two no-input-mixer feedback loops that ring, sing, chase each other and pump; your input excites, ducks, recolours and jolts them; strike it, breathe into it, or put another module in its loop</summary>
 
 Guide: [`17is_observatory.md`](docs/manual/17is_observatory.md) · display files: [`observatory.map.txt`](display/info/observatory.map.txt), [`observatory.help.txt`](display/info/observatory.help.txt)
 
@@ -1865,7 +1865,7 @@ Guide: [`17is_observatory.md`](docs/manual/17is_observatory.md) · display files
 </details>
 
 <details>
-<summary><b>tetrad</b> · TETRAD — Four oscillators tuned as ratios of one fundamental and linked by eleven algorithms; from slow related rhythms to complex pitched tones</summary>
+<summary><b>tetrad</b> · OSC NETWORK — Four oscillators tuned as ratios of one fundamental and linked by eleven algorithms; from slow related rhythms to complex pitched tones</summary>
 
 Guide: [`17it_tetrad.md`](docs/manual/17it_tetrad.md) · display files: [`tetrad.map.txt`](display/info/tetrad.map.txt), [`tetrad.help.txt`](display/info/tetrad.help.txt)
 
@@ -1901,7 +1901,7 @@ Guide: [`17it_tetrad.md`](docs/manual/17it_tetrad.md) · display files: [`tetrad
 </details>
 
 <details>
-<summary><b>granular_plus</b> · GRANULAR PLUS — Qu-Bit's granular looper with a fixed loop time, files chosen with the Window knob or CV, and a clock on Reset that locks the loop to beats and, with File lit, the grains too; works on stock firmware, Pi 3 and Pi 4</summary>
+<summary><b>granular_plus</b> · GRANULAR LOOPER+ — Qu-Bit's granular looper with a fixed loop time, files chosen with the Window knob or CV, and a clock on Reset that locks the loop to beats and, with File lit, the grains too; works on stock firmware, Pi 3 and Pi 4</summary>
 
 Guide: [`17iu_granular_plus.md`](docs/manual/17iu_granular_plus.md) · display files: [`granular_plus.map.txt`](display/info/granular_plus.map.txt), [`granular_plus.help.txt`](display/info/granular_plus.help.txt)
 
@@ -1977,7 +1977,7 @@ Guide: [`17in_ricochet.md`](docs/manual/17in_ricochet.md) · display files: [`ri
 </details>
 
 <details>
-<summary><b>murmur</b> · MURMUR — A voice that speaks a word per gate, each linked to the last, sweet to dark; its vowels on your beat, sung onto your note</summary>
+<summary><b>murmur</b> · SWEET NOTHINGS — A voice that speaks a word per gate, each linked to the last, sweet to dark; its vowels on your beat, sung onto your note</summary>
 
 Guide: [`17io_murmur.md`](docs/manual/17io_murmur.md) · display files: [`murmur.map.txt`](display/info/murmur.map.txt), [`murmur.help.txt`](display/info/murmur.help.txt)
 
@@ -2794,7 +2794,7 @@ Guide: [`19k_sc_spectral.md`](docs/manual/19k_sc_spectral.md) · display files: 
 </details>
 
 <details>
-<summary><b>sc_mainspring</b> · SC MAINSPRING — A clockwork music box for your MIDI files</summary>
+<summary><b>sc_mainspring</b> · MUSIC BOX — A clockwork music box for your MIDI files</summary>
 
 Guide: [`19l_sc_mainspring.md`](docs/manual/19l_sc_mainspring.md) · display files: [`sc_mainspring.map.txt`](display/info/sc_mainspring.map.txt), [`sc_mainspring.help.txt`](display/info/sc_mainspring.help.txt)
 
@@ -2831,7 +2831,7 @@ Guide: [`19l_sc_mainspring.md`](docs/manual/19l_sc_mainspring.md) · display fil
 </details>
 
 <details>
-<summary><b>sc_clockwork</b> · SC CLOCKWORK — Two clockwork mechanisms you wind by hand, coupled or apart, that run down on their own</summary>
+<summary><b>sc_clockwork</b> · WIND-UP MACHINE — Two clockwork mechanisms you wind by hand, coupled or apart, that run down on their own</summary>
 
 Guide: [`19m_sc_clockwork.md`](docs/manual/19m_sc_clockwork.md) · display files: [`sc_clockwork.map.txt`](display/info/sc_clockwork.map.txt), [`sc_clockwork.help.txt`](display/info/sc_clockwork.help.txt)
 
@@ -2868,7 +2868,7 @@ Guide: [`19m_sc_clockwork.md`](docs/manual/19m_sc_clockwork.md) · display files
 </details>
 
 <details>
-<summary><b>sc_hindsight</b> · SC HINDSIGHT — The last 30 minutes of your input, always recorded</summary>
+<summary><b>sc_hindsight</b> · TIME MACHINE — The last 30 minutes of your input, always recorded</summary>
 
 Guide: [`19n_sc_hindsight.md`](docs/manual/19n_sc_hindsight.md) · display files: [`sc_hindsight.map.txt`](display/info/sc_hindsight.map.txt), [`sc_hindsight.help.txt`](display/info/sc_hindsight.help.txt)
 
@@ -2905,7 +2905,7 @@ Guide: [`19n_sc_hindsight.md`](docs/manual/19n_sc_hindsight.md) · display files
 </details>
 
 <details>
-<summary><b>sc_steamworks</b> · SC STEAMWORKS — A steampunk clockwork machine</summary>
+<summary><b>sc_steamworks</b> · STEAMPUNK MACHINE — A steampunk clockwork machine</summary>
 
 Guide: [`19o_sc_steamworks.md`](docs/manual/19o_sc_steamworks.md) · display files: [`sc_steamworks.map.txt`](display/info/sc_steamworks.map.txt), [`sc_steamworks.help.txt`](display/info/sc_steamworks.help.txt)
 
@@ -2937,7 +2937,7 @@ Guide: [`19o_sc_steamworks.md`](docs/manual/19o_sc_steamworks.md) · display fil
 </details>
 
 <details>
-<summary><b>sc_harmonium</b> · SC HARMONIUM — A reed organ</summary>
+<summary><b>sc_harmonium</b> · HARMONIUM — A reed organ</summary>
 
 Guide: [`19p_sc_harmonium.md`](docs/manual/19p_sc_harmonium.md) · display files: [`sc_harmonium.map.txt`](display/info/sc_harmonium.map.txt), [`sc_harmonium.help.txt`](display/info/sc_harmonium.help.txt)
 
@@ -2974,7 +2974,7 @@ Guide: [`19p_sc_harmonium.md`](docs/manual/19p_sc_harmonium.md) · display files
 </details>
 
 <details>
-<summary><b>sc_interferometer</b> · SC INTERFEROMETER — A spectral interferometer</summary>
+<summary><b>sc_interferometer</b> · LOCK-IN AMP — A spectral interferometer</summary>
 
 Guide: [`19q_sc_interferometer.md`](docs/manual/19q_sc_interferometer.md) · display files: [`sc_interferometer.map.txt`](display/info/sc_interferometer.map.txt), [`sc_interferometer.help.txt`](display/info/sc_interferometer.help.txt)
 
@@ -3011,7 +3011,7 @@ Guide: [`19q_sc_interferometer.md`](docs/manual/19q_sc_interferometer.md) · dis
 </details>
 
 <details>
-<summary><b>sc_friction</b> · SC FRICTION — Two bodies played with the encoders</summary>
+<summary><b>sc_friction</b> · BOWED BODIES — Two bodies played with the encoders</summary>
 
 Guide: [`19r_sc_friction.md`](docs/manual/19r_sc_friction.md) · display files: [`sc_friction.map.txt`](display/info/sc_friction.map.txt), [`sc_friction.help.txt`](display/info/sc_friction.help.txt)
 
@@ -3048,7 +3048,7 @@ Guide: [`19r_sc_friction.md`](docs/manual/19r_sc_friction.md) · display files: 
 </details>
 
 <details>
-<summary><b>sc_vessel</b> · SC VESSEL — Pressure Vessel</summary>
+<summary><b>sc_vessel</b> · AIR DRONES — Pressure Vessel</summary>
 
 Guide: [`19s_sc_vessel.md`](docs/manual/19s_sc_vessel.md) · display files: [`sc_vessel.map.txt`](display/info/sc_vessel.map.txt), [`sc_vessel.help.txt`](display/info/sc_vessel.help.txt)
 
@@ -3085,7 +3085,7 @@ Guide: [`19s_sc_vessel.md`](docs/manual/19s_sc_vessel.md) · display files: [`sc
 </details>
 
 <details>
-<summary><b>sc_billow</b> · SC BILLOW — A reverb whose space swells with what you play</summary>
+<summary><b>sc_billow</b> · ENVELOPE REVERB — A reverb whose space swells with what you play</summary>
 
 Guide: [`19t_sc_billow.md`](docs/manual/19t_sc_billow.md) · display files: [`sc_billow.map.txt`](display/info/sc_billow.map.txt), [`sc_billow.help.txt`](display/info/sc_billow.help.txt)
 
