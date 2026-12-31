@@ -15,6 +15,7 @@ Scenarios
   mangle    Start 0.25: a quarter of the hits jump 1-2 slices; Start 1: all jump, up to half the tape; Freeze holds
   fx        reverse, ratchet, transpose, pitch jumps (alt Size), gate, density, stutter (alt Blend); no clicks
   blend     WAV: Blend 0 = the straight tape (the file), Blend 0.5 = wet and dry in phase
+  gaps      Blend full: nothing loaded = the input; dropped slices / gated tails = the file; alt Pitch = silent
   grab      Record on a 500 ms clock grabs the next bar, which then loops in time (the input muted)
   mono44    a mono 44.1 kHz WAV: tempo from its real length, right pitch, both outputs
   clockstop the clock stops: after 2 s a WAV goes back to its own tempo
@@ -397,6 +398,39 @@ def sc_blend():
 DRYSKIP = 25                            # the 20 ms crossfade input -> tape at the switch
 
 
+def sc_gaps():
+    """Blend fully clockwise, the gaps filled with the original (the owner, 2026-12-31). 1) nothing loaded, the input
+    playing: the output = the input. 2) a WAV, no clock: Density 0 (every slice dropped) = the file; Size 0 (13.5 ms
+    stabs) = the file; then alt Pitch full: the stabs' tails are silent again."""
+    name = "gaps"
+    path = f"{OUT}/{name}/src.wav"
+    write_wav(path, chirp(2.0, SR)[:, 0], SR)
+    log, w, _ = run(name, [(10, CH0 + f" \\; ch_tload {path}"), (1200, "\\; ch_tclk 500")], 4000)
+    no_errors(name, log)
+    a, b = w[int(1.5 * SR):int(3.6 * SR)], w[int(1.5 * SR):int(3.6 * SR), 2]
+    err = float(max(np.abs(a[:, 0] - b).max(), np.abs(a[:, 1] - b).max()))
+    check(name, err < 1e-5 and np.abs(b).max() > 0.3, f"nothing loaded: the input passes (max diff {err:.6f})")
+
+    f = chirp(4.0, SR)
+    steps = [(10, CH0 + " \\; density 0")] + FILE + [(5000, "\\; density 1 \\; size 0")] + stream("pitch_alt", 0, 1,
+                                                                                                    8800)
+    log, w, _ = run(name + "_wav", steps, 11000, files={"a.wav": f})
+    f = np.round(f * 32767) / 32767
+    no_errors(name, log)
+    i0, y = tape_expect(f, 3.0, int(1.9 * SR))
+    err, _ = compare(w, i0, y, skip_ms=DRYSKIP)
+    check(name, err < 0.002, f"Density 0: every slice dropped = the file (max diff {err:.5f})")
+    i0, y = tape_expect(f, 3.0, int(5.6 * SR))
+    s = int(2.3 * SR)                                                 # 5.3 .. 8.6 s
+    err = float(np.abs(w[i0 + s:i0 + len(y), :2] - y[s:]).max())
+    check(name, err < 0.005, f"Size 0: 13.5 ms stabs, the rest filled = the file (max diff {err:.5f})")
+    seg = w[int(9.3 * SR):int(10.8 * SR), 0]
+    quiet = float(np.mean(np.abs(seg) < 1e-4))
+    check(name, quiet > 0.6, f"alt Pitch full: the stabs' tails silent ({quiet:.0%} of samples)")
+    n, mx_ = clicks(w[int(2.8 * SR):, 0], 0.1)
+    check(name, n == 0, f"no clicks (max step {mx_:.3f})")
+
+
 def sc_grab():
     """Clock 500 ms from 1.2 s (bars 1.2, 3.2, 5.2 ...), the input = a 2 s loop restarted every bar. Record at 1.5 s ->
     the grab runs 3.2..5.2 s, then plays and loops; the input is muted at 5.3 s."""
@@ -571,7 +605,7 @@ def sc_cpu():
 
 
 SCEN = dict(notempo=sc_notempo, clock=sc_clock, divs=sc_divs, source=sc_source, mangle=sc_mangle, fx=sc_fx,
-            blend=sc_blend, grab=sc_grab, mono44=sc_mono44, clockstop=sc_clockstop, filehold=sc_filehold,
+            blend=sc_blend, gaps=sc_gaps, grab=sc_grab, mono44=sc_mono44, clockstop=sc_clockstop, filehold=sc_filehold,
             alt=sc_alt, pi3=sc_pi3, stick=sc_stick, cpu=sc_cpu)
 
 if __name__ == "__main__":

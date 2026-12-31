@@ -22,7 +22,9 @@ What it does
   where the tape loops) at 2^(semitones/12) x file sr / 48k, with a vline~ envelope (alt Window edges); the next
   hit fades the other voice out over the same edge (choke). Gate (Size) shortens hits.
 - Blend: with a WAV playing, the straight tape (a third voice, re-anchored every 100 ms to the same playhead) <->
-  chop; with a grab (or nothing), the live input <-> chop.
+  chop; with a grab (or nothing), the live input <-> chop. The wet side's gaps (nothing loaded, dropped slices, a
+  gated hit's tail) are filled with that same straight sound, crossfaded by the voices' envelopes (the owner,
+  2026-12-31: at Blend 100 % what isn't chopped passes through); alt Pitch clockwise = silent gaps.
 - Buffers: 4 stereo slots of 2^21 samples (43.7 s): 0/1 = grabs, 2/3 = files. A grab or a load always goes into a
   slot that isn't playing; it takes over at a bar line, the tape starting there.
 """
@@ -63,7 +65,7 @@ DIR = "/home/alarm/audio"
 PATTERNS = ["*.wav", "*.WAV", "*.aif", "*.aiff"]
 PROBE = 32                         # without [file glob] (Pd < 0.52, Pi 3 units): File tries 1.wav .. 32.wav
 EDGE0 = 1.5                        # default slice edge fade (ms; alt Window)
-ALT_RESET = f"\\; ch_abars 1 \\; ch_pj 0 \\; ch_sw 0 \\; ch_rz 2 \\; ch_edge {EDGE0:g} \\; ch_pst 0"
+ALT_RESET = f"\\; ch_abars 1 \\; ch_pj 0 \\; ch_sw 0 \\; ch_rz 2 \\; ch_edge {EDGE0:g} \\; ch_pst 0 \\; ch_sil 0"
 LN2 = math.log(2)
 
 
@@ -373,6 +375,7 @@ def ui(Canvas):
     pickup(c, x, y + 230, "overlap_alt", "ch_rz", ["* 4", "int", "clip 0 3"], rebase=rb)
     pickup(c, x + 330, y + 230, "window_alt", "ch_edge", ["clip 0 1", f"* {math.log(20):.6f}", "exp"], rebase=rb)
     pickup(c, x + 660, y + 230, "blend_alt", "ch_pst", ["clip 0 1"], rebase=rb)
+    pickup(c, x, y + 460, "pitch_alt", "ch_sil", ["clip 0 1"], rebase=rb)
     return c
 
 
@@ -891,9 +894,11 @@ def loader(Canvas, scan_dir=DIR, patterns=PATTERNS, test=False, noglob=False):
 
 
 def voices(Canvas):
-    """Signal: 2 voices = vline~ index -> tabread4~ L/R x vline~ envelope; outlets 2-3: the straight tape."""
+    """Signal: 2 voices = vline~ index -> tabread4~ L/R x vline~ envelope; outlets 2-3: the straight tape;
+    outlet 4: how much chop is sounding (the two envelopes summed, 0..1)."""
     c = Canvas("#N canvas 0 50 1100 400 %NAME% 0;")
     outs = [c.obj(10, 300, "outlet~"), c.obj(300, 300, "outlet~")]
+    envs = []
     sums = [c.obj(10, 270, "+~"), c.obj(300, 270, "+~")]
     for o, s in zip(outs, sums):
         c.connect(s, 0, o, 0)
@@ -901,6 +906,7 @@ def voices(Canvas):
         x = 10 + v * 360
         ix = op(c, x, 40, "vline~", c.obj(x, 10, f"r ch_ix{v}"))
         en = op(c, x + 200, 40, "vline~", c.obj(x + 200, 10, f"r ch_en{v}"))
+        envs.append(en)
         for i, side in enumerate("lr"):
             rd = op(c, x + i * 100, 100, f"tabread4~ ch_b0{side}", ix)
             c.connect(c.obj(x + i * 100 + 40, 76, f"r ch_s{side}{v}"), 0, rd, 0)
@@ -913,6 +919,7 @@ def voices(Canvas):
         rd = op(c, x + i * 100, 100, f"tabread4~ ch_b0{side}", ix)
         c.connect(c.obj(x + i * 100 + 40, 76, f"r ch_ds{side}"), 0, rd, 0)
         c.connect(op(c, x + i * 100, 150, "*~", rd, en), 0, c.obj(x + i * 100, 300, "outlet~"), 0)
+    c.connect(op(c, 1100, 270, "+~", envs[0], envs[1]), 0, c.obj(1100, 300, "outlet~"), 0)   # rightmost = outlet 4
     return c
 
 
@@ -992,12 +999,16 @@ def chop_patch(Canvas, controls_canvas, test=None):
     wet = chain(c, 400, 230, c.obj(400, 230, "r ch_gw"), ["pack f 20", "line~"])
     dry_g = chain(c, 500, 230, c.obj(500, 230, "r ch_gd"), ["pack f 20", "line~"])
     fm = chain(c, 600, 230, c.obj(600, 230, "r ch_fm"), ["pack f 20", "line~"])
+    # gap fill: where chop isn't sounding (nothing loaded, a dropped slice, a gated slice's rest) the wet side plays
+    # the dry source instead, crossfaded by the slice envelopes; alt Pitch (ch_sil) fades the fill out = silent gaps
+    gap = chain(c, 700, 230, c.obj(700, 230, "r ch_sil"), ["* -1", "+ 1", "pack f 20", "line~"])
+    hole = op(c, 800, 290, "*~", chain(c, 800, 230, op(c, 800, 230, "-~ 1", (vo, 4)), ["*~ -1", "clip~ 0 1"]), gap)
     outs = []
     for ch, x in [(0, 10), (1, 220)]:
         # the dry side: the live input, or the straight tape while a WAV plays (input + (tape - input) x fm)
         dsrc = op(c, x + 100, 330, "+~", (adc, ch), op(c, x + 100, 310, "*~", op(c, x + 100, 290, "-~", (vo, 2 + ch),
                                                                                 (adc, ch)), fm))
-        wm = op(c, x, 350, "*~", (vo, ch), wet)
+        wm = op(c, x, 350, "*~", op(c, x, 330, "+~", (vo, ch), op(c, x + 50, 310, "*~", dsrc, hole)), wet)
         dm = op(c, x + 100, 350, "*~", dsrc, dry_g)
         outs.append(op(c, x, 395, "clip~ -1 1", op(c, x, 372, "+~", wm, dm)))
     dac = c.obj(10, 430, "dac~ 1 2")

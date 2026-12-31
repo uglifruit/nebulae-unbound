@@ -22,4 +22,5 @@ set: speed=3 start=min size=max density=max pitch=click overlap=min blend=max wi
 
 ## What to expect
 Turned all the way down, chop plays the tape exactly as it is. Blend fades from the WAV itself to its chopped
-version. On a Pi 3, name the WAVs 1.wav, 2.wav … 32.wav.
+version; dropped slices and stab tails let the original through (alt Pitch makes them silent). On a Pi 3, name
+the WAVs 1.wav, 2.wav … 32.wav.

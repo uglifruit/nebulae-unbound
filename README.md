@@ -558,25 +558,25 @@ Guide: [`08_resonator_README.md`](patches/08_resonator_README.md) · display fil
 
 Guide: [`09_chop_README.md`](patches/09_chop_README.md) · display files: [`chop.map.txt`](display/info/chop.map.txt), [`chop.help.txt`](display/info/chop.help.txt)
 
-**about** (top of the card): A Pure Data instrument that plays a loop like a tape and chops it in time with your clock. The tape is either something you grab from the inputs (Record grabs exactly 1, 2 or 4 bars, starting on a bar line) or a WAV from the stick (File). Speed sets how finely it chops: 1 to 32 slices a bar. Turned all the way down, chop plays the tape straight. Turning the knobs up mangles it: slices jump away from where the tape is, drop out, repeat as ratchets, play backwards and jump in pitch, each slice rolling its own dice.
+**about** (top of the card): A Pure Data instrument that plays a loop like a tape and chops it in time with your clock. The tape is either something you grab from the inputs (Record grabs exactly 1, 2 or 4 bars, starting on a bar line) or a WAV from the stick (File). Speed sets how finely it chops: 1 to 32 slices a bar. Turned all the way down, chop plays the tape straight. Turning the knobs up mangles it: slices jump away from where the tape is, drop out, repeat as ratchets, play backwards and jump in pitch, each slice rolling its own dice. Wherever chop isn't playing a slice, the original comes through, even with Blend fully clockwise: the WAV, or the live input when no WAV is playing.
 
 | Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
 |---|---|---|---|---|
 | main | Pitch | **TRANSPOSE, 1V/oct** | Transpose every slice, in semitones; the click = original. Like a sampler: higher is also shorter. The straight WAV on Blend isn't transposed |  |
 | main | Speed | **DIVISIONS** | Divisions: how many slices a bar is chopped into (a bar = 4 beats). Nine zones, anticlockwise to clockwise: 1, 2, 3, 4, 6, 8, 12, 16, 32. 16 (sixteenths) is at 3 o'clock; 3, 6 and 12 are triplet chunks. A change starts on the next beat | **modes:** 1 · 2 · 3 · 4 · 6 · 8 · 12 · 16 · 32 |
 | main | Start | **MANGLE** | Mangle: how often a slice jumps away from the part of the tape it should play, and how far. Fully anticlockwise = the tape straight. A little = now and then a slice plays its neighbour; more = more slices, further away; fully clockwise = every slice plays from anywhere on the tape |  |
-| main | Size | **GATE** | Gate: how much of each slice plays. Fully clockwise = the whole slice (a straight replay); anticlockwise = short stabs (down to 12 ms) |  |
-| main | Density | **HITS** | Hits: the chance that a slice plays at all. Fully clockwise = every slice; turning down drops slices out (silence until the next one) |  |
+| main | Size | **GATE** | Gate: how much of each slice plays. Fully clockwise = the whole slice (a straight replay); anticlockwise = short stabs (down to 12 ms), the original filling the rest of the step (silence instead with alt Pitch) |  |
+| main | Density | **HITS** | Hits: the chance that a slice gets chopped at all. Fully clockwise = every slice; turning down drops slices out, and the original plays in their place (silence instead with alt Pitch) |  |
 | main | Overlap | **RATCHET** | Ratchet: the chance that a slice repeats 2, 3, 4 or 6 times within its step (the counts are set on alt Overlap). The last repeat plays on |  |
 | main | Window | **REVERSE** | Reverse: the chance that a slice plays backwards (from its end) |  |
-| main | Blend | **WAV or input &lt;-&gt; chop** | The straight sound ↔ chop (equal power). While a WAV plays, the straight side is the WAV itself, running as the tape (so Blend fades from the WAV to its chopped version); with a grab, it's the live input. Fully clockwise = only chop |  |
+| main | Blend | **WAV or input &lt;-&gt; chop** | The straight sound ↔ chop (equal power). While a WAV plays, the straight side is the WAV itself, running as the tape (so Blend fades from the WAV to its chopped version); with a grab, or nothing loaded, it's the live input. Fully clockwise = only chop, but the straight sound still fills the gaps chop leaves (nothing loaded yet, dropped slices, the rest of a short stab), so with nothing chopping you hear the original |  |
 | main | Record | **GRAB** | Grab: the next 1, 2 or 4 bars of the input (alt Start), starting at the next bar line. When the grab ends, at a bar line, it plays at once and loops. A press during a grab is ignored | LED: toggles (no meaning) |
 | main | File | **WAV** | Short press: the next .wav / .aif on the stick (FLAC can't be read by Pd). It plays from the next bar line, from its start. Held ½ s: back to the last grab. On a Pi 3, see "Files on a Pi 3" below |  |
 | main | Source | **STEP 1** | Step 1: the next beat becomes step 1, and the tape goes back to its start there. Otherwise the tape plays to its end and loops. A gate up to 30 ms after a beat re-plays that beat as step 1, so a gate sent together with the clock is never a beat late. Holding Source still opens the alt layer | LED: toggles (no meaning) |
 | main | Reset | **CLOCK** | Clock in: one pulse = one beat (a quarter note). Tap the button twice for a tempo by hand. With a clock, the WAV's length doesn't matter: the tape runs at its own speed and the clock chops it. With no clock, a WAV counts as 16 beats (4 bars), so chop's tempo comes from the WAV's length; a grab (or nothing loaded) runs at the last tempo (120 BPM from load). If the clock stops for over 2 s, a WAV goes back to its own tempo, and the next pulse is step 1 (so starting your sequencer starts chop's bar) |  |
 | main | Freeze | **HOLD DICE** | Hold the dice. Off: new dice for every slice at the start of every pattern (4 bars for a WAV, the grab's length for a grab). On: the same choices repeat. The knobs still work while it's held: turning Mangle up adds jumps (the same ones each time), and turning it back takes them away again | LED: on = held |
-| alt | Pitch | **Not used** | Not used (alt Speed is the Nebulae's input gain) |  |
-| alt | Speed | **Not used** | Not used (alt Speed is the Nebulae's input gain) |  |
+| alt | Pitch | **Gaps** | Gaps: anticlockwise = the original fills the gaps chop leaves (dropped slices, stab tails); clockwise = the gaps are silent (drop-outs and dry stabs) | default: original |
+| alt | Speed | **Not used** | Not used (it's the Nebulae's input gain) |  |
 | alt | Start | **Grab length** | Grab length: 1 / 2 / 4 bars (three zones) | **modes:** 1 · 2 · 4 bars<br>default: 1 bar |
 | alt | Size | **Pitch jumps** | Pitch jumps: the chance that a slice jumps up (+5, +7 or +12) or down (−12 or −24, a tape drop) | default: off |
 | alt | Density | **Swing** | Swing: straight → heavy (the odd steps up to half a step late). With 4, 8, 16 or 32 divisions only | default: straight |
@@ -3038,7 +3038,7 @@ Guide: [`19r_sc_friction.md`](docs/manual/19r_sc_friction.md) · display files: 
 | alt | Size | **Bow position** | Bow position: at the bridge (anticlockwise, bright) to the middle (clockwise, round) | default: near the bridge |
 | alt | Density | **Inharmonicity and detune** | Inharmonicity and detune: a stiffer string, the bowl's pairs further apart, the bodies less alike | default: a little |
 | alt | Overlap | **Stereo** | Stereo: both bodies in the middle (anticlockwise) to A left, B right (clockwise) | default: apart |
-| alt | Window | **Choke character** | Choke character: soft (anticlockwise: the top dies first, the low partials last) to abrupt (everything at once) | default: in between |
+| alt | Window | **Choke character** | Choke character: soft (anticlockwise: the top dies first, the low partials last) to abrupt (everything at once). Fully clockwise = no choke: turning anticlockwise and the Speed jack's negative half do nothing, so the bodies only ring down by themselves (the Freeze and Source jacks still damp) | default: in between |
 | alt | Blend | **Input level** | Input level (Source lit) | default: noon |
 
 | Knob page | Quick-reference card (hold Source still 2 s) |
@@ -3075,7 +3075,7 @@ Guide: [`19s_sc_vessel.md`](docs/manual/19s_sc_vessel.md) · display files: [`sc
 | alt | Size | **Tension** | Tension: the voices' thresholds. Soft (anticlockwise) = they speak at a breath and overblow easily; stiff = they need real pumping | default: in between |
 | alt | Density | **Leak** | Leak: airtight (anticlockwise) to a steady hiss away (you must keep pumping) | default: a little |
 | alt | Overlap | **Stereo** | Stereo: everything in the middle (anticlockwise) to A's voices left, B's right (clockwise) | default: apart |
-| alt | Window | **Vent size** | Vent size: small = turning back bleeds the air gently; large = a flick dumps it at once | default: fairly large |
+| alt | Window | **Vent size** | Vent size: small = turning back bleeds the air gently; large = a flick dumps it at once. Fully clockwise = no vent: turning anticlockwise and the Speed jack's negative half do nothing, so the air only goes through the voices, the leak and the safety valves | default: fairly large |
 | alt | Blend | **Input level** | Input level: the audio input rings the open reed, flue and whistle at their pitches, even with nothing pumped. Off fully anticlockwise | default: low |
 
 | Knob page | Quick-reference card (hold Source still 2 s) |

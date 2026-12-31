@@ -15,6 +15,7 @@ card `docs/manual/start/chop.md`.
 | "Without a clock in at all, assume the wav file is 16 beats long" | No clock: beat = WAV length / 16 (clamped 100–2750 ms); also after the clock stops for 2 s |
 | "When there is clock, the length of the WAV is irrelevant, each clock division is just a beat. If the audio loops, the audio loops. If the incoming audio is used there is no detection - just the clock" | With a clock the tape runs at its own speed and loops wherever its end falls; no onset detection for WAVs or grabs |
 | "The probability of reverse/stutter/ratchet depth/etc are per slice. And there should be an overall mangling, so it picks slices away from (or near to) the one it 'should' be playing" | Per-slice dice as before; Start = Mangle, one knob (owner's pick): chance m, distance up to max(1, m² × half the tape) steps |
+| "With chop MIX at 100% it should still play the original sound as passthrough, if it's not chopping/glitching" (2026-12-31) | Blend full = chop, with the gaps it leaves (nothing loaded, dropped slices, a stab's tail) filled by the straight sound (the WAV, or the input), crossfaded by the slice envelopes; alt Pitch clockwise = silent gaps as before; a grab still plays its loop (all three the recommended picks) |
 | "Can you try to make 'file' swap wav, even on a pi3" | Without `[file glob]` (Pd < 0.52) File tries `1.wav` .. `32.wav` (owner's pick over `chop1.wav` ..) |
 
 ## Panel
@@ -22,7 +23,8 @@ card `docs/manual/start/chop.md`.
   **Density** = hits; **Overlap** = ratchet; **Window** = reverse; **Blend** = straight ↔ chop; **Pitch** = transpose.
 - Buttons as before: Reset clock, Record grab, Freeze hold dice, File next / held = grab, Source = step 1 (+ tape).
 - Alt: Start grab bars, **Size pitch jumps** (moved from Speed: one chance knob, up or down at random), Density
-  swing (4/8/16/32 only), Overlap ratchet counts, Window edges, Blend stutter; Source + Record = alt reset.
+  swing (4/8/16/32 only), Overlap ratchet counts, Window edges, Blend stutter, **Pitch gaps** (original ↔ silent);
+  Source + Record = alt reset.
 
 ## Decisions taken while building
 | Decision | Why |
@@ -40,6 +42,7 @@ card `docs/manual/start/chop.md`.
 | Onset analysis, slice tables, the 4-bar crop of long files: removed | The clock does all the chopping; the whole file (up to 43.7 s) is the tape |
 | Pi 3 fallback: probe `1.wav` .. `32.wav` with soundfiler (synchronous), assuming 48 kHz stereo until the info outlet says otherwise | Vanilla Pd before 0.52 has no way to list a folder; the stock firmware sends Pd no file names; a failed read leaves the frame count at 0 on any version |
 | Test prints off in the CPU test (`noprint`) | They were most of the measured cost |
+| Gap fill = the dry source × clip(1 − (envelope 0 + envelope 1)) × (1 − alt Pitch), added to the wet side | The two voices' envelopes sum to 1 while chop plays (the hits crossfade), so the fill appears only in gaps and crossfades on the same edges; a straight replay is unchanged |
 
 ## Engine
 - **Slots:** 4 stereo tables of 2^21 + 8 samples (43.7 s): 0/1 grabs, 2/3 files. Meta per slot: used length,
@@ -63,6 +66,7 @@ card `docs/manual/start/chop.md`.
 | mangle | Start 0.25: ~26 % of hits jump ±1–2 steps; Start 1: all, up to 32 (half the tape); Freeze repeats a pattern exactly; no clicks |
 | fx | reverse, ratchets, +12, jumps {−24 −12 5 7 12}, 13.5 ms stabs, Density 0.5 ≈ half, stutter; no clicks |
 | blend | Blend 0 = the file (0.00007); Blend 0.5 = 1.41 × the file (in phase) |
+| gaps | Blend full: nothing loaded = the input (1e-6); Density 0 = the file (0.00007); Size 0 stabs + fill = the file (0.00013); alt Pitch full = silent tails (80 % of samples) |
 | grab | 500 ms clock: the bar grabbed (96000 samples) plays from the bar line and loops = the input (0.0026) |
 | mono44 | tempo from the real length (L 250), 1 kHz stays 1 kHz, both outputs |
 | clockstop | L 400 while clocked, the WAV's 250 after the 2 s timeout |

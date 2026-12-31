@@ -4,7 +4,8 @@ A Pure Data instrument that plays a loop like a tape and chops it in time with y
 something you grab from the inputs (Record grabs exactly 1, 2 or 4 bars, starting on a bar line) or a WAV from the
 stick (File). Speed sets how finely it chops: 1 to 32 slices a bar. Turned all the way down, chop plays the tape
 straight. Turning the knobs up mangles it: slices jump away from where the tape is, drop out, repeat as ratchets,
-play backwards and jump in pitch, each slice rolling its own dice.
+play backwards and jump in pitch, each slice rolling its own dice. Wherever chop isn't playing a slice, the
+original comes through, even with Blend fully clockwise: the WAV, or the live input when no WAV is playing.
 
 **Bank:** Pd (the page and button are in `nebulae_banks.txt` on the stick). Repo file: `09_chop.pd`.
 
@@ -29,11 +30,11 @@ play backwards and jump in pitch, each slice rolling its own dice.
 |---|---|
 | **Speed** | Divisions: how many slices a bar is chopped into (a bar = 4 beats). Nine zones, anticlockwise to clockwise: 1, 2, 3, 4, 6, 8, 12, 16, 32. 16 (sixteenths) is at 3 o'clock; 3, 6 and 12 are triplet chunks. A change starts on the next beat |
 | **Start** | Mangle: how often a slice jumps away from the part of the tape it should play, and how far. Fully anticlockwise = the tape straight. A little = now and then a slice plays its neighbour; more = more slices, further away; fully clockwise = every slice plays from anywhere on the tape |
-| **Size** | Gate: how much of each slice plays. Fully clockwise = the whole slice (a straight replay); anticlockwise = short stabs (down to 12 ms) |
-| **Density** | Hits: the chance that a slice plays at all. Fully clockwise = every slice; turning down drops slices out (silence until the next one) |
+| **Size** | Gate: how much of each slice plays. Fully clockwise = the whole slice (a straight replay); anticlockwise = short stabs (down to 12 ms), the original filling the rest of the step (silence instead with alt Pitch) |
+| **Density** | Hits: the chance that a slice gets chopped at all. Fully clockwise = every slice; turning down drops slices out, and the original plays in their place (silence instead with alt Pitch) |
 | **Overlap** | Ratchet: the chance that a slice repeats 2, 3, 4 or 6 times within its step (the counts are set on alt Overlap). The last repeat plays on |
 | **Window** | Reverse: the chance that a slice plays backwards (from its end) |
-| **Blend** | The straight sound ↔ chop (equal power). While a WAV plays, the straight side is the WAV itself, running as the tape (so Blend fades from the WAV to its chopped version); with a grab, it's the live input. Fully clockwise = only chop |
+| **Blend** | The straight sound ↔ chop (equal power). While a WAV plays, the straight side is the WAV itself, running as the tape (so Blend fades from the WAV to its chopped version); with a grab, or nothing loaded, it's the live input. Fully clockwise = only chop, but the straight sound still fills the gaps chop leaves (nothing loaded yet, dropped slices, the rest of a short stab), so with nothing chopping you hear the original |
 | **Pitch** + 1 V/oct | Transpose every slice, in semitones; the click = original. Like a sampler: higher is also shorter. The straight WAV on Blend isn't transposed |
 
 | Button / jack | Does | LED |
@@ -53,7 +54,8 @@ play backwards and jump in pitch, each slice rolling its own dice.
 | alt **Overlap** | Ratchet counts: anticlockwise 2× only → 2–3× → 2–4× → clockwise 2, 3, 4 or 6× | 2–4× |
 | alt **Window** | Slice edges: tight 1 ms fades → soft 20 ms fades | 1.5 ms |
 | alt **Blend** | Stutter: the chance that a slice repeats the slice before it (beat-repeat) | off |
-| alt **Pitch**, alt **Speed** | Not used (alt Speed is the Nebulae's input gain) | — |
+| alt **Pitch** | Gaps: anticlockwise = the original fills the gaps chop leaves (dropped slices, stab tails); clockwise = the gaps are silent (drop-outs and dry stabs) | original |
+| alt **Speed** | Not used (it's the Nebulae's input gain) | — |
 | **Source + Record** | All of the above back to their defaults | — |
 
 Alt values only count once you move the knob (holding Source shows the old values first).
@@ -79,6 +81,9 @@ Alt values only count once you move the knob (holding Source shows the old value
   right back where the WAV is.
 - Each slice rolls its **own dice** for drop (Density), mangle (Start), stutter (alt Blend), reverse (Window),
   ratchet (Overlap) and pitch jump (alt Size). Freeze keeps the dice.
+- Where chop isn't sounding, the **original** fills in, crossfaded on the slice edges: chop replaces the sound only
+  while it plays a slice. Before anything is loaded the input simply passes through. alt Pitch clockwise makes
+  the gaps silent instead.
 - With **no clock**, a WAV is 16 beats long: a 4-bar loop plays at its own tempo, 16 divisions = its sixteenths.
   A WAV of a different length still counts as 16 beats (a 1-bar loop plays slower; a long recording gets long
   beats).

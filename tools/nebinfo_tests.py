@@ -118,8 +118,10 @@ class TestContent(unittest.TestCase):
         self.assertEqual(load("sc_snap")["main"]["size"][0], "GLIDE")
 
     def test_alt_not_a_label(self):
-        for key in ("chop", "scan", "vocoder"):
+        for key in ("scan", "vocoder"):
             self.assertEqual(load(key)["alt"]["pitch"][0], "Not used", key)
+        self.assertEqual(load("chop")["alt"]["speed"][0], "Not used")     # alt Pitch = gaps since 2026-12-31
+        self.assertEqual(load("chop")["alt"]["pitch"][0], "Gaps")
 
     def test_all_knobs_where_there_is_a_panel_map(self):
         for key, engine, bank, src, aliases in gen.INSTRUMENTS:
