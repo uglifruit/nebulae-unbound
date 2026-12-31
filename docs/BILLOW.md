@@ -55,18 +55,19 @@ gain + threshold), so they moved to button holds (File held = mode, Reset held =
 ## The engine (Billow UGen)
 `Billow.ar(inL, inR, space, knobs[6], amounts[6], rise, fall, threshold, mode, swell, burst, clear, freeze,
 reverse) -> [L, R, envelope]`. Events are counters (a change = one event: robust to block timing, no `t_` race).
-One RTAlloc'd block (`Engine::bytes`, 3.2 MB at 48 kHz: pre-delay 2 x 2^17, lines 8 x 2^16, allpasses 16 x 1024),
+One RTAlloc'd block (`Engine::bytes`, 4.2 MB at 48 kHz: pre-delay 2 x 2^17, lines 8 x 2^16, allpasses 8 x 1024,
+the diffuser 32 x 8192),
 cleared once in the constructor; out of memory = pass-through and a message (3.10's RTAlloc throws: the adapter
 alone is built with exceptions, as SpecSnap's).
 
 Per block (64 samples) the envelope advances (levels measured in the last block), the six effective values are
-computed, and every coefficient is interpolated across the block (loop gains, diffusion gains, damping, the mix's
-two gains, the matrix blend, Erosion's amount, the LFO depth, the wet gain), so nothing steps.
+computed, and every coefficient is interpolated across the block (loop gains, the diffuser's span, the in-loop
+diffusion, damping, the mix's two gains, the matrix blend, Erosion's amount, the LFO depth, the wet gain), so
+nothing steps.
 
 Per sample: DC block and peak level of the input; pre-delay (forward: a delay gliding at most 0.25 samples a sample;
 reverse: two heads whose delay grows 2 samples a sample over a window of the pre-delay's length, Hann-crossfaded,
-each latching a new window length at its wrap); four lattice allpasses per side (3.6 .. 13 ms, gain `(0.1 + 0.62
-density) x inDiff`); the burst (3 ms attack, 70 ms decay, noise through a one-pole coloured by Window); then the 8
+each latching a new window length at its wrap); the diffuser (below); the burst (3 ms attack, 70 ms decay, noise through a one-pole coloured by Window); then the 8
 lines:
 - read at `D[i] + LFO` with 4-point Hermite; `D[i]` glides towards its target with a smoothed rate capped per space
   (Cavern 0.08 .. Collapse 0.3, i.e. at most ~1.4 .. 5 semitones of bend; 0.35 for 0.6 s after a change of space).
@@ -74,18 +75,36 @@ lines:
   current (gliding) length, not the target: an earlier version jumped with Size (found by the click test);
 - Erosion (blended in by the space): a sample-and-hold at 16 kHz x 0.3^window, wandering +-25 %, truncation towards
   zero at 1/384 (energy only ever lost: no limit cycles), drive `sat(3x)/3`;
-- a short in-loop allpass (1.4 .. 5.2 ms, fixed for every space so a change never jumps; gain = density x
-  loopDiff, alternating signs);
+- an in-loop allpass (4.1 .. 15.6 ms, fixed for every space so a change never jumps; gain = `(0.3 + 0.7 density)
+  x loopDiff`, alternating signs);
 - damping low-pass, then the loop gain `10^(-3 (D + allpass) / (RT60 sr))` (exact RT60 at DC from each line's own
   loop length); frozen: lossless (gain 1, no damping; the damping moves to a tone filter on the wet);
 - the matrix: a rotation of pairs (i, i+4) (Labyrinth, 0.07 Hz), then Hadamard (scaled 1/sqrt 8) blended with
   Householder (I - 2/8 11^T) by the space (both orthogonal; a blend only in a transition);
-- + the input (L to even lines, R to odd, signed, x0.5) and the burst; the saturator (linear to 1, a smooth knee
+- + the diffuser's channel i (x0.5) and the burst; the saturator (linear to 1, a smooth knee
   towards 2): the only nonlinearity in a plain space, and the bound for the wild ones.
-Wet = signed sums of four lines per side, x the space's level x `(1 + RT/1.5)^-0.25` (long decays build up less),
-through a smooth limiter that holds loud steady sound at 0.7 (2 ms attack, 150 ms release) and a soft knee from
-0.8 that never passes 0.95 (a first version limited at 0.9 with an instant attack: its corners showed up as
-clicks on a loud tone once the wet level was raised). A non-finite value anywhere resets the engine
+Wet = every line's output plus the diffuser's channels (x0.5: the early sound) in both sides, with orthogonal
+sign patterns (each side hears every line; the sides differ), x the space's level x `(1 + RT/1.5)^-0.25` (long
+decays build up less), through a smooth limiter that holds loud steady sound at 0.7 (2 ms attack, 150 ms release)
+and a tanh knee from 0.6 that never passes 0.95 (no curvature at the knee: a first version limited at 0.9 with an
+instant attack, a second had a knee at 0.8 whose change of curvature still ticked on a loud pure tone).
+
+The diffuser (since 2026-12-31): the stereo input on 8 channels (L even, R odd) through 4 stages; each stage delays
+its channels by different amounts (fixed fractions of the stage's share of the span: 8 / 14 / 24 / 54 %, one
+channel per stage undelayed so the early sound starts with the input), shuffles them, flips some polarities and
+mixes them with an 8-point Hadamard: one click becomes thousands of echoes spread over the span. The span is
+`shortest line x inDiff x (1.3 + 0.5 density)` (8 ms at least, ~190 ms at most), gliding at a capped rate (linear
+reads), so the early sound runs into the tank's first return without a gap.
+
+Why (the owner on hardware, 2026-12-31: "really hard to not have it sound like a slap delay ... plucks in are very
+aggressive on their reverb, which sounds like a (almost machine gun) repeat at some settings"): the first version
+had four 3.6 .. 13 ms allpasses per side whose gain followed Density (near 0 at Density 0), and took the wet from
+four lines per side. An impulse at Size 1 in Cavern came out as silence until the shortest line's return (150 ms),
+then bursts every ~150 ms; the normalized echo density (Abel and Huang) over the first 50 ms was 0.05 .. 0.3 at low
+Density (1 = a dense, noise-like tail) and the crest factor 30 .. 96. Now: 0.6 .. 1.0 everywhere (Labyrinth and
+Erosion at the low end), crest 9 .. 18, no silent gap. Also changed with it: Labyrinth's matrix from Householder
+(each line keeps 75 % of itself: a comb, the flutter) to Hadamard with its rotation, Chamber's diffusion span, the
+in-loop allpasses 3x longer with a floor on their gain. A non-finite value anywhere resets the engine
 (never seen; counted for the tests).
 
 The envelope: Input / Wet = `clip((level dB - threshold) / 36 dB)`, approached at rise / 2.2 or fall / 2.2 time
@@ -103,7 +122,7 @@ rises to x1.04 (self-sustaining, bounded by the saturator and the collapses). Fr
 | Cavern | 61 .. 191 | 0.4 .. 2.5 | heavy input diffusion, LFO 0.25 ms / 0.12 Hz, darker (x0.55), Hadamard, cap 0.08 |
 | Mist | 23 .. 79 | 0.3 .. 2.2 | loop diffusion 0.72, LFO 0.9 ms / 0.9 Hz, jitter 1.2 ms / 3 Hz, cap 0.1 |
 | Chamber | 3.1 .. 14.9 | 0.35 .. 3 | light diffusion, no movement, brighter (x1.2), Householder, cap 0.1 |
-| Labyrinth | 17 .. 293 | 0.25 .. 1.8 | little input diffusion, Householder + rotation 0.07 Hz, LFO 0.4 ms |
+| Labyrinth | 17 .. 293 | 0.25 .. 1.8 | Hadamard + rotation 0.07 Hz, LFO 0.4 ms |
 | Erosion | 31 .. 157 | 0.3 .. 2.5 | the lo-fi chain, wow 1.5 ms / 0.35 Hz, flutter 0.5 ms / 6 Hz, dark (x0.5), cap 0.2 |
 | Collapse | 37 .. 163 | 0.3 .. 2.5 | the energy behaviour, LFO 0.6 ms, jitter 0.3 ms, cap 0.3 |
 
@@ -130,7 +149,7 @@ rises to x1.04 (self-sustaining, bounded by the saturator and the collapses). Fr
   Source on top, wet follower); modulation (mix, size glide within the cap and arrival); pre-delay (first
   reflection, reverse click-free); Size jumps and space changes click-free; Collapse at full Overlap (bounded,
   collapses, sustains); the wet follower on the decay; 60 s of random everything (bounded, finite, no safety reset);
-  CPU (PC: ~7.5 % of a core for Mist with reverse and size modulation).
+  CPU (PC: ~8.8 % of a core for Mist with reverse and size modulation; 7.9 % before the diffuser).
 - Patch (`python tools/sc_billow_tests.py`): logic (File tap / hold, swells, bursts, clear, latches, alt pickup,
   curves), NRT through the module's own scsynth under qemu with Billow.so (silence, tails, dry path, every space
   with no clicks, Triggered swells on the probe, the room growing with hits, the breathing decay, freeze, clear,

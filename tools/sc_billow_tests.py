@@ -218,7 +218,7 @@ File.mkdir(~defdir);
 	~base ++ [[\speed, 0.5], [\pitch, 0.5]], [[0, [\n_set, 1000, \probe, 1]]]);
 // the input's envelope grows the room: Labyrinth (three File taps), no diffusion, a short decay, Size anticlockwise,
 // alt Size clockwise, Triggered (File held twice), the longest fall (30 s, linear); clicks at 4.5 s (the room small)
-// and 9.5 s (grown): the first echo comes later
+// and 9.5 s (grown): the sound's energy sits later
 ~grow = (1..3).collect { |i| ~press.(\filestate, 1.05 + (i * 0.15), 0.05) }.flatten(1) ++ ~press.(\filestate, 1.6, 1.1)
 	++ ~press.(\filestate, 2.8, 1.1);
 ~gbase = ~base ++ [[\size, 0], [\density, 0], [\overlap, 0.2], [\speed, 0.2], [\pitch, 1.0]];
@@ -280,12 +280,13 @@ INPUT_OF = {"tail": "hits", "dry": "hits", "spaces": "tone", "grow": "clicks", "
             "collapse": "hits", "stress": "hits"}
 
 
-def arrival(y, t0, span=0.3):
-    """seconds after t0 until the left channel first passes 2 % of its peak in [t0, t0 + span)"""
-    s = np.abs(seg(y[:, 0], t0, t0 + span))
-    if s.max() <= 0:
+def centre(y, t0, span=0.5):
+    """the energy's centre of time (s after t0) in [t0, t0 + span), left channel: a bigger room puts it later (the
+    wet starts with the input since the 2026-12-31 diffuser, so the first echo's arrival no longer shows the size)"""
+    s = seg(y[:, 0], t0, t0 + span).astype(np.float64) ** 2
+    if s.sum() <= 0:
         return 99.0
-    return float(np.argmax(s > 0.02 * s.max())) / SR
+    return float(np.sum(np.arange(len(s)) * s) / np.sum(s)) / SR
 
 
 def sc_nrt():
@@ -384,13 +385,12 @@ def analyse(R, ins):
         e = R["growp"][:, 1]
         check(float(np.max(seg(e, 4.52, 4.7))) > 0.9 and float(np.min(seg(e, 6, 9.4))) > 0.7,
               f"grow: the click triggers the envelope and the slow fall holds it ({np.max(seg(e, 4.52, 4.7)):.2f}, {np.min(seg(e, 6, 9.4)):.2f})")
-        a, b = arrival(R["grow"], 4.5), arrival(R["grow"], 9.5)
-        c, d = arrival(R["nogrow"], 4.5), arrival(R["nogrow"], 9.5)
-        # (the first echo's onset jitters by a few ms between clicks: Labyrinth's network turns; the room at size 1
-        # puts it ~25 ms later)
-        check(b - d > 0.012 and b - max(a, c) > 0.008,
-              f"grow: alt Size clockwise: the room has grown by the second click (first echo: first clicks {a * 1000:.1f} / "
-              f"{c * 1000:.1f} ms, second click {d * 1000:.1f} ms without -> {b * 1000:.1f} ms with)")
+        a, b = centre(R["grow"], 4.5), centre(R["grow"], 9.5)
+        c, d = centre(R["nogrow"], 4.5), centre(R["nogrow"], 9.5)
+        # (Labyrinth's network turns, so two clicks in the same room differ a little)
+        check(b - d > 0.02 and b - max(a, c) > 0.015,
+              f"grow: alt Size clockwise: the room has grown by the second click (energy centre: first clicks "
+              f"{a * 1000:.1f} / {c * 1000:.1f} ms, second click {d * 1000:.1f} ms without -> {b * 1000:.1f} ms with)")
     if has("breathe", "nobreathe"):
         a, b = rms(seg(R["nobreathe"][:, 0], 3.5, 4.5)), rms(seg(R["breathe"][:, 0], 3.5, 4.5))
         check(dbv(a) - dbv(b) > 6,

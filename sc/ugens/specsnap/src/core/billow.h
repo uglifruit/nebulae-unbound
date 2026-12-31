@@ -3,12 +3,15 @@
 //
 // Signal path (stereo in, stereo out):
 //   in -> pre-delay (forward: a gliding delay; reverse: two crossfaded heads reading windows of the pre-delay's
-//   length backwards) -> four allpass diffusers per side -> an 8-line feedback delay network:
+//   length backwards) -> a diffuser (8 channels through 4 stages of different delays, shuffles, polarity flips and a
+//   Hadamard mix; its span reaches about as far as the shortest line, so the early sound runs into the tank with no
+//   gap: no slap, no flutter) -> an 8-line feedback delay network:
 //     each line: a gliding fractional delay (Hermite) + a slow LFO / jitter, a short in-loop allpass (density),
 //     a one-pole damping low-pass, a gain for the decay time (RT60 from the line's own loop length)
 //     the lines meet in an orthogonal matrix (Hadamard <-> Householder, with a slow rotation in Labyrinth), go
 //     through a soft saturator (the bound: "wild but bounded") and back in with the input
-//   -> wet (a smooth limiter + a soft knee below 0.95) -> dry / wet (equal power)
+//   the wet: every line's output in both sides (orthogonal signs) + the diffused input (heard at once)
+//   -> a smooth limiter + a tanh knee below 0.95 -> dry / wet (equal power)
 // One envelope (0..1) modulates six parameters by signed amounts (the alt attenuverters): pre-delay, size,
 // density, decay, mix, damping. Its source is one of four modes: the input's level, the wet output's level
 // (self-regulating or runaway: the saturator keeps it finite), a triggered rise/fall, a cycling rise/fall.
@@ -19,7 +22,7 @@
 // line through a wandering sample-rate reducer, bit truncation and drive) and Collapse (the tank's energy warps its
 // own size; once loud it collapses, then blooms again; past 0.9 of Overlap its loop gain passes unity).
 //
-// Memory: one block from the caller (bytes(sr)), ~3 MB at 48 kHz.
+// Memory: one block from the caller (bytes(sr)), ~4.2 MB at 48 kHz.
 #ifndef BILLOW_H
 #define BILLOW_H
 
@@ -28,6 +31,7 @@
 namespace billow {
 
 const int kLines = 8;
+const int kDiffStages = 4;
 enum Space { kCavern = 0, kMist, kChamber, kLabyrinth, kErosion, kCollapse, kNumSpaces };
 enum EnvMode { kInput = 0, kWet, kTriggered, kCycling, kNumModes };
 enum Dest { kStart = 0, kSize, kDensity, kOverlap, kBlend, kWindow, kNumDest };
@@ -47,7 +51,7 @@ struct Params {
 struct SpaceDef {
     float delayMs[kLines];
     float scaleLo, scaleHi;     // Size 0 / 1 -> the line lengths x this
-    float inDiff, loopDiff;     // the diffusers' strength
+    float inDiff, loopDiff;     // the input diffuser's span (x the shortest line), the in-loop allpasses' strength
     float modMs, modHz;         // LFO depth (ms at scale 1) and rate
     float jitMs, jitHz;         // smoothed random wander of each line
     float damp;                 // x the damping cutoff
@@ -95,10 +99,11 @@ private:
     float* line[kLines];    // L samples each
     int L, lMask;
     float* ap[kLines];      // in-loop allpasses, A samples each
-    float* dif[8];          // input diffusers (4 per side), A samples each
     int A, aMask;
-    int apLen[kLines], difLen[8];
-    int w, pw, aw;          // write positions (lines, pre-delay, allpasses)
+    int apLen[kLines];
+    float* dif[kDiffStages * kLines];   // the input diffuser: 4 stages x 8 channels, Q samples each
+    int Q, qMask;
+    int w, pw, aw, qw;      // write positions (lines, pre-delay, allpasses, diffuser)
     // the space, smoothed (a blend of the table's rows as one moves to another)
     SpaceDef cur;
     double trans;           // seconds of fast glide left after a change of space
@@ -130,7 +135,8 @@ private:
     double cE;                        // tank energy (Collapse)
     int cState; double cHold;         // Collapse: 0 blooming 1 collapsing, minimum time left
     double mixA;                      // the mix's angle at the block's end
-    double gIa_, gLa_, ca_;           // diffusion and damping coefficients at the block's end
+    double spanA_, span;              // the diffuser's span (samples) at the block's start and end
+    double gLa_, ca_;                 // in-loop diffusion and damping coefficients at the block's end
     double modDa_, erodeA_, hwA_, wgA_;   // LFO depth, Erosion, matrix blend, wet gain at the block's end
     unsigned int seed;
     int nCollapse, nNan;

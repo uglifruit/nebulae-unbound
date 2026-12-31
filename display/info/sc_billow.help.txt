@@ -48,8 +48,8 @@ Controls
 - Size: Room size. The delay lines glide to a new size instead of jumping,
     so a big change bends the tail's pitch a little, like a tape speeding up
     or slowing down, and never clicks
-- Density: Diffusion: anticlockwise = separate echoes you can count,
-    clockwise = a smooth wash
+- Density: Diffusion: anticlockwise = a tight, grainy onset, clockwise = a
+    soft wash that blooms in slowly
 - Overlap: Decay: 0.2 to 60 s. In Collapse, past about 4 o'clock the space
     feeds itself and never quite dies
 - Blend: Dry / wet: fully anticlockwise = the input untouched, fully
@@ -88,8 +88,8 @@ Spaces (File tap)
     smear into a haze
 - Chamber: Short, dense and metallic: short lines that ring, bright and
     still. Long decays make it a resonator
-- Labyrinth: Echoes from 17 ms to 0.3 s that recirculate through a slowly
-    turning network and smear as they go
+- Labyrinth: Paths from 17 ms to 0.3 s through a slowly turning network: a
+    wide space whose colour keeps shifting
 - Erosion: Degraded and saturated: each line runs through a wandering
     sample-rate reducer, truncation and drive, with tape-like wow and
     flutter. Its tails crumble away (frozen, it slowly erodes too)

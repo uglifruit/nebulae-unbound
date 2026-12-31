@@ -3097,7 +3097,7 @@ Guide: [`19t_sc_billow.md`](docs/manual/19t_sc_billow.md) · display files: [`sc
 | main | Speed | **SWELL RISE** | Swell rise: how fast the envelope climbs, 2 ms to 10 s. The click toggles between a quick 49 ms and a slow 0.41 s |  |
 | main | Start | **PRE-DELAY** | Pre-delay: 0 to 1 s before the reverb starts (curved: a quarter of a second at noon) |  |
 | main | Size | **ROOM SIZE** | Room size. The delay lines glide to a new size instead of jumping, so a big change bends the tail's pitch a little, like a tape speeding up or slowing down, and never clicks |  |
-| main | Density | **DIFFUSION** | Diffusion: anticlockwise = separate echoes you can count, clockwise = a smooth wash |  |
+| main | Density | **DIFFUSION** | Diffusion: anticlockwise = a tight, grainy onset, clockwise = a soft wash that blooms in slowly |  |
 | main | Overlap | **DECAY** | Decay: 0.2 to 60 s. In Collapse, past about 4 o'clock the space feeds itself and never quite dies |  |
 | main | Window | **DAMPING** | Damping: bright (anticlockwise) to dark: how fast the high frequencies die away in the tail |  |
 | main | Blend | **DRY / WET** | Dry / wet: fully anticlockwise = the input untouched, fully clockwise = only the reverb |  |

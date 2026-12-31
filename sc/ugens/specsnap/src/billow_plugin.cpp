@@ -6,7 +6,7 @@
 // 18 mode (0 input, 1 wet, 2 triggered, 3 cycling), 19 swell, 20 burst, 21 clear (counters: a change = one event),
 // 22 freeze, 23 reverse (0/1); all control rate. Outputs (audio): left, right, the envelope.
 //
-// Real-time safety: the constructor runs on the audio thread. It RTAllocs one block (Engine::bytes, ~3 MB at
+// Real-time safety: the constructor runs on the audio thread. It RTAllocs one block (Engine::bytes, ~4.2 MB at
 // 48 kHz) and clears it once. SC 3.10's RTAlloc THROWS when the pool is full (see plugin.cpp): this file alone is
 // built with exceptions and catches it; without the memory the unit passes its input through and says so once.
 #include "SC_PlugIn.h"

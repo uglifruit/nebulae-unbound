@@ -22,8 +22,8 @@ const SpaceDef kSpaces[kNumSpaces] = {
     // Chamber: short, dense, metallic; short lines, Householder (each line keeps much of itself), bright, still
     {{3.1f, 4.3f, 5.9f, 7.1f, 8.9f, 10.3f, 12.7f, 14.9f}, 0.35f, 3.0f, 0.5f, 0.25f, 0.f, 0.f, 0.f, 0.f, 1.2f, 1.f,
      0.f, 0.f, 0.f, 0.1f, 1.05f},
-    // Labyrinth: lines spread from 17 ms to 0.3 s, Householder + a slow rotation: echoes that recirculate and smear
-    {{17, 41, 67, 97, 139, 181, 233, 293}, 0.25f, 1.8f, 0.2f, 0.45f, 0.4f, 0.3f, 0.f, 0.f, 0.75f, 1.f, 0.07f,
+    // Labyrinth: lines spread from 17 ms to 0.3 s, a slow rotation of the matrix: echoes that recirculate and smear
+    {{17, 41, 67, 97, 139, 181, 233, 293}, 0.25f, 1.8f, 0.7f, 0.45f, 0.4f, 0.3f, 0.f, 0.f, 0.75f, 0.f, 0.07f,
      0.f, 0.f, 0.1f, 1.35f},
     // Erosion: degraded and saturated; each line through a wandering sample-rate reducer, truncation and drive,
     // with tape-like wow and flutter
@@ -35,11 +35,27 @@ const SpaceDef kSpaces[kNumSpaces] = {
 };
 const char* kNames[kNumSpaces] = {"Cavern", "Mist", "Chamber", "Labyrinth", "Erosion", "Collapse"};
 
-// lengths at 48 kHz (scaled with the rate): in-loop allpasses 1.4 .. 5.2 ms, input diffusers 3.6 .. 13 ms
-const int kApLen[kLines] = {67, 89, 113, 139, 163, 191, 223, 251};
-const int kDifLen[8] = {229, 172, 611, 446, 238, 178, 629, 435};
-// injection and tap signs
-const float kInSign[kLines] = {1.f, 1.f, 1.f, -1.f, -1.f, 1.f, -1.f, -1.f};
+// in-loop allpass lengths at 48 kHz (scaled with the rate): 1.4 .. 5.2 ms
+const int kApLen[kLines] = {199, 263, 337, 419, 491, 571, 661, 751};
+// the input diffuser: 4 stages, each delaying 8 channels by different amounts, shuffling them, flipping some
+// polarities and mixing them all (Hadamard): one click in becomes thousands of echoes within the span. Each stage's
+// share of the span (shortest first) and each channel's place within its stage (one channel per stage at 0: the
+// early sound starts with the input, faint, and thickens):
+const double kDiffShare[kDiffStages] = {0.08, 0.14, 0.24, 0.54};
+const double kDiffFrac[kDiffStages][kLines] = {
+    {0.62, 0.19, 0.94, 0.37, 0.0, 0.71, 0.48, 0.83},
+    {0.33, 0.88, 0.0, 0.57, 0.76, 0.24, 0.97, 0.45},
+    {0.91, 0.41, 0.66, 0.0, 0.29, 0.79, 0.52, 0.17},
+    {0.14, 0.73, 0.39, 0.86, 0.58, 0.0, 0.68, 0.27}};
+const int kDiffPerm[kDiffStages][kLines] = {
+    {3, 6, 1, 4, 7, 2, 5, 0}, {5, 2, 7, 0, 3, 6, 1, 4}, {6, 3, 0, 5, 2, 7, 4, 1}, {1, 4, 7, 2, 5, 0, 3, 6}};
+const float kDiffSign[kDiffStages][kLines] = {
+    {1, -1, 1, 1, -1, 1, -1, -1}, {-1, 1, 1, -1, 1, -1, -1, 1}, {1, 1, -1, 1, -1, -1, 1, -1},
+    {-1, 1, -1, -1, 1, 1, -1, 1}};
+const double kDiffMin = 0.008;      // s: the shortest span
+const double kDiffMax = 0.17;       // s: each diffuser channel's buffer
+const float kTapL[kLines] = {1.f, -1.f, -1.f, 1.f, 1.f, 1.f, -1.f, -1.f};
+const float kTapR[kLines] = {1.f, 1.f, -1.f, -1.f, -1.f, 1.f, 1.f, -1.f};
 const float kBurstSign[kLines] = {1.f, -1.f, 1.f, 1.f, -1.f, 1.f, -1.f, -1.f};
 
 const double kMaxLine = 0.7;        // seconds: the longest a line may glide to
@@ -50,6 +66,7 @@ const double kTransCap = 0.35;      // the glide cap for 0.6 s after a change of
 const double kPdCap = 0.25;         // the forward pre-delay's glide cap
 const double kBurstLevel = 0.8;
 const double kInject = 0.5;
+const double kEarly = 0.5;          // the diffused input straight to the wet
 
 int pow2_at_least(double x) {
     int p = 1;
@@ -61,6 +78,16 @@ inline float clip01(float x) { return x < 0.f ? 0.f : (x > 1.f ? 1.f : x); }
 inline double clipd(double x, double lo, double hi) { return x < lo ? lo : (x > hi ? hi : x); }
 
 // 4-point Hermite read, d samples behind position w (d >= 2: every point already written)
+// linear read (the diffuser: its delays only glide with the span)
+inline float rdl(const float* b, int mask, int w, double d) {
+    const double r = (double)w - d;
+    const double fl = floor(r);
+    const int i = (int)fl;
+    const float f = (float)(r - fl);
+    const float x0 = b[i & mask], x1 = b[(i + 1) & mask];
+    return x0 + f * (x1 - x0);
+}
+
 inline float rd(const float* b, int mask, int len, int w, double d) {
     const double r = (double)w - d + (double)len;
     const int i = (int)r;
@@ -81,12 +108,12 @@ inline float sat(float x) {
     return x < 0.f ? -y : y;
 }
 
-// the wet's ceiling: linear to 0.8, a smooth knee towards 0.95 (slope 1 at the knee)
+// the wet's ceiling: linear to 0.6, then a tanh knee towards 0.95 (slope 1 and no curvature at the knee: no corner
+// even in the slope's slope, so a loud pure tone bending into it does not tick)
 inline double knee(double x) {
     const double a = fabs(x);
-    if (a <= 0.8) return x;
-    const double t = (a - 0.8) / 0.15;
-    const double y = 0.8 + 0.15 * t / (1.0 + t);
+    if (a <= 0.6) return x;
+    const double y = 0.6 + 0.35 * tanh((a - 0.6) / 0.35);
     return x < 0 ? -y : y;
 }
 
@@ -112,15 +139,18 @@ float scale_of(const SpaceDef& d, float size) { return d.scaleLo * powf(d.scaleH
 size_t Engine::bytes(double sr) {
     const size_t P = (size_t)pow2_at_least(2.1 * kPreMax * sr);
     const size_t L = (size_t)pow2_at_least((kMaxLine + 0.05) * sr);
-    const size_t A = (size_t)pow2_at_least(0.014 * sr);
-    return (2 * P + kLines * L + (kLines + 8) * A) * sizeof(float);
+    const size_t A = (size_t)pow2_at_least(0.016 * sr);
+    const size_t Q = (size_t)pow2_at_least(kDiffMax * sr);
+    return (2 * P + kLines * L + kLines * A + kDiffStages * kLines * Q) * sizeof(float);
 }
 
 void Engine::init(void* mem, double sr_) {
     sr = sr_ > 1000.0 ? sr_ : 48000.0;
     P = pow2_at_least(2.1 * kPreMax * sr);
     L = pow2_at_least((kMaxLine + 0.05) * sr);
-    A = pow2_at_least(0.014 * sr);
+    A = pow2_at_least(0.016 * sr);
+    Q = pow2_at_least(kDiffMax * sr);
+    qMask = Q - 1;
     pMask = P - 1;
     lMask = L - 1;
     aMask = A - 1;
@@ -128,10 +158,9 @@ void Engine::init(void* mem, double sr_) {
     for (int c = 0; c < 2; ++c) { pre[c] = m; m += P; }
     for (int i = 0; i < kLines; ++i) { line[i] = m; m += L; }
     for (int i = 0; i < kLines; ++i) { ap[i] = m; m += A; }
-    for (int i = 0; i < 8; ++i) { dif[i] = m; m += A; }
+    for (int i = 0; i < kDiffStages * kLines; ++i) { dif[i] = m; m += Q; }
     const double k = sr / 48000.0;
     for (int i = 0; i < kLines; ++i) apLen[i] = (int)(kApLen[i] * k + 0.5);
-    for (int i = 0; i < 8; ++i) difLen[i] = (int)(kDifLen[i] * k + 0.5);
     seed = 0x2545F491u;
     havePrm = false;
     memset(&prm, 0, sizeof(prm));
@@ -144,7 +173,7 @@ double Engine::white() {
 }
 
 void Engine::clear_memory() {
-    memset(pre[0], 0, (size_t)(2 * P + kLines * L + (kLines + 8) * A) * sizeof(float));
+    memset(pre[0], 0, (size_t)(2 * P + kLines * L + kLines * A + kDiffStages * kLines * Q) * sizeof(float));
 }
 
 void Engine::reset() {
@@ -152,10 +181,10 @@ void Engine::reset() {
     reset_state();
 }
 
-// everything but the memory (which init() and reset() clear): the first set() only needs this, so the 3 MB are
+// everything but the memory (which init() and reset() clear): the first set() only needs this, so the 4.2 MB are
 // cleared once at load, not again in the first audio block
 void Engine::reset_state() {
-    w = pw = aw = 0;
+    w = pw = aw = qw = 0;
     cur = kSpaces[prm.space >= 0 && prm.space < kNumSpaces ? prm.space : 0];
     trans = 0;
     const SpaceDef& d = cur;
@@ -197,7 +226,14 @@ void Engine::reset_state() {
     cState = 0;
     cHold = 0;
     mixA = havePrm ? 0.5 * kPi * clip01(prm.base[kBlend]) : 0;
-    gIa_ = gLa_ = 0;
+    gLa_ = 0;
+    {
+        const double dens = havePrm ? clip01(prm.base[kDensity]) : 0.5;
+        double dmin = D[0];
+        for (int i = 1; i < kLines; ++i) dmin = D[i] < dmin ? D[i] : dmin;
+        spanA_ = span = clipd(dmin * cur.inDiff * (1.3 + 0.5 * dens), kDiffMin * sr,
+                              (Q - 8) / kDiffShare[kDiffStages - 1]);
+    }
     ca_ = 1;
     modDa_ = cur.modMs * 0.001 * sr * sqrt(sc);
     erodeA_ = cur.erode;
@@ -289,7 +325,7 @@ void Engine::process(const float* inL, const float* inR, float* outL, float* out
         lastClear = prm.clear;
         // everything in the tank and the pre-delay drains while the loop and the input are shut
         const double pd = prm.reverse ? 2.0 * (revW[0] > revW[1] ? revW[0] : revW[1]) : pdD;
-        flushLeft = (int)(maxD + A + pd + 0.05 * sr);
+        flushLeft = (int)(maxD + A + Q + pd + 0.05 * sr);
     }
     apply_space(n);
     const double envStart = env;
@@ -336,8 +372,15 @@ void Engine::process(const float* inL, const float* inR, float* outL, float* out
         g1[i] = pow(10.0, -3.0 * (D[i] + apLen[i]) / (rt * sr)) * gmul;
     }
     const double dens = eff[kDensity];
-    const double gI1 = clipd((0.1 + 0.62 * dens) * cur.inDiff, 0, 0.75);
-    const double gL1 = clipd(dens * cur.loopDiff, 0, 0.75);
+    // the diffuser's span glides (a capped rate: its delays bend, never jump)
+    // (it reaches about as far as the shortest line, so the early sound runs into the tank's first return: no gap)
+    double dmin = D[0];
+    for (int i = 1; i < kLines; ++i) dmin = D[i] < dmin ? D[i] : dmin;
+    const double spanT = clipd(dmin * cur.inDiff * (1.3 + 0.5 * dens), kDiffMin * sr,
+                               (Q - 8) / kDiffShare[kDiffStages - 1]);
+    spanA_ = span;
+    span += clipd((spanT - span) * (1.0 - exp(-n / (0.05 * sr))), -0.03 * n, 0.03 * n);
+    const double gL1 = clipd((0.3 + 0.7 * dens) * cur.loopDiff, 0, 0.75);
     const double c1 = 1.0 - exp(-2.0 * kPi * damp_hz(eff[kWindow], cur.damp) / sr);
     const double cTone = 1.0 - exp(-2.0 * kPi * damp_hz(eff[kWindow], 1.0f) / sr);
     const double bc = 1.0 - exp(-2.0 * kPi * 12000.0 * pow(0.1, eff[kWindow]) / sr);
@@ -382,15 +425,15 @@ void Engine::process(const float* inL, const float* inR, float* outL, float* out
     const float erode0 = (float)erodeA_, hw0 = (float)hwA_;
     const double wg0 = wgA_;
     const double inv = 1.0 / n;
-    double gI = gI1, gL = gL1;
+    double gL = gL1;
     double sumSq = 0;
     float lastWet = 0;
     // the interpolated coefficients start where the last block ended; the mix as equal-power gains
-    const double gIa = gIa_, gLa = gLa_, ca = ca_;
+    const double gLa = gLa_, ca = ca_;
     const double dry0 = cos(mixA), wet0 = sin(mixA), dry1 = cos(mixA1), wet1 = sin(mixA1);
     for (int k = 0; k < n; ++k) {
         const double u = (k + 1) * inv;
-        gI = gIa + (gI1 - gIa) * u;
+        const double sp = spanA_ + (span - spanA_) * u;
         gL = gLa + (gL1 - gLa) * u;
         double c = ca + (c1 - ca) * u;
         const float fu = (float)u;
@@ -435,19 +478,26 @@ void Engine::process(const float* inL, const float* inR, float* outL, float* out
         }
         const double inG = (1.0 - frz) * flushG;
         float xL = (float)(pl * inG), xR = (float)(pr * inG);
-        // ---- input diffusers (lattice allpasses, alternating signs) ----
-        for (int j = 0; j < 4; ++j) {
-            const float g = (float)((j & 1) ? -gI : gI);
-            float* b = dif[j];
-            const float dv = b[(aw - difLen[j]) & aMask];
-            const float uu = xL + g * dv;
-            xL = dv - g * uu;
-            b[aw] = uu;
-            float* b2 = dif[4 + j];
-            const float dv2 = b2[(aw - difLen[4 + j]) & aMask];
-            const float uu2 = xR + g * dv2;
-            xR = dv2 - g * uu2;
-            b2[aw] = uu2;
+        // ---- the input diffuser: 8 channels (left on the even, right on the odd) through 4 stages ----
+        float ch[kLines];
+        for (int i = 0; i < kLines; ++i) ch[i] = (i & 1) ? xR : xL;
+        for (int st = 0; st < kDiffStages; ++st) {
+            float dl[kLines];
+            const double range = sp * kDiffShare[st];
+            for (int i = 0; i < kLines; ++i) {
+                float* b = dif[st * kLines + i];
+                b[qw] = ch[i];
+                dl[i] = rdl(b, qMask, qw, 1.0 + kDiffFrac[st][i] * range);
+            }
+            for (int i = 0; i < kLines; ++i) ch[i] = dl[kDiffPerm[st][i]] * kDiffSign[st][i];
+            for (int s = 1; s < kLines; s <<= 1)
+                for (int i = 0; i < kLines; i += 2 * s)
+                    for (int j = i; j < i + s; ++j) {
+                        const float p = ch[j], q = ch[j + s];
+                        ch[j] = p + q;
+                        ch[j + s] = p - q;
+                    }
+            for (int i = 0; i < kLines; ++i) ch[i] *= 0.35355339f;
         }
         // ---- a burst of noise ----
         float bs = 0.f;
@@ -487,8 +537,17 @@ void Engine::process(const float* inL, const float* inR, float* outL, float* out
             const double gi = (g0[i] + (g1[i] - g0[i]) * u) * (1.0 - frz) + frz;
             z[i] = (float)(lp[i] * gi * flushG);
         }
-        wl = 0.5f * (y[0] + y[2] - y[5] - y[7]);
-        wr = 0.5f * (y[1] + y[3] - y[4] - y[6]);
+        // the wet: the lines' outputs (the tank) and the diffused input (the early sound, heard at once)
+        // (every line in both sides, with orthogonal signs: each line's return is heard, and the sides differ)
+        wl = 0.f;
+        wr = 0.f;
+        for (int i = 0; i < kLines; ++i) {
+            const float t = y[i] + (float)kEarly * ch[i];
+            wl += kTapL[i] * t;
+            wr += kTapR[i] * t;
+        }
+        wl *= 0.35355339f;
+        wr *= 0.35355339f;
         // ---- the matrix: rotation (pairs i, i+4), Hadamard <-> Householder ----
         for (int i = 0; i < 4; ++i) {
             const float p = z[i], q = z[i + 4];
@@ -508,7 +567,7 @@ void Engine::process(const float* inL, const float* inR, float* outL, float* out
         for (int i = 0; i < kLines; ++i) {
             const float had = h[i] * hs, hou = z[i] - hh;
             float f = had + hw * (hou - had);
-            f += ((i & 1) ? xR : xL) * (float)kInject * kInSign[i] + bs * kBurstSign[i] * 0.5f;
+            f += ch[i] * (float)kInject + bs * kBurstSign[i] * 0.5f;
             f = sat(f);
             if (fabsf(f) < 1e-20f) f = 0.f;
             line[i][w] = f;
@@ -516,12 +575,13 @@ void Engine::process(const float* inL, const float* inR, float* outL, float* out
         w = (w + 1) & lMask;
         pw = (pw + 1) & pMask;
         aw = (aw + 1) & aMask;
+        qw = (qw + 1) & qMask;
         // ---- the wet: tone while frozen, level, limiter; the mix ----
         toneL += cTone * (wl - toneL);
         toneR += cTone * (wr - toneR);
         double ol = (wl + (toneL - wl) * frz) * wgu * flushG, orr = (wr + (toneR - wr) * frz) * wgu * flushG;
         // a smooth limiter (2 ms attack, 150 ms release: no corners) holding loud steady sound at 0.7, then a soft
-        // knee from 0.8 that never passes 0.95, for the transients the attack lets through
+        // tanh knee from 0.6 that never passes 0.95, for the transients the attack lets through
         const double pk = fabs(ol) > fabs(orr) ? fabs(ol) : fabs(orr);
         const double lt = pk > 0.7 ? 0.7 / pk : 1.0;
         lim = lt < lim ? lim + (lt - lim) * kAtt : 1.0 - (1.0 - lim) * relLim;
@@ -541,7 +601,6 @@ void Engine::process(const float* inL, const float* inR, float* outL, float* out
     erodeA_ = erode1;
     hwA_ = hw1;
     wgA_ = wg;
-    gIa_ = gI1;
     gLa_ = gL1;
     ca_ = c1;
     cE += (sumSq * inv - cE) * (1.0 - exp(-n / (0.04 * sr)));

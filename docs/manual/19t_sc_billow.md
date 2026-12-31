@@ -36,7 +36,7 @@ the input passes straight through, a soft beep sounds every 2 seconds, and the S
 | **Pitch** (the encoder) | Swell fall: how fast it sinks back, 10 ms to 30 s (the click = 1.2 s). The Pitch jack moves it |
 | **Start** | Pre-delay: 0 to 1 s before the reverb starts (curved: a quarter of a second at noon) |
 | **Size** | Room size. The delay lines glide to a new size instead of jumping, so a big change bends the tail's pitch a little, like a tape speeding up or slowing down, and never clicks |
-| **Density** | Diffusion: anticlockwise = separate echoes you can count, clockwise = a smooth wash |
+| **Density** | Diffusion: anticlockwise = a tight, grainy onset, clockwise = a soft wash that blooms in slowly |
 | **Overlap** | Decay: 0.2 to 60 s. In Collapse, past about 4 o'clock the space feeds itself and never quite dies |
 | **Blend** | Dry / wet: fully anticlockwise = the input untouched, fully clockwise = only the reverb |
 | **Window** | Damping: bright (anticlockwise) to dark: how fast the high frequencies die away in the tail |
@@ -63,7 +63,7 @@ A Source tap fires when you let go of the button (the firmware toggles Source on
 | **Cavern** | Enormous and dark, slowly dissipating: long lines, heavy diffusion, a slow gentle drift |
 | **Mist** | Highly diffused and moving, almost granular: the lines wander and smear into a haze |
 | **Chamber** | Short, dense and metallic: short lines that ring, bright and still. Long decays make it a resonator |
-| **Labyrinth** | Echoes from 17 ms to 0.3 s that recirculate through a slowly turning network and smear as they go |
+| **Labyrinth** | Paths from 17 ms to 0.3 s through a slowly turning network: a wide space whose colour keeps shifting |
 | **Erosion** | Degraded and saturated: each line runs through a wandering sample-rate reducer, truncation and drive, with tape-like wow and flutter. Its tails crumble away (frozen, it slowly erodes too) |
 | **Collapse** | Unstable: its own energy stretches the room, and once it gets loud it collapses to silence, then blooms again. With Overlap past 4 o'clock it feeds itself |
 
