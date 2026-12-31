@@ -407,7 +407,7 @@ def analyse(R, ins):
         check(rms(seg(y, 4.6, 5.5)) > 0.01, "clear: and the next hit rings again")
     if has("burst"):
         y = R["burst"][:, 0]
-        check(rms(seg(y, 0, 1.45)) < 1e-6 and rms(seg(y, 1.6, 2.4)) > 0.01,
+        check(rms(seg(y, 0, 1.45)) < 1e-6 and rms(seg(y, 1.6, 2.4)) > 0.004,
               f"burst: a Reset press, no input: noise blooms in the tank (rms {rms(seg(y, 1.6, 2.4)):.3f})")
     if has("reverse"):
         y = R["reverse"][:, 0]

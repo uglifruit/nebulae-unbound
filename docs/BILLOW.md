@@ -133,6 +133,8 @@ rises to x1.04 (self-sustaining, bounded by the saturator and the collapses). Fr
 2. **Source fires on release** (the firmware toggles Source on the falling edge; a long hold is the alt layer).
 3. **A Reset gate held over a second clears**, like the button (resetgate can't tell them apart).
 4. **A burst while frozen** goes into the frozen tank (the saturator bounds repeated bursts).
+   The burst's level was cut by 10 dB on 2026-12-31 (the owner: the hit felt loud): its wet now peaks ~0.15, about
+   what a pluck's reverb does.
 5. **Frozen Erosion erodes slowly** (the truncation only loses energy): about -8 dB over 5 s.
 6. **Threshold default -54 dB** (alt Pitch's default 0), so the follower reacts to nearly everything; the 36 dB
    window above it means a hot modular signal sits near the top of the envelope.

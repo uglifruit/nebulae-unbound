@@ -242,7 +242,7 @@ static void tests() {
         r.go(p, 0.5, silence);
         p.burst = 1;
         r.go(p, 2.0, silence);
-        check(db(rms2(r, 0.6, 1.0)) > -30, "a burst blooms with no input (dB)", db(rms2(r, 0.6, 1.0)));
+        check(db(rms2(r, 0.6, 1.0)) > -42, "a burst blooms with no input (dB)", db(rms2(r, 0.6, 1.0)));
         check(db(rms2(r, 0, 0.5)) < -120, "  silent before it", db(rms2(r, 0, 0.5)));
     }
     printf("the envelope\n");

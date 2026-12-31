@@ -64,7 +64,7 @@ const double kGlideTau = 0.08;      // s: a line's glide towards its target (sma
 const double kVelTau = 0.01;        // s: the glide's rate itself is smoothed (no corners in the pitch)
 const double kTransCap = 0.35;      // the glide cap for 0.6 s after a change of space
 const double kPdCap = 0.25;         // the forward pre-delay's glide cap
-const double kBurstLevel = 0.8;
+const double kBurstLevel = 0.25;     // (0.8 until 2026-12-31: the owner found the hit loud; -10 dB)
 const double kInject = 0.5;
 const double kEarly = 0.5;          // the diffused input straight to the wet
 
