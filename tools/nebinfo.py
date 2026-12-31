@@ -84,6 +84,7 @@ INSTRUMENTS = [
     ("observatory", "Csound", "user", M + "17is_observatory.md", ""),
     ("tetrad", "Csound", "user", M + "17it_tetrad.md", ""),
     ("granular_plus", "Csound", "user", M + "17iu_granular_plus.md", ""),
+    ("granular_alpha_plus", "Csound", "user", M + "17iv_granular_alpha_plus.md", ""),
     ("ricochet", "Csound", "user", M + "17in_ricochet.md", ""),
     ("murmur", "Csound", "user", M + "17io_murmur.md", ""),
     ("pearls", "Csound", "user", M + "17j_pearls.md", ""),

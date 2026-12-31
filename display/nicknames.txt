@@ -37,6 +37,7 @@ murmur = SWEET NOTHINGS         # daylight noise's sweet nothings
 mutual = LYRA-8 FX              # SOMA Laboratory Lyra-8 FX (its delay and self-modulation)
 observatory = NO-INPUT MIXER    # no-input mixing (and Dark Matter, which is horizon's nickname)
 granular_plus = GRANULAR LOOPER+   # Qu-Bit's granular looper (the factory a_granularlooper, plus)
+granular_alpha_plus = GRANULAR LOOPER A+   # granular_plus with Size as a share of the file (for its requester)
 
 # --- what it is (no model named in the guide) ---
 stretch = TIME STRETCH

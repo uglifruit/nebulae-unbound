@@ -70,6 +70,44 @@ start lit (sync = file value > 0.5, which matches the LED).
 - live: a take plays back after the input stops; the loop pulses 1 s over it.
 - full: CPU 0.84x the factory looper (WSL), 85 MB vs 304 MB.
 
+## Alpha Plus (`instr/granular_alpha_plus.instr`, stick `038_granular_alpha_plus.instr`)
+Built 2026-12-31. After trying Plus, the requester explained what they had meant (relayed by the owner):
+
+> the size should define the length of the file and it would remain fixed, but relative to the actual size. thus,
+> for example fully clockwise we have the full length of the file, in the middle (12 oclock) half the size of the
+> file etc. so for instance if the file is 2 seconds with size at 12, we have a 1 second length and start will move
+> this [...] so the final length is always the same, defined by the size and start scans the file
+
+The owner asked for it as a separate instrument for the requester, next to Plus, named Granular Looper Alpha Plus.
+The file is **generated from Plus** by `tools/granular_alpha.py`: asserted replacements of the header, the
+loop-length section and the playhead section, so fixes to Plus reach both (rerun the script after editing Plus).
+Guide `docs/manual/17iv_granular_alpha_plus.md`.
+
+| Question (one walk-through round) | Choice | Alternative offered |
+|---|---|---|
+| How far Start reaches | **Inside the file**: start = Start x (length - piece), as Plus (the owner's pick) | the whole file, wrapping past the end (recommended: it matched the requester's "9 o'clock = 0:30-1:30") |
+| Speed | **Plays the piece** faster / slower, pitch unchanged (mincer); the loop time = piece / Speed | as Plus: the loop time fixed, Speed reads more or less file |
+| Clock | **Stretch to whole beats**: the nearest power of two, 1/16 .. 16 beats | restart on beats only; keep Plus's clock (Size counts beats) |
+| Name | `038_granular_alpha_plus` (the owner's) | `038_granular_alpha` |
+
+Details decided while building:
+- Size is linear (the requester's noon = half); the piece is at least 10 ms and at most the file (or the take).
+- The loop time uses at least 1/16 speed, so Speed at noon (still) keeps the loop pulsing, every 16 piece lengths
+  (the playhead stays put; below 1/16 the playhead crosses only part of the piece before the restart).
+- Freeze stops the playhead; the loop keeps the knob's time.
+- Clocked: beats = 2^round(log2(piece time / beat)), changing only 0.15 octave past the midpoint (no flicker
+  while a knob or the tempo drifts); the playhead's speed = piece / (beats x beat), its sign from Speed.
+- The pulse out depends on Size, Speed, the file's length and the clock; Start never moves it.
+
+Tests (`tools/granular_plus_sim.py`, WSL Csound 6.18):
+- alpha_scan: Size 0.1 of a 10 s file: every 1.000 s while Start moves; Start 0 / 0.5 / 1 = 0-1 / 4.5-5.5 / 9-10 s;
+  Size 0.25 = 2.500 s and 7.5-10 s at Start 1; no clicks.
+- alpha_rel: Size 0.5 = 5.000 s on a 10 s file, 1.500 s on a 3 s file.
+- alpha_speed: 1x / 2x / 0.5x / -1x / Freeze = 1 / 0.5 / 2 / 1 / 1 s; the same piece in tune at 2x and 0.5x;
+  backwards at -1x; Freeze holds.
+- alpha_clock: 0.5 s beats: a 1 s piece = 2 beats on the clock; a 1.3 s piece squeezed into 2 beats, in tune;
+  0.5 s = 1 beat.
+
 ## Hardware questions
 - Does the clock lock from the owner's sequencers (and divided clocks), and how fast do tempo changes follow?
 - Is the EOL pulse steady enough for the modules it drives (the firmware reads it every ~5 ms)?
