@@ -109,6 +109,7 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [sc_steamworks](docs/manual/19o_sc_steamworks.md) | A steampunk clockwork machine: clunks, scrapes, ticks and cranks, metal but nothing tuned |
 | [sc_harmonium](docs/manual/19p_sc_harmonium.md) | A reed organ: drones on the buttons, a solo melody, bellows that breathe |
 | [sc_interferometer](docs/manual/19q_sc_interferometer.md) | A spectral interferometer: quadrature ring modulation, true frequency shifting, a lock-in, a pingable resonator and a loop that shifts and filters on every pass |
+| [sc_helix](docs/manual/19u_sc_helix.md) | Endless pitch on two wheels: Shepard tones that glide up or down for ever on Speed, a chord that walks the circle of fifths on Pitch |
 
 The manual also has guides for Qu-Bit's five factory instruments and for community instruments that aren't in this
 repository: Durm, Plasma Membrane, ReconetC!, Rhythmic Chords, Avalon, Bowed Drone, Mars Affects and Realms. Get
@@ -3118,6 +3119,43 @@ Guide: [`19t_sc_billow.md`](docs/manual/19t_sc_billow.md) · display files: [`sc
 | Knob page | Quick-reference card (hold Source still 2 s) |
 |---|---|
 | ![sc_billow: the knob page](docs/img/display/sc_billow_knobs.png) | ![sc_billow: the quick-reference card](docs/img/display/sc_billow_card.png) |
+
+</details>
+
+<details>
+<summary><b>sc_helix</b> · SHEPARD TONES — Endless pitch on two wheels</summary>
+
+Guide: [`19u_sc_helix.md`](docs/manual/19u_sc_helix.md) · display files: [`sc_helix.map.txt`](display/info/sc_helix.map.txt), [`sc_helix.help.txt`](display/info/sc_helix.help.txt)
+
+**about** (top of the card): A SuperCollider instrument for the encoders as they really are: wheels with no end. Every voice is a Shepard-Risset tone, a stack of partials an octave apart under a fixed bell-shaped loudness curve, so the sound can rise or fall for ever: after an octave of climbing it is back where it started, yet it seems to go on climbing. Speed turns the chroma wheel (a glide), Pitch turns the wheel of keys (the chord moves round the circle of fifths, re-voiced with the smallest moves). The input can join the helix and climb with it.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **KEY WHEEL** | The wheel of keys: each detent moves the chord one step round the wheel File chooses (fifths by default: C, G, D, A ...), each voice moving to the nearest note of the new chord. Twelve fifths bring the chord home. The click does nothing / 1 V/oct jack: Transposes everything, 1 V/oct (on the helix, so an octave sounds the same) |  |
+| main | Speed | **CHROMA WHEEL** | The chroma wheel: the whole sound glides. About 10 cents a detent turned slowly; spun fast it accelerates to about an octave a turn. Clockwise rises, anticlockwise falls, for as long as you turn. The click does nothing / A glide (firmware uf2_20): positive rises, negative falls, up to 2 octaves a second at ±5 V; a small deadband round 0 V. An LFO = rising and falling |  |
+| main | Start | **BRIGHTNESS** | Brightness: where the bell sits, dark (80 Hz) to bright (2.5 kHz) |  |
+| main | Size | **WIDTH** | Width of the bell: narrow (anticlockwise) = one octave dominates, a real pitch you can place; wide (clockwise) = the pure endless illusion, no octave stands out |  |
+| main | Density | **CHORD** | Chord | **modes:** unison · fifth · major · minor · seventh · cluster |
+| main | Overlap | **FLYWHEEL** | Flywheel: fully anticlockwise = the glide stops dead when your hand stops; turned up = a flick coasts on and slows down (up to 10 s) |  |
+| main | Window | **PARTIALS** | Partials: sine (anticlockwise), a reedy tone (noon), an inharmonic bell (clockwise) |  |
+| main | Blend | **CHORD / INPUT** | The chord (anticlockwise) to the input through the helix (clockwise): the input is copied an octave apart under the same kind of curve, so it climbs endlessly with the wheel |  |
+| main | Record | **CRUISE** | Cruise: the helix keeps gliding at the speed it had when you pressed it (turning, or coasting), hands off. While cruising, Speed sets the cruise speed (clockwise faster up, anticlockwise slows, stops and goes down). Press again to stop | LED: lit = cruising |
+| main | File | **WHEEL** | tap: The next wheel of keys | **modes:** fifths · diatonic · whole tone · minor thirds · chromatic |
+| main | Source | **HARMONISE** | tap: Harmonise: the input is copied onto every chord tone, not just the root (hold Source for the alt layer: that doesn't change it) | LED: lit = harmonised |
+| main | Reset | **STRIKE** | Strike: a brighter, louder swell that fades back to the drone. A clock gives it a pulse |  |
+| main | Freeze | **BRAKE** | Brake: the glide stops (turning, coasting and cruise wait) and the chord holds (key and chord changes wait for the release). The Pitch jack still transposes. With uf2_18 the jack brakes while high | LED: lit = braked |
+| alt | Pitch | **Tune** | Tune: up to a semitone sharp | default: in tune |
+| alt | Speed | **The module's input gain** | The module's input gain, as always |  |
+| alt | Start | **Stereo width** | Stereo width: the voices spread left and right | default: half |
+| alt | Size | **Strike depth** | Strike depth: how much brighter and louder a strike is | default: half |
+| alt | Density | **Voice-leading glide** | Voice-leading glide: how long the voices take to move to a new chord, 20 ms to 2 s | default: 0.2 s |
+| alt | Overlap | **Speed sensitivity** | Speed sensitivity: ×0.25 to ×4 the cents a detent | default: ×1 |
+| alt | Window | **Room** | Room | default: a little |
+| alt | Blend | **Input level into the helix** | Input level into the helix: ×0.25 to ×4 | default: ×1 |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_helix: the knob page](docs/img/display/sc_helix_knobs.png) | ![sc_helix: the quick-reference card](docs/img/display/sc_helix_card.png) |
 
 </details>
 

@@ -119,6 +119,7 @@ INSTRUMENTS = [
     ("sc_friction", "SuperCollider", "supercollider", M + "19r_sc_friction.md", ""),
     ("sc_vessel", "SuperCollider", "supercollider", M + "19s_sc_vessel.md", ""),
     ("sc_billow", "SuperCollider", "supercollider", M + "19t_sc_billow.md", ""),
+    ("sc_helix", "SuperCollider", "supercollider", M + "19u_sc_helix.md", ""),
 ]
 
 NAMES = {c: c for c in nebinfo.CONTROLS}

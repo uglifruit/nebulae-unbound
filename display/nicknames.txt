@@ -81,6 +81,7 @@ sc_interferometer = LOCK-IN AMP     # the lab instrument it is built on (the gui
 sc_friction = BOWED BODIES
 sc_vessel = AIR DRONES
 sc_billow = ENVELOPE REVERB
+sc_helix = SHEPARD TONES      # what it is built on: Shepard-Risset tones
 
 # --- Qu-Bit's factory instruments ---
 a_granularlooper = GRANULAR LOOPER
