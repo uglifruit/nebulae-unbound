@@ -80,6 +80,8 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [mutual](docs/manual/17ir_mutual.md) | Two delay lines that resonate with each other |
 | [observatory](docs/manual/17is_observatory.md) | Two feedback loops you can watch, disturb and steer |
 | [tetrad](docs/manual/17it_tetrad.md) | Four linked oscillators |
+| [granular_plus](docs/manual/17iu_granular_plus.md) | Qu-Bit's granular looper with a steady loop and EOL pulse, files on the Window knob, clock sync on Reset (works on a Pi 3) |
+| [granular_alpha_plus](docs/manual/17iv_granular_alpha_plus.md) | Granular Looper Plus with Size as a share of the file: Start scans the piece through it |
 | [Pearls](docs/manual/17j_pearls.md) | Mutable Instruments Beads, in XponentOneAudio's port (needs the custom firmware) |
 
 ### SuperCollider (needs the custom firmware)
@@ -103,12 +105,15 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [sc_cmdloop](docs/manual/19i_sc_cmdloop.md) | A looper played by commands |
 | [sc_multisample](docs/manual/19j_sc_multisample.md) | Your sample sets, played |
 | [sc_spectral](docs/manual/19k_sc_spectral.md) | Spectral Clouds+, without the clicks |
-| [sc_mainspring](docs/manual/19l_sc_mainspring.md) | A clockwork music box for your MIDI files (firmware uf2_17, after the uf2_16 release) |
-| [sc_clockwork](docs/manual/19m_sc_clockwork.md) | Two clockwork mechanisms you wind by hand (firmware uf2_18, after the uf2_16 release) |
-| [sc_hindsight](docs/manual/19n_sc_hindsight.md) | The last 30 minutes of your input, always recorded: travel back, loop it, save it (firmware uf2_18 and the runtime with the Hindsight UGen, after the uf2_16 release) |
+| [sc_mainspring](docs/manual/19l_sc_mainspring.md) | A clockwork music box for your MIDI files |
+| [sc_clockwork](docs/manual/19m_sc_clockwork.md) | Two clockwork mechanisms you wind by hand |
+| [sc_hindsight](docs/manual/19n_sc_hindsight.md) | The last 30 minutes of your input, always recorded: travel back, loop it, save it |
 | [sc_steamworks](docs/manual/19o_sc_steamworks.md) | A steampunk clockwork machine: clunks, scrapes, ticks and cranks, metal but nothing tuned |
 | [sc_harmonium](docs/manual/19p_sc_harmonium.md) | A reed organ: drones on the buttons, a solo melody, bellows that breathe |
 | [sc_interferometer](docs/manual/19q_sc_interferometer.md) | A spectral interferometer: quadrature ring modulation, true frequency shifting, a lock-in, a pingable resonator and a loop that shifts and filters on every pass |
+| [sc_friction](docs/manual/19r_sc_friction.md) | Two bodies you bow and choke with the encoders: clockwise bows, anticlockwise chokes |
+| [sc_vessel](docs/manual/19s_sc_vessel.md) | Two air chambers you pump with the encoders, feeding reeds, pipes and whistles |
+| [sc_billow](docs/manual/19t_sc_billow.md) | A reverb whose space swells with what you play |
 | [sc_helix](docs/manual/19u_sc_helix.md) | Endless pitch on two wheels: Shepard tones that glide up or down for ever on Speed, a chord that walks the circle of fifths on Pitch |
 
 The manual also has guides for Qu-Bit's five factory instruments and for community instruments that aren't in this
@@ -129,8 +134,8 @@ Copy instrument files to the root of the Nebulae's USB stick, then choose them i
 - **SuperCollider, Pearls** and the display's live values need the custom firmware.
 
 ## Custom firmware
-An unofficial update to the Nebulae's firmware. The current release is **uf2_16**, and it has been working on the
-author's module since 19 December 2026. It adds:
+An unofficial update to the Nebulae's firmware. The current release is **uf2_20**. It builds on uf2_16, which has
+been working on the author's module since 19 December 2026. It adds:
 - **A paged instrument selector.** Speed picks one of four banks (Csound user, factory, Pure Data, SuperCollider),
   Pitch picks a page of five, and a lit button loads straight away. There is no limit on the number of instruments
   in a bank.
@@ -140,8 +145,10 @@ author's module since 19 December 2026. It adds:
 - **Faster Pitch CV** (less glide on big V/oct jumps).
 - **Safer loading.** An instrument that fails to load falls back to the granular looper, and a boot guard stops boot
   loops. A crash or freeze is written to `neb_crash.txt` on the stick, and a frozen module restarts by itself.
-- **Stick folders** for audio that only some instruments use (`radio/`, `words/`, `records/`, `samples/`), copied to
-  the module so the Csound instruments don't load them all.
+- **Stick folders** for audio that only some instruments use (`radio/`, `words/`, `records/`, `samples/`), and
+  `midi/` for sc_mainspring's tunes, copied to the module so the Csound instruments don't load them all.
+- **Encoders as wheels** for SuperCollider instruments: the Speed and Pitch encoders' raw steps, the jacks' gate
+  levels and the Speed jack as a push either way (the wound, bowed and pumped instruments use them).
 - **A private Csound plugin folder**, which Pearls uses.
 - **A stick `radio/` folder** for sc_radio's stations.
 - **Live values for the companion display.**

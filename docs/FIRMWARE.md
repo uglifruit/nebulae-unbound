@@ -429,8 +429,14 @@ as it gains nothing.
 
 ## Public releases (GitHub)
 `python tools/release.py` assembles a release in `firmware/dist/release/<version>/`. Releases: **uf2_8**
-(2026-12-10) and **uf2_16** (2026-12-27: the installed uf2_16 zip, rebuilt from `firmware/src` byte for byte; the
-SpecBands runtime; 62 instruments, the Pd 05_spectral left out; murmur's `words/`).
+(2026-12-10), **uf2_16** (2026-12-27: the SpecBands runtime; 62 instruments, the Pd 05_spectral left out; murmur's
+`words/`) and **uf2_20** (built 2026-12-31: uf2_20 rebuilt from `firmware/src` byte for byte; the runtime with
+Hindsight, Rosin, Vessel and Billow; 74 instruments; sc_mainspring's `midi/`; the start cards PDF).
+- **The uf2_16 bundle shipped uf2_8's firmware.** `build()` copied a hard-coded `v2_1_2_uf2_8` path while the pin
+  checked uf2_16's zip. Found 2026-12-31 (the bundle's `neb_update.zip` = sha256 fd590ed6..., uf2_8's). Now
+  `build()` copies only the pinned `FIRMWARE` / `RUNTIME` paths, asserts their sha256 inside the bundle, and
+  `check()` reads the archive's `Code/config.txt` VERSION line, which must be `v2_1_2_<VERSION>`. The uf2_20 notes
+  tell uf2_16 installers.
 - **The bundle** `nebulae-unbound_<v>_Pi4-only.zip` contains:
   - `READ_ME_FIRST.txt`;
   - `copy_to_stick/`: the firmware, `sc_runtime.tgz`, the instruments, `display/` and Pearls;

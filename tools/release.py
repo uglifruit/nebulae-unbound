@@ -7,8 +7,9 @@
 Every binary input is pinned by sha256, so a release can only be made from the builds that were played on hardware.
 The assets:
   nebulae-unbound_<VERSION>_Pi4-only.zip   READ_ME_FIRST.txt, copy_to_stick/ (firmware, SC runtime,
-                                       instruments, display, Pearls, murmur's words/), before_installing/ (firmware backup), stock_pi4_revert/,
-                                       manual/, LICENSES/
+                                       instruments, display, Pearls, murmur's words/, sc_mainspring's midi/),
+                                       before_installing/ (firmware backup), stock_pi4_revert/,
+                                       manual/ (the manual + the start cards), LICENSES/
   the SuperCollider runtime's corresponding source: SuperCollider 3.10.4, sc3-plugins 3.10.0 (upstream release
   archives, unchanged), avahi 0.8-5+deb11u2 (Debian source package), SC_RUNTIME_SOURCE.txt (what was built how)
 Not included: the Bluetooth storyteller (BTstack's licence is for personal, non-commercial use), third-party
@@ -25,16 +26,19 @@ import tarfile
 import zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = "uf2_16"
+VERSION = "uf2_20"
 NAME = "nebulae-unbound_%s_Pi4-only" % VERSION
 OUT = os.path.join(REPO, "firmware", "dist", "release", VERSION)
+FIRMWARE = "firmware/dist/v2_1_2_%s/neb_update.zip" % VERSION   # the bundle copies these pinned files, nothing else
+RUNTIME = "firmware/dist/stage_snap/sc_runtime.tgz"
 
 PINNED = {  # repo-relative path -> sha256
-    # uf2_16 as installed on the owner's module (2026-12-19; rebuilt from firmware/src 2026-12-27: identical)
-    "firmware/dist/v2_1_2_uf2_16/neb_update.zip": "58c6e3d4c6289d370b497e4d6cec1e0c2f68588f007ef78c518623212048d220",
-    # SpecSnap + SpecBands (2026-12-21), installed on the module ("runtime installed (efd1569cfd8c)"); sc_spectral
-    # works on it
-    "firmware/dist/stage_snap/sc_runtime.tgz": "efd1569cfd8c8eeb7beffcfae659b49a0d144bca359a30f77d912b4667ef8b8e",
+    # uf2_20 (2026-12-30; on the owner's stick before the 2026-12-31 hardware sessions; rebuilt from firmware/src
+    # 2026-12-31: identical). uf2_16's release copied uf2_8's zip by mistake: build() now copies FIRMWARE and checks
+    # its VERSION line
+    FIRMWARE: "2876116afe2788610688abc02d95a8d2150cfeec25a8331b5a7ff4324ed8a27e",
+    # SpecSnap, SpecBands, Hindsight, Rosin, Vessel, Billow (2026-12-31, 20af1bf: Billow's diffuser + quieter burst)
+    RUNTIME: "dbb94e169d7227635efa46b48b13da7f0387ab7b8a3a5349f1affa74ca323f4e",
     # murmur's bank (tools/murmur_bank.py), the files on the owner's stick
     "firmware/dist/stage_murmur/words/murmur_1_voice.wav": "c018f91db17403e53b1552a7e2a01851622c16ae7cd911a1c5987ae94c318aed",
     "firmware/dist/stage_murmur/words/murmur_1_data.wav": "c3c94cf421e9a56e642a9921a8c42421c6cdce3d10c4b6f05402db366be4db68",
@@ -70,11 +74,14 @@ PD = ["01_drone", "02_echo", "03_gloop", "04_glitch", "06_topo", "07_shimmer", "
 CSOUND = ["stretch", "morph", "scan", "pulsar", "tanpura", "chorale", "radiate", "gurdy", "plates", "veil",
           "register", "hex", "cauldron", "quartet", "somnus", "avalanche", "lattice", "horizon", "prism", "tangle",
           "expanse", "drip", "contour", "flutter", "ricochet", "murmur", "mimic", "tabla", "mutual", "observatory",
-          "tetrad"]
+          "tetrad", "granular_plus", "granular_alpha_plus"]
 SC = ["02_sc_drift", "03_sc_strike", "04_sc_cloud", "05_sc_pattern", "06_sc_follow", "07_sc_mosaic", "08_sc_space",
       "09_sc_swarm", "10_sc_snap", "11_sc_radio", "12_sc_series", "13_sc_west", "15_sc_acid",
-      "16_sc_turntable", "17_sc_tapedeck", "18_sc_cmdloop", "19_sc_multisample", "20_sc_spectral"]  # 14_display: uf2_11+
+      "16_sc_turntable", "17_sc_tapedeck", "18_sc_cmdloop", "19_sc_multisample", "20_sc_spectral",
+      "21_sc_mainspring", "22_sc_clockwork", "23_sc_hindsight", "24_sc_steamworks", "25_sc_harmonium",
+      "26_sc_interferometer", "27_sc_friction", "28_sc_vessel", "29_sc_billow", "30_sc_helix"]  # 14_display: uf2_11+
 WORDS = ["murmur_1_voice.wav", "murmur_1_data.wav", "murmur_1_words.txt"]
+MIDI = ["01_waltz.mid", "02_chorale.mid"]   # sc_mainspring's demo files (tools/mainspring_midi.py), in sc/midi/
 
 
 def sha(path):
@@ -101,7 +108,22 @@ def check():
         bad += [] if os.path.exists(os.path.join(REPO, "instr", n + ".instr")) else ["instr/%s.instr" % n]
     for n in SC:
         bad += [] if os.path.exists(os.path.join(REPO, "sc", n + ".scd")) else ["sc/%s.scd" % n]
+    for n in MIDI:
+        bad += [] if os.path.exists(os.path.join(REPO, "sc", "midi", n)) else ["sc/midi/%s" % n]
+    if not bad and fw_version() != "v2_1_2_" + VERSION:
+        bad.append("%s says VERSION=%s, not v2_1_2_%s" % (FIRMWARE, fw_version(), VERSION))
     return bad
+
+
+def fw_version():
+    """The VERSION line of Code/config.txt inside the firmware archive (what neb_log.txt reports after install)."""
+    with tarfile.open(os.path.join(REPO, FIRMWARE), "r:*") as t:
+        for m in t.getmembers():
+            if m.name.endswith("Code/config.txt"):
+                for line in t.extractfile(m).read().decode("utf-8", "replace").splitlines():
+                    if line.startswith("VERSION="):
+                        return line.split("=", 1)[1].strip()
+    return None
 
 
 def pkg_member(pkgname, member):
@@ -148,17 +170,19 @@ You install it at your own risk. Stock firmware is always one update away (see "
 WHAT'S HERE
   copy_to_stick/        everything for the root of the Nebulae's USB stick
     neb_update.zip        the firmware %(v)s (installs at power-on, then deletes itself)
-    sc_runtime.tgz        SuperCollider 3.10.4 + sc3-plugins + our SpecSnap and SpecBands UGens (installed
-                          once, and again whenever the file changes)
-    *.pd                  13 Pure Data instruments
-    *.instr               31 Csound instruments + Pearls (Mutable Instruments Beads, XponentOneAudio's port)
+    sc_runtime.tgz        SuperCollider 3.10.4 + sc3-plugins + our own UGens (SpecSnap, SpecBands, Hindsight,
+                          Rosin, Vessel, Billow); installed once, and again whenever the file changes
+    *.pd                  %(npd)d Pure Data instruments
+    *.instr               %(ncs)d Csound instruments + Pearls (Mutable Instruments Beads, XponentOneAudio's port)
     csound_plugins/       Pearls' plugin
-    *.scd                 18 SuperCollider instruments
+    *.scd                 %(nsc)d SuperCollider instruments
     words/                murmur's voice (1,123 words in 40 topics)
+    midi/                 sc_mainspring's two demo tunes (add your own .mid files here)
     display/              the HDMI companion display (starts by itself)
   before_installing/    999_fw_backup.instr: backs up YOUR module's own firmware to the stick
   stock_pi4_revert/     neb_update.zip: Qu-Bit's stock firmware v2.1.2 (Pi 4 build), to go back
-  manual/               the illustrated manual (PDF): every instrument, the selector, the display
+  manual/               the illustrated manual (PDF): every instrument, the selector, the display;
+                        and the start cards (PDF): one page per instrument, how to patch it and first moves
   LICENSES/             licences and notices (NOTICE.txt first)
 
 INSTALL
@@ -178,6 +202,7 @@ FOLDERS ON THE STICK (copied to the module at each load; changed files only)
   radio/     sc_radio's stations: WAV, up to 10 minutes each
   records/   sc_turntable's records and sc_cmdloop's files (WAV)
   samples/   sc_multisample's instruments: one subfolder each, files named by note (see its guide)
+  midi/      sc_mainspring's tunes: .mid or .midi files, subfolders allowed
   Audio files in the stick root are loaded by every Csound instrument, so keep big collections in these
   folders.
 
@@ -204,7 +229,7 @@ NOTICE = """
 NOTICE - what is in this release and under which licence
 ========================================================
 
-Nebulae Unbound (instruments, firmware changes, companion display, SpecSnap UGen, tools)
+Nebulae Unbound (instruments, firmware changes, companion display, our UGens, tools)
   Copyright (c) 2026 NebulaePD contributors. MIT licence: NebulaeUnbound-LICENSE.txt.
   Source: https://github.com/uglifruit/nebulae-unbound (the tag %(v)s).
 
@@ -227,8 +252,9 @@ SuperCollider runtime (copy_to_stick/sc_runtime.tgz)
   - sc3-plugins 3.10.0: GPL 2 or later (GPL-2.0.txt); the Ambisonic Toolkit
     files carry their own licence (inside the bundle, share/Extensions/SC3plugins/ATK/LICENSE).
   - libavahi-client3 / libavahi-common3 0.8-5+deb11u2 (Debian 11): LGPL 2.1 or later (LGPL-2.1.txt).
-  - SpecSnap and SpecBands (plugins/SpecSnap.so, plugins/SpecBands.so, share/Extensions/): ours, MIT;
-    they include PFFFT (PFFFT-LICENSE.txt). Source: sc/ugens/specsnap in the repository.
+  - SpecSnap, SpecBands, Hindsight, Rosin, Vessel and Billow (plugins/*.so of those names,
+    share/Extensions/): ours, MIT; they include PFFFT (PFFFT-LICENSE.txt). Source: sc/ugens/specsnap in
+    the repository.
   The SuperCollider and sc3-plugins binaries are armv7h packages built by Technobear in 2020 for his
   Nebulae firmware (supercollider-3.10.4-2, sc3-plugins-3.10.0-3). Their corresponding source is attached
   to this release, unchanged from upstream: see SC_RUNTIME_SOURCE.txt in the release assets.
@@ -236,6 +262,13 @@ SuperCollider runtime (copy_to_stick/sc_runtime.tgz)
 Pearls (copy_to_stick/pearls.instr, copy_to_stick/csound_plugins/libpearls.so)
   XponentOneAudio's port of Mutable Instruments Beads, unmodified (Pearls 8, commit 635ce93,
   https://github.com/XponentOneAudio/QB_Nebulae_V2). MIT: Pearls-LICENSE.txt.
+
+granular_plus and granular_alpha_plus (copy_to_stick/granular_plus.instr, granular_alpha_plus.instr)
+  Built on Qu-Bit Electronix's a_granularlooper (Stephen Hensley, 2017; Copyright (c) 2019 Qu-Bit
+  Electronix, Inc.), MIT licence: QuBit-LICENSE.txt.
+
+sc_mainspring's demo tunes (copy_to_stick/midi/)
+  Our own (tools/mainspring_midi.py), MIT.
 
 drip (copy_to_stick/drip.instr, in releases that include it)
   Its ecosystem models adapt BioMimicry (Andy Jenkinson's Workshop Computer card, CC BY 4.0). Between its
@@ -272,8 +305,8 @@ repository (https://github.com/uglifruit/nebulae-unbound). It repacks, without r
 2. libavahi-client3 and libavahi-common3 0.8-5+deb11u2 (Debian 11, armhf), unchanged.
    Source attached (Debian source package): avahi_0.8-5+deb11u2.dsc, avahi_0.8.orig.tar.gz,
    avahi_0.8-5+deb11u2.debian.tar.xz.
-3. SpecSnap and SpecBands (ours): sc/ugens/specsnap in the repository at this tag, built by
-   tools/specsnap_build.sh.
+3. SpecSnap, SpecBands, Hindsight, Rosin, Vessel and Billow (ours): sc/ugens/specsnap in the repository
+   at this tag, built by tools/specsnap_build.sh.
 
 sha256 of the attached files:
 %(sums)s
@@ -292,22 +325,40 @@ Custom firmware **%(v)s**, the instruments, the companion display and the manual
 **On stock firmware?** [Why switch](https://github.com/uglifruit/nebulae-unbound/blob/main/docs/WHY_SWITCH.md)
 shows, with pictures, what changes.
 
-### What's new since uf2_8
-- **Fixed:** `morph` and `stretch` no longer crash after a minute or two (a Csound 6.11 bug with recording buffers
-  that aren't a power-of-two size; if you run them on stock firmware, replace your copies too). `quartet` no longer
-  drops out while you turn knobs; `hex` and `cauldron` no longer glitch at the shortest Time.
-- **New Csound instruments:** expanse, drip, contour, flutter, ricochet, murmur (speaks words: its voice is in
-  `words/`), mimic, tabla, mutual, observatory, tetrad. `veil` has a second bank of eight algorithms (hold File).
-- **New SuperCollider instruments:** sc_acid, sc_turntable, sc_tapedeck, sc_cmdloop, sc_multisample (bring your
-  own samples: see its guide) and sc_spectral, Spectral Clouds+ on a new UGen, SpecBands. It replaces the Pd
-  `05_spectral`, which clicked on hardware and is no longer in the release.
-- **Firmware:**
-  - crash and freeze reports: `neb_crash.txt` on the stick, and a frozen module restarts by itself;
-  - the companion display starts without the stick (a copy is kept on the card);
-  - stick folders copied to the module: `words/`, `records/`, `samples/` (with `radio/` as before);
-  - Reset's gate length reaches SuperCollider instruments (held notes in sc_multisample);
-  - experimental: `neb_clock.txt` in the stick root sets the CPU clock (stock 1200 MHz; nothing changes without
-    the file; see docs/FIRMWARE.md).
+> [!IMPORTANT]
+> **Installed the uf2_16 download?** It contained the uf2_8 firmware by mistake (its instruments and SC runtime
+> were right). `neb_log.txt` on your stick shows it: "Firmware updated to: v2_1_2_uf2_8". This download has the
+> real firmware (`v2_1_2_%(v)s`), so everything listed under "Firmware" below and in the uf2_16 notes is new to
+> your module.
+
+### What's new since uf2_16
+- **New SuperCollider instruments** (they need this firmware):
+  - `sc_mainspring`: a clockwork music box. Your MIDI files are the pins (`midi/` on the stick, two demo tunes
+    included); you wind the spring with the encoders.
+  - `sc_clockwork`: two clockwork mechanisms you wind by hand, which run down on their own.
+  - `sc_steamworks`: a steampunk machine of clunks, scrapes, ticks and cranks, nothing tuned.
+  - `sc_hindsight`: always records the last 30 minutes of the input; Start takes you back.
+  - `sc_harmonium`: a reed organ, with drones on the buttons, a solo melody on Pitch and the bellows on Speed.
+  - `sc_interferometer`: a quadrature ring modulator, frequency shifter, lock-in and resonator, with a loop that
+    shifts and filters on every pass.
+  - `sc_friction`: two bodies you bow (clockwise) and choke (anticlockwise) with the encoders.
+  - `sc_vessel`: two air chambers you pump with the encoders, feeding reeds, pipes and whistles.
+  - `sc_billow`: a reverb whose space swells with what you play.
+  - `sc_helix`: endless pitch on two wheels (Shepard tones).
+- **New Csound instruments** (they also run on stock firmware and on a Pi 3):
+  - `granular_plus`: the factory granular looper with a steady loop and EOL pulse, files on the Window knob and
+    clock sync on Reset.
+  - `granular_alpha_plus`: the same, with Size as a share of the file; Start scans that piece through it.
+- **Changed:** `chop` is now a clocked tape chopper: Speed divides the bar, Start mangles the slices, and at Blend
+  full the original fills the gaps between slices. On a Pi 3 or stock firmware, File finds files named
+  `1.wav` .. `32.wav`. `tetrad` has an eleventh algorithm (Chirp), and its shapes start from off.
+- **Firmware** (uf2_17 to uf2_20):
+  - the stick's `midi/` folder is copied to the module (with `words/`, `records/`, `samples/` and `radio/`);
+  - SuperCollider instruments can read the Speed and Pitch encoders as wheels (raw steps, every step, also when
+    turned fast), the gate levels of the jacks, and the Speed jack as a push either way. The wound, bowed and
+    pumped instruments above use this. Nothing changes for any other instrument.
+- **The SuperCollider runtime** adds four of our own UGens: Hindsight (the 30-minute tape), Rosin (bowed
+  friction), Vessel (air chambers and valves) and Billow (the reverb).
 
 ### What's in it
 - **Firmware %(v)s** (`copy_to_stick/neb_update.zip`), built from Qu-Bit's own Pi 4 firmware (v2.1.2):
@@ -317,15 +368,18 @@ shows, with pictures, what changes.
   - knob pickup after the alt layer, with the button LEDs showing which way to turn;
   - faster Pitch CV (less glide);
   - a failed load falls back to the granular looper, a boot guard stops boot loops, and crashes are reported;
-  - a private Csound plugin folder (Pearls), stick folders for audio, and live values for the display.
-- **The SuperCollider runtime** (`sc_runtime.tgz`): SC 3.10.4 + sc3-plugins + our SpecSnap and SpecBands UGens.
-- **62 instruments:** 13 Pure Data, 31 Csound (+ Pearls, Mutable Instruments Beads in XponentOneAudio's port),
-  18 SuperCollider. The `.pd` and `.instr` files also run on stock firmware, on any Nebulae V2.
+  - a private Csound plugin folder (Pearls), stick folders for audio and MIDI, and live values for the display;
+  - the companion display starts without the stick (a copy is kept on the card).
+- **The SuperCollider runtime** (`sc_runtime.tgz`): SC 3.10.4 + sc3-plugins + our own UGens (SpecSnap, SpecBands,
+  Hindsight, Rosin, Vessel, Billow).
+- **%(ntot)d instruments:** %(npd)d Pure Data, %(ncs)d Csound (+ Pearls, Mutable Instruments Beads in XponentOneAudio's
+  port), %(nsc)d SuperCollider. The `.pd` and `.instr` files also run on stock firmware, on any Nebulae V2.
 - **The HDMI companion display**: a screen beside the rack shows what every knob and button does, live.
-- **The manual** (PDF), a **firmware backup** instrument to run first, and **Qu-Bit's stock Pi 4 firmware** to go back.
+- **The manual** and **the start cards** (PDFs), a **firmware backup** instrument to run first, and **Qu-Bit's
+  stock Pi 4 firmware** to go back.
 
-Played on the author's Pi 4 module, firmware v2.1.2 then uf2_8 to %(v)s. One unit only so far. Reports are welcome
-in the issues.
+Played on the author's Pi 4 module, firmware v2.1.2 then uf2_8 to %(v)s. One unit only so far, and some of the
+newest instruments have had only a first try on it. Reports are welcome in the issues.
 
 ### Install (summary; the full steps are in READ_ME_FIRST.txt)
 1. Back up: run `before_installing/999_fw_backup.instr` once and keep the `neb_fwbackup/` folder it writes.
@@ -351,8 +405,10 @@ def build():
         shutil.rmtree(OUT)
     root = os.path.join(OUT, NAME)
     stick = os.path.join(root, "copy_to_stick")
-    copy("firmware/dist/v2_1_2_uf2_8/neb_update.zip", os.path.join(stick, "neb_update.zip"))
-    copy("firmware/dist/stage_snap/sc_runtime.tgz", os.path.join(stick, "sc_runtime.tgz"))
+    copy(FIRMWARE, os.path.join(stick, "neb_update.zip"))
+    copy(RUNTIME, os.path.join(stick, "sc_runtime.tgz"))
+    for rel, dst in ((FIRMWARE, "neb_update.zip"), (RUNTIME, "sc_runtime.tgz")):   # what went in = what was pinned
+        assert sha(os.path.join(stick, dst)) == PINNED[rel], dst
     for n in PD:
         copy("patches/%s.pd" % n, os.path.join(stick, n + ".pd"))
     for n in CSOUND:
@@ -361,6 +417,8 @@ def build():
         copy("sc/%s.scd" % n, os.path.join(stick, n + ".scd"))
     for n in WORDS:
         copy("firmware/dist/stage_murmur/words/" + n, os.path.join(stick, "words", n))
+    for n in MIDI:
+        copy("sc/midi/" + n, os.path.join(stick, "midi", n))
     copy("pearls/pearls.instr", os.path.join(stick, "pearls.instr"))
     copy("pearls/csound_plugins/libpearls.so", os.path.join(stick, "csound_plugins", "libpearls.so"))
     shutil.copytree(os.path.join(REPO, "display"), os.path.join(stick, "display"),
@@ -368,6 +426,7 @@ def build():
     copy("instr/fw_backup.instr", os.path.join(root, "before_installing", "999_fw_backup.instr"))
     copy("firmware/dist/base/neb_update.zip", os.path.join(root, "stock_pi4_revert", "neb_update.zip"))
     copy("docs/manual/Nebulae instruments.pdf", os.path.join(root, "manual", "Nebulae Unbound manual.pdf"))
+    copy("docs/manual/Nebulae start cards.pdf", os.path.join(root, "manual", "Nebulae Unbound start cards.pdf"))
 
     lic = os.path.join(root, "LICENSES")
     copy("LICENSE", os.path.join(lic, "NebulaeUnbound-LICENSE.txt"))
@@ -386,7 +445,7 @@ def build():
         assert b"LESSER GENERAL PUBLIC LICENSE" in data[:300] and b"Version 2.1" in data[:300]
         f.write(data)
     text(os.path.join(lic, "NOTICE.txt"), NOTICE % {"v": VERSION})
-    text(os.path.join(root, "READ_ME_FIRST.txt"), READ_ME_FIRST % {"v": VERSION})
+    text(os.path.join(root, "READ_ME_FIRST.txt"), READ_ME_FIRST % counts())
 
     bundle = os.path.join(OUT, NAME + ".zip")
     with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as z:
@@ -401,13 +460,18 @@ def build():
         shutil.copy2(os.path.join(SRC_DIR, name), os.path.join(OUT, name))
         sums.append("  %s  %s\n      from %s" % (want, name, url))
     text(os.path.join(OUT, "SC_RUNTIME_SOURCE.txt"),
-         SC_SOURCE % {"rt": PINNED["firmware/dist/stage_snap/sc_runtime.tgz"], "sums": "\n".join(sums)})
+         SC_SOURCE % {"rt": PINNED[RUNTIME], "sums": "\n".join(sums)})
     rows = ["| `%s` | `%s` |" % (fn, sha(os.path.join(OUT, fn))) for fn in sorted(os.listdir(OUT))
             if os.path.isfile(os.path.join(OUT, fn))]
     with open(os.path.join(REPO, "firmware", "dist", "release", "%s_release_notes.md" % VERSION), "w",
               encoding="utf-8", newline="\n") as f:   # outside OUT: not an asset
-        f.write(RELEASE_NOTES.lstrip("\n") % {"v": VERSION, "name": NAME, "sums": "\n".join(rows)})
+        f.write(RELEASE_NOTES.lstrip("\n") % dict(counts(), name=NAME, sums="\n".join(rows)))
     return bundle
+
+
+def counts():
+    return {"v": VERSION, "npd": len(PD), "ncs": len(CSOUND), "nsc": len(SC),
+            "ntot": len(PD) + len(CSOUND) + len(SC)}
 
 
 def main():

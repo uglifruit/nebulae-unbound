@@ -175,6 +175,6 @@ A text file `neb_options.txt` in the stick root (optional) turns things back to 
   firmware to go back with.
 
 ## Get it
-Download **uf2_16** from the [Releases page](https://github.com/uglifruit/nebulae-unbound/releases). Read
+Download **uf2_20** from the [Releases page](https://github.com/uglifruit/nebulae-unbound/releases). Read
 `READ_ME_FIRST.txt` in the download before installing. [The firmware notes](FIRMWARE.md) have the full technical
 history.
