@@ -131,7 +131,10 @@ Alt layer (hold Source)
 - alt Overlap: Stereo: both bodies in the middle (anticlockwise) to A left,
     B right (clockwise); Default: apart
 - alt Window: Choke character: soft (anticlockwise: the top dies first, the
-    low partials last) to abrupt (everything at once); Default: in between
+    low partials last) to abrupt (everything at once). Fully clockwise = no
+    choke: turning anticlockwise and the Speed jack's negative half do
+    nothing, so the bodies only ring down by themselves (the Freeze and
+    Source jacks still damp); Default: in between
 - alt Blend: Input level (Source lit); Default: noon
 - alt Pitch (encoder): Gesture sensitivity: x0.25 to x4 (how hard a given
     speed of turning bows and chokes); Default: x1

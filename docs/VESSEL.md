@@ -108,6 +108,9 @@ The panel table above is now the spec (alt Window: vent size).
    fixed stroke of air (more mechanical, a pump you can count)?
 
 ## The patch (how the panel is wired)
+- **No vent** (2026-12-31, the owner, with Friction's no choke): alt Window's top (0.96 and up) = no vent, the
+  encoders' anticlockwise turns and the Speed jack's negative half ignored; the vent size spans 0 .. 0.94
+  (`~vsVentMax`), the default moved 0.6 -> 0.564 so it sounds as before.
 - **Speed jack** (2026-12-30, the owner; firmware uf2_20 `speedcv`): works both chambers at once, positive = pump,
   negative = vent (Friction's `~cvTurn`: the gesture curves, a 0.02 deadband); the strongest of the encoder and the
   jack wins on each chamber.

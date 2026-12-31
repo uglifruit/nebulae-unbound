@@ -78,7 +78,7 @@ The button lights flip on every press, so they can't show which valves are open:
 | alt **Size** | Tension: the voices' thresholds. Soft (anticlockwise) = they speak at a breath and overblow easily; stiff = they need real pumping | in between |
 | alt **Density** | Leak: airtight (anticlockwise) to a steady hiss away (you must keep pumping) | a little |
 | alt **Overlap** | Stereo: everything in the middle (anticlockwise) to A's voices left, B's right (clockwise) | apart |
-| alt **Window** | Vent size: small = turning back bleeds the air gently; large = a flick dumps it at once | fairly large |
+| alt **Window** | Vent size: small = turning back bleeds the air gently; large = a flick dumps it at once. **Fully clockwise = no vent:** turning anticlockwise and the Speed jack's negative half do nothing, so the air only goes through the voices, the leak and the safety valves | fairly large |
 | alt **Blend** | Input level: the audio input rings the open reed, flue and whistle at their pitches, even with nothing pumped. Off fully anticlockwise | low |
 | alt **Pitch** (encoder) | Sensitivity: x0.25 to x4 (how much a given speed of turning pumps and vents) | x1 |
 | alt **Speed** | The module's input gain, as always (Vessel never uses it) | — |

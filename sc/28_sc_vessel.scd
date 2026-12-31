@@ -33,7 +33,8 @@ jacks as held gates), uf2_19 best (every step arrives).
   jacks           Record / File / Freeze / Source / Reset: that valve open while the gate is high (a trigger into
                   Reset toggles it)
   alt (hold Source; each acts once its knob moves): Start = B's transposition (+-12 semitones), Size = tension (the
-    voices' thresholds), Density = leak, Overlap = stereo spread, Window = vent size, Blend = input level (the audio
+    voices' thresholds), Density = leak, Overlap = stereo spread, Window = vent size (fully clockwise = no vent: turning back
+    and the Speed jack's negative half do nothing), Blend = input level (the audio
     input rings the open reed, flue and whistle), Pitch = sensitivity (x0.25 .. x4); alt Speed = the module's input
     gain, untouched
 
@@ -191,11 +192,15 @@ functions and the SynthDef are defined.
 ~vsOffB = { |v| (v.clip(0, 1) - 0.5) * 24 };                          // alt Start: B +-12 semitones
 ~vsTension = { |v| 0.6 * (3 ** v.clip(0, 1)) };                       // alt Size: tension 0.6 .. 1.8
 ~vsLeak = { |v| 0.005 * (100 ** v.clip(0, 1)) };                      // alt Density: leak 0.005 .. 0.5 /s
-~vsVent = { |v| 0.15 * ((1 / 0.15) ** v.clip(0, 1)) };                // alt Window: vent size 0.15 .. 1
+// alt Window: vent size 0.15 .. 1 over 0 .. 0.94 (0.94 .. 0.96 = the largest); 0.96 and up = no vent (the owner:
+// "fully clockwise should be no-choke"): the encoders' anticlockwise turns and the Speed jack's negative half do nothing
+~vsVentMax = 0.94;
+~vsNoVentAt = 0.96;
+~vsVent = { |v| if((v ? 0) >= ~vsNoVentAt, 0, { 0.15 * ((1 / 0.15) ** (v / ~vsVentMax).clip(0, 1)) }) };
 ~vsInGain = { |v| if(v < 0.02, 0, { 0.02 * (50 ** v.clip(0, 1)) }) }; // alt Blend: input 0 .. 1
 ~vsSens = { |v| 4 ** ((v.clip(0, 1) - 0.5) * 2) };                    // alt Pitch: sensitivity x0.25 .. x4
 ~vsAltKeys = [\start_alt, \size_alt, \density_alt, \overlap_alt, \window_alt, \blend_alt, \pitch_alt];
-~vsAltDefaults = (start_alt: 0.5, size_alt: 0.48, density_alt: 0.4, overlap_alt: 0.6, window_alt: 0.6,
+~vsAltDefaults = (start_alt: 0.5, size_alt: 0.48, density_alt: 0.4, overlap_alt: 0.6, window_alt: 0.564,
 	blend_alt: 0.5, pitch_alt: 0.5);
 ~vsTap = 0.25;    // Reset: a press shorter than this toggles the squealer; longer = open while held
 

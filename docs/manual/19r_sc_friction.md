@@ -84,7 +84,7 @@ bowing it, and once you stop choking, the jack bows it again.
 | alt **Size** | Bow position: at the bridge (anticlockwise, bright) to the middle (clockwise, round) | near the bridge |
 | alt **Density** | Inharmonicity and detune: a stiffer string, the bowl's pairs further apart, the bodies less alike | a little |
 | alt **Overlap** | Stereo: both bodies in the middle (anticlockwise) to A left, B right (clockwise) | apart |
-| alt **Window** | Choke character: soft (anticlockwise: the top dies first, the low partials last) to abrupt (everything at once) | in between |
+| alt **Window** | Choke character: soft (anticlockwise: the top dies first, the low partials last) to abrupt (everything at once). **Fully clockwise = no choke:** turning anticlockwise and the Speed jack's negative half do nothing, so the bodies only ring down by themselves (the Freeze and Source jacks still damp) | in between |
 | alt **Blend** | Input level (Source lit) | noon |
 | alt **Pitch** (encoder) | Gesture sensitivity: x0.25 to x4 (how hard a given speed of turning bows and chokes) | x1 |
 | alt **Speed** | The module's input gain, as always (Friction never uses it) | — |

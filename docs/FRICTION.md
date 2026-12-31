@@ -163,6 +163,12 @@ control rate. If the module struggles: fewer modes (`~frN`, the SynthDef's array
   bow, and the per-material levels (which lift the weaker bowing of Bowl, Glass, Wood) lifted it up to 11 dB more.
   Now its height is `~frStrike` (0.03; 0.07 still measured +8 dB) divided by the material's level: about a steady bow's level everywhere.
 
+## No choke (2026-12-31, the owner: "one of the choke behaviours (fully clockwise) should be no-choke")
+- alt Window's top (0.96 and up) = no choke: the encoders' anticlockwise turns and the Speed jack's negative half are
+  ignored (an LFO then only bows, on its positive half). The damp gate jacks (Freeze, Source) still damp: a gate is a
+  deliberate damp. The character now spans 0 .. 0.94 (`~frCharMax`; 0.94 .. 0.96 = the most abrupt), the default
+  moved 0.4 -> 0.376 so it sounds as before. Vessel's alt Window (vent size) got the same top: no vent.
+
 ## Rosin: real stick-slip (built 2026-12-30, the owner: "Roll rosin into friction")
 The Rosin idea from the owner's list of follow-ups (stick-slip: creaks, squeaks, bowed metal) went into Friction
 as its phase 2: the **Rosin** UGen (`sc/ugens/specsnap/src/core/rosin.*`, `src/rosin_plugin.cpp`,

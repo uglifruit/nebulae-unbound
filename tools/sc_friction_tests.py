@@ -357,6 +357,24 @@ LOGIC = r"""(
 ~frHandle.(\speedcv, 0, 2.8);
 (3, 3.01 .. 4.0).do { |t| ~frSteps.(1, 2, t); ~ge = ~frGestures.(t) };
 ~t.(~ge[1][0] > 0.3 and: { ~ge[0][0] == 0 }, "Speed jack at 0 V, Pitch turned: only B bows (the encoders work as before)", ~ge);
+// alt Window fully clockwise = no choke: anticlockwise turns and the jack's negative half do nothing; bows and the
+// damp jacks still work; just below it, the most abrupt choke
+~t.(~frChar.(0.94) == ~frChar.(1) and: { ~frChar.(0.376)[0] == ~frChar.(0.4 * 0.94)[0] } and: { ~frNoChoke.(0.955).not } and: { ~frNoChoke.(0.96) },
+	"alt Window: character over 0 .. 0.94, no choke from 0.96", [~frChar.(0.94), ~frNoChoke.(0.955), ~frNoChoke.(0.96)]);
+~frReset.(0); ~frState[\window_alt] = 1.0;
+~frHandle.(\speedcv, -0.6, 2); ~ge = ~frGestures.(2.1);
+~t.(~ge[0][1] == 0 and: { ~ge[1][1] == 0 }, "no choke: the Speed jack's negative half does nothing", ~ge);
+~frHandle.(\speedcv, 0.3, 2.2); ~ge = ~frGestures.(2.3);
+~t.(~ge[0][0] > 0.5 and: { ~ge[1][0] == ~ge[0][0] }, "  its positive half still bows both", ~ge);
+~frHandle.(\speedcv, 0, 2.4);
+(3, 3.01 .. 4.0).do { |t| ~frSteps.(0, -3, t); ~ge = ~frGestures.(t) };
+~t.(~ge[0][1] == 0 and: { ~ge[0][0] == 0 }, "  Speed turned anticlockwise: nothing", ~ge);
+~frState[\damp][0] = 1; ~ge = ~frGestures.(4.1);
+~t.(~ge[0][1] == 0.8, "  the damp jack still damps", ~ge);
+~frState[\damp][0] = 0;
+~frReset.(0); ~frState[\window_alt] = 0.95;
+(3, 3.01 .. 4.0).do { |t| ~frSteps.(0, -3, t); ~ge = ~frGestures.(t) };
+~t.(~ge[0][1] > 0.3, "alt Window just below fully clockwise: Speed anticlockwise chokes", ~ge);
 "FRTEST done".postln;
 0.exit;
 )

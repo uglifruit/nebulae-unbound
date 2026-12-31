@@ -120,7 +120,10 @@ Alt layer (hold Source)
 - alt Overlap: Stereo: everything in the middle (anticlockwise) to A's
     voices left, B's right (clockwise); Default: apart
 - alt Window: Vent size: small = turning back bleeds the air gently; large =
-    a flick dumps it at once; Default: fairly large
+    a flick dumps it at once. Fully clockwise = no vent: turning
+    anticlockwise and the Speed jack's negative half do nothing, so the air
+    only goes through the voices, the leak and the safety valves; Default:
+    fairly large
 - alt Blend: Input level: the audio input rings the open reed, flue and
     whistle at their pitches, even with nothing pumped. Off fully
     anticlockwise; Default: low

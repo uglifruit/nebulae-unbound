@@ -30,7 +30,8 @@ fallback from the encoders' positions.
     or jack) always beats a bow on the same body
   alt (hold Source; each acts once its knob moves): Start = B's interval (+-12 semitones; default 8 cents up),
     Size = bow position (bridge .. middle), Density = inharmonicity / detune, Overlap = stereo separation,
-    Window = choke character (soft: the top dies first .. abrupt: everything at once), Blend = input level,
+    Window = choke character (soft: the top dies first .. abrupt: everything at once; fully clockwise = no choke:
+    turning back and the Speed jack's negative half do nothing, the damp jacks still damp), Blend = input level,
     Pitch = gesture sensitivity (x0.25 .. x4); alt Speed = the module's input gain, untouched
 
 How it is built: the gesture estimator (a reusable block, below) turns each encoder's raw steps into a bow and a
@@ -264,10 +265,16 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 ~frSnaps = [-12, -7, -5, -4, -3, 0, 0.08, 3, 4, 5, 7, 12];           // Record lit: the intervals B snaps to
 ~frSnap = { |x| var best = ~frSnaps[0]; ~frSnaps.do { |s| if((s - x).abs < (best - x).abs, { best = s }) }; best };
 ~frBeta = { |v| 0.03 + (0.45 * v.clip(0, 1)) };                       // alt Size: bow position (from the bridge)
-~frChar = { |v| var c = v.clip(0, 1); [2.2 - (1.4 * c), (3.5 * (1 - c)) + 0.3, 30 + (50 * c)] };  // alt Window: [gamma, tilt, max loss]
+// alt Window: [gamma, tilt, max loss] over 0 .. 0.94 (0.94 .. 0.96 = the most abrupt); 0.96 and up = no choke (the
+// owner: "fully clockwise should be no-choke"): the encoders' anticlockwise turns and the Speed jack's negative half
+// are ignored (the damp jacks still damp: a gate is a deliberate damp)
+~frCharMax = 0.94;
+~frNoChokeAt = 0.96;
+~frChar = { |v| var c = (v / ~frCharMax).clip(0, 1); [2.2 - (1.4 * c), (3.5 * (1 - c)) + 0.3, 30 + (50 * c)] };
+~frNoChoke = { |v| (v ? 0) >= ~frNoChokeAt };
 ~frInGain = { |v| 0.02 * (50 ** v.clip(0, 1)) };                      // alt Blend: input 0.02 .. 1
 ~frMatNames = ~frMats.collect { |m| m[\name] };
-~frAltDefaults = (start_alt: 0.5, size_alt: 0.22, density_alt: 0.25, overlap_alt: 0.6, window_alt: 0.4,
+~frAltDefaults = (start_alt: 0.5, size_alt: 0.22, density_alt: 0.25, overlap_alt: 0.6, window_alt: 0.376,
 	blend_alt: 0.5, pitch_alt: 0.5);
 ~frAltKeys = [\start_alt, \size_alt, \density_alt, \overlap_alt, \window_alt, \blend_alt, \pitch_alt];
 
@@ -437,13 +444,13 @@ synth settings sent through ~frSend, so tools/sc_friction_tests.py renders exact
 // bow in the synth); the strongest of each wins
 ~frGestures = { |now|
 	var st = ~frState, sens = ~frSens.(st[\pitch_alt]), dt = if(st[\tGate].isNil, 0, { (now - st[\tGate]).clip(0, 0.1) });
-	var cv = ~cvTurn.(st[\cv], sens);
+	var cv = ~cvTurn.(st[\cv], sens), live = if(~frNoChoke.(st[\window_alt]), 0, 1);
 	st[\tGate] = now;
 	[0, 1].collect { |x|
 		var e = ~gestOut.(~frG[x], now, ~gestCfg, sens);
 		if(st[\gate][x] == 1, { st[\gateEng][x] = st[\gateEng][x] + ((1 - st[\gateEng][x]) * (1 - (dt.neg / 0.1).exp)) },
 			{ st[\gateEng][x] = 0 });
-		[max(max(e[0], 0.5 * st[\gateEng][x]), cv[0]), max(max(e[1], 0.8 * st[\damp][x]), cv[1]), e[2]]
+		[max(max(e[0], 0.5 * st[\gateEng][x]), cv[0]), max(live * max(e[1], cv[1]), 0.8 * st[\damp][x]), e[2]]
 	}
 };
 

@@ -43,7 +43,7 @@ density = Inharmonicity and detune | Inharmonicity and detune: a stiffer string,
 density.default = a little
 overlap = Stereo | Stereo: both bodies in the middle (anticlockwise) to A left, B right (clockwise)
 overlap.default = apart
-window = Choke character | Choke character: soft (anticlockwise: the top dies first, the low partials last) to abrupt (everything at once)
+window = Choke character | Choke character: soft (anticlockwise: the top dies first, the low partials last) to abrupt (everything at once). Fully clockwise = no choke: turning anticlockwise and the Speed jack's negative half do nothing, so the bodies only ring down by themselves (the Freeze and Source jacks still damp)
 window.default = in between
 blend = Input level | Input level (Source lit)
 blend.default = noon

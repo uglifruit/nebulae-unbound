@@ -178,7 +178,7 @@ LOGIC = r"""(
 // alt pickup
 ~vsReset.(0);
 ~vsHandle.(\window_alt, 0.1, 2); ~vsHandle.(\window_alt, 0.1, 2.05);
-~t.(~vsState[\window_alt] == 0.6, "an alt value does nothing until its knob moves", ~vsState[\window_alt]);
+~t.(~vsState[\window_alt] == 0.564, "an alt value does nothing until its knob moves", ~vsState[\window_alt]);
 ~vsHandle.(\window_alt, 0.15, 2.1);
 ~t.(~vsState[\window_alt] == 0.15, "  then follows it", ~vsState[\window_alt]);
 ~t.(~vsInGain.(0) == 0 and: { ~vsInGain.(1) > 0.9 }, "alt Blend: the input off fully anticlockwise, full clockwise", [~vsInGain.(0), ~vsInGain.(1)]);
@@ -194,6 +194,20 @@ LOGIC = r"""(
 ~vsHandle.(\speedcv, 0, 2.6);
 ~p = ~tick.(~encEvents.(\pitchsteps, { 12 }, 3, 4.5), 2.61, 4.3);
 ~t.(~p[\pumpB] > 0.5 and: { ~p[\pumpA] == 0 }, "Speed jack at 0 V, Pitch turned: only B pumps (the encoders work as before)", [~p[\pumpA], ~p[\pumpB]]);
+// alt Window fully clockwise = no vent: anticlockwise turns and the jack's negative half do nothing; pumping still works
+~t.(~vsVent.(0.94) == 1 and: { (~vsVent.(0.955) - 1).abs < 1e-9 } and: { ~vsVent.(0.96) == 0 } and: { (~vsVent.(0.564) - ~vsVent.(0.6 * 0.94)).abs < 1e-9 },
+	"alt Window: vent size over 0 .. 0.94, no vent from 0.96", [~vsVent.(0.94), ~vsVent.(0.955), ~vsVent.(0.96)]);
+~vsReset.(0); ~vsState[\window_alt] = 1.0;
+~vsHandle.(\speedcv, -0.6, 2); ~p = ~tick.([], 1.9, 2.1);
+~t.(~p[\ventA] == 0 and: { ~p[\ventB] == 0 }, "no vent: the Speed jack's negative half does nothing", [~p[\ventA], ~p[\ventB]]);
+~vsHandle.(\speedcv, 0.3, 2.2); ~p = ~tick.([], 2.11, 2.3);
+~t.(~p[\pumpA] > 1 and: { ~p[\pumpB] == ~p[\pumpA] }, "  its positive half still pumps both", [~p[\pumpA], ~p[\pumpB]]);
+~vsHandle.(\speedcv, 0, 2.4);
+~p = ~tick.(~encEvents.(\pitchsteps, { -12 }, 3, 4.5), 2.41, 4.3);
+~t.(~p[\ventB] == 0 and: { ~p[\pumpB] == 0 }, "  Pitch turned anticlockwise: nothing", [~p[\ventB], ~p[\pumpB]]);
+~vsReset.(0); ~vsState[\window_alt] = 0.95;
+~p = ~tick.(~encEvents.(\pitchsteps, { -12 }, 3, 4.5), 2.41, 4.3);
+~t.(~p[\ventB] > 0.2, "alt Window just below fully clockwise: Pitch anticlockwise vents", ~p[\ventB]);
 "VSTEST done".postln;
 0.exit;
 )
@@ -274,7 +288,7 @@ thisThread.randSeed = 2468;
 (0, 0.5 .. 39.5).do { |t| var r = 60.rand2 + 15, q = 60.rand2 + 15;
 	~ev = ~ev ++ ~a.(r, t, t + 0.4.rand) ++ ~b.(q, t + 0.1, t + 0.1 + 0.4.rand) };
 ~ev = ~ev ++ [[40, \recordgate, 0], [40, \filegate, 0], [40, \freezegate, 0], [40, \sourcegate, 0], [40, \resetgate, 0],
-	[40, \window_alt, 0.9], [40.05, \window_alt, 1.0]];
+	[40, \window_alt, 0.9], [40.05, \window_alt, 0.95]];
 ~ev = ~ev ++ ~a.(-60, 40.5, 43) ++ ~b.(-60, 40.5, 43);
 ~score.(\stress, ~ev, 48, ~base);
 "VSTEST done".postln;
