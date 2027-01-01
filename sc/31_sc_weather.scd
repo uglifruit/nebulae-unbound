@@ -341,16 +341,19 @@ wx_out (distance, space, indoors, width, a soft clip). With ~nrtTest set only th
 			ts1 = 1|
 			var lv = lvl.lag(0.3), hn, bn;
 			RandSeed.ir(1, seed);
-			hn = HPF.ar(WhiteNoise.ar([1, 1]), 700);
+			hn = LPF.ar(HPF.ar(WhiteNoise.ar([1, 1]), ~wxCrackLo), 6000);
 			bn = BrownNoise.ar([1, 1]);
 			Out.ar(out, [[t_t0, d0, p0, ts0], [t_t1, d1, p1, ts1]].collect { |v|
-				var t = v[0], d = v[1], c = 1 - d, p = v[2], ts = v[3], crackE, crack, env, bumps, rum, o;
-				crackE = EnvGen.ar(Env([0, 1, 0.3, 0], [0.002, 0.06, 0.5], [0, -4, -4]), t) * c.squared;
-				crack = hn * crackE * (0.5 + Decay2.kr(Dust.kr(25), 0.002, 0.05).min(1));
+				var t = v[0], d = v[1], c = 1 - d, p = v[2], ts = v[3], crackE, crack, boomE, boom, env, bumps, rum, o;
+				crackE = EnvGen.ar(Env([0, 1, 0.35, 0], [0.003, 0.08, 0.6], [0, -4, -4]), t) * c.squared;
+				crack = hn * crackE * (0.4 + Decay2.kr(Dust.kr(30), 0.002, 0.04).min(1));
+				// the weight under a close strike: a low boom landing with the crack, its pitch falling
+				boomE = EnvGen.ar(Env([0, 1, 0.45, 0], [0.012, 0.3, 2.2], [0, -3, -4]), t) * c.squared;
+				boom = RLPF.ar(bn, EnvGen.kr(Env([140, 70, 45], [0.25, 1.5], \exp), t), 0.5) * boomE;
 				env = EnvGen.kr(Env([0, 1, 0.5, 0], [0.08 + (0.5 * d), 1.2, 4], [2, -1, -3]), t, timeScale: ts * (0.8 + d));
 				bumps = 0.35 + Decay2.kr(Dust.kr(2 + (5 * c)), 0.04, 0.5).min(1.5);
 				rum = LPF.ar(bn, 50 + (450 * c * env.sqrt)) * env * bumps * (0.5 + (0.5 * c));
-				o = (crack * 0.6) + (rum * 1.8);
+				o = (crack * ~wxCrackGain) + (boom * ~wxBoomGain) + (rum * 1.8);
 				Balance2.ar(o[0], o[1], p)
 			}.sum * lv * ~wxGainThunder);
 		}),
@@ -410,6 +413,7 @@ wx_out (distance, space, indoors, width, a soft clip). With ~nrtTest set only th
 ~wxGainWind = 2.8; ~wxGainHowl = 15; ~wxGainWhistle = 6; ~wxGainRustle = 0.6;
 ~wxGainRain = 3.35; ~wxGainLeaves = 0.9; ~wxGainRoof = 1; ~wxGainTent = 0.55; ~wxGainWater = 0.27; ~wxGainWash = 0.5;
 ~wxGainSea = 3.3; ~wxGainThunder = 1.0;
+~wxCrackLo = 300; ~wxCrackGain = 0.45; ~wxBoomGain = 2.5;   // a close strike: the crack's low edge, crack, boom
 
 // ---- the plan -> messages (~wxSend: the server live, a score in the tests) ----------------------------------------
 ~wxOrder = [\sky, \wind, \rain, \sea, \thunder, \in, \out];

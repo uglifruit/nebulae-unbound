@@ -424,6 +424,8 @@ SCORES = SCORE_HEAD + r"""
 // indoors: the storm outside vs through the window
 ~score.(\storm, [], 16, [[\scene, 3], [\st, [\int, 0.6]]], 7);
 ~score.(\storm_in, [], 16, [[\scene, 3], [\st, [\int, 0.6]], [\source, 1]], 7);
+// the worst case for level: close strikes (Reset) over a full storm, near
+~score.(\storm_hit, ~press.(\reset, 4) ++ ~press.(\reset, 10), 16, [[\scene, 3], [\st, [\int, 0.9]], [\st, [\start, 0]]], 11);
 // distance: wind and rain near vs far
 ~score.(\near, [], 10, [[\scene, 1], [\st, [\int, 0.6]], [\start, 0]]);
 ~score.(\far, [], 10, [[\scene, 1], [\st, [\int, 0.6]], [\start, 1]]);
@@ -575,6 +577,15 @@ def sc_nrt():
         check(hn - hf > 12, f"thunder: close has the crack, far doesn't (2-8 kHz against the roll: {hn:.1f} vs {hf:.1f} dB)")
         ta, tb = db(rms(seg(a, 9, 14))), db(rms(seg(a, 3.2, 5)))
         check(tb - ta > 10, f"thunder: and it dies away ({tb:.1f} -> {ta:.1f} dB)")
+        # a close strike has weight (the owner, 2027-01-01: "more like a whip"): a low boom lands with the crack
+        wt = band_db(seg(a, 3.0, 3.1), 60, 250) - band_db(seg(a, 3.0, 3.1), 2000, 8000)
+        check(wt > 15, f"thunder: a close strike lands with weight (60-250 Hz over 2-8 kHz in its first 0.1 s: {wt:+.1f} dB)")
+        cr = band_db(seg(a, 3.0, 3.1), 2000, 8000) - band_db(seg(a, 3.3, 3.8), 2000, 8000)
+        check(cr > 5, f"thunder: and still cracks (2-8 kHz in the first 0.1 s over the roll after it: {cr:+.1f} dB)")
+    a = render("storm_hit")
+    if a is not None:
+        pk = float(np.max(np.abs(a)))
+        check(pk < 0.98, f"thunder: close strikes over a full storm (intensity 0.9, near) stay below full scale (peak {pk:.2f})")
     # indoors
     a, b = render("storm"), render("storm_in")
     if a is not None and b is not None:
