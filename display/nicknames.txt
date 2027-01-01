@@ -83,6 +83,7 @@ sc_friction = BOWED BODIES
 sc_vessel = AIR DRONES
 sc_billow = ENVELOPE REVERB
 sc_helix = SHEPARD TONES      # what it is built on: Shepard-Risset tones
+sc_weather = ATMOSPHERICS     # wind, rain, sea and thunder from noise
 
 # --- Qu-Bit's factory instruments ---
 a_granularlooper = GRANULAR LOOPER

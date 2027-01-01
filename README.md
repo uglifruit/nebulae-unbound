@@ -115,6 +115,7 @@ start. "After …" means the instrument was inspired by that module or instrumen
 | [sc_vessel](docs/manual/19s_sc_vessel.md) | Two air chambers you pump with the encoders, feeding reeds, pipes and whistles |
 | [sc_billow](docs/manual/19t_sc_billow.md) | A reverb whose space swells with what you play |
 | [sc_helix](docs/manual/19u_sc_helix.md) | Endless pitch on two wheels: Shepard tones that glide up or down for ever on Speed, a chord that walks the circle of fifths on Pitch |
+| [sc_weather](docs/manual/19v_sc_weather.md) | Weather from noise: wind, rain, sea and thunder, near or far, outside or in |
 
 The manual also has guides for Qu-Bit's five factory instruments and for community instruments that aren't in this
 repository: Durm, Plasma Membrane, ReconetC!, Rhythmic Chords, Avalon, Bowed Drone, Mars Affects and Realms. Get
@@ -3202,6 +3203,43 @@ Guide: [`19u_sc_helix.md`](docs/manual/19u_sc_helix.md) · display files: [`sc_h
 | Knob page | Quick-reference card (hold Source still 2 s) |
 |---|---|
 | ![sc_helix: the knob page](docs/img/display/sc_helix_knobs.png) | ![sc_helix: the quick-reference card](docs/img/display/sc_helix_card.png) |
+
+</details>
+
+<details>
+<summary><b>sc_weather</b> · ATMOSPHERICS — Weather from noise</summary>
+
+Guide: [`19v_sc_weather.md`](docs/manual/19v_sc_weather.md) · display files: [`sc_weather.map.txt`](display/info/sc_weather.map.txt), [`sc_weather.help.txt`](display/info/sc_weather.help.txt)
+
+**about** (top of the card): A SuperCollider instrument that makes weather out of noise: four layers (wind, rain, sea, thunder) in four scenes, with the same knob roles in every scene. Speed says how hard it blows, rains or breaks; Start puts it near or far; Size sets the space around you; Window is what the rain falls on. The wind's openings howl in tune, so the weather can sit in the key of your patch. Your own sound can be put out in it, and Source takes you indoors to hear it all through a window.
+
+| Layer | Control | Name on screen | Description (on the card for buttons) | Modes, default, LED |
+|---|---|---|---|---|
+| main | Pitch | **TUNING** | (the encoder) and 1 V/oct jack: The howl's tuning, in semitones: the openings the wind blows across sound the root, fifth, octave and twelfth, and the whistles in the gaps the same series higher. The click is C |  |
+| main | Speed | **INTENSITY** | Intensity: calm to gale, drizzle to downpour, ripples to a heavy swell. About 40 detents from calm to full (faster when spun); it stops at both ends. The click does nothing / Gusts (firmware uf2_20): positive blows harder, negative calms it. An LFO or an envelope here makes the weather breathe |  |
+| main | Start | **NEAR / FAR** | Near (close and bright) to far (distant, the highs gone, more of the space) |  |
+| main | Size | **SPACE** | The space: open ground (almost dry), among trees and walls, then a valley with echoes (thunder rolls round it) |  |
+| main | Density | **DETAIL** | Detail. Wind: slow broad gusts to fast turbulence. Rain: big separate drops to fine dense rain. Sea: a long swell (a wave every 14 s) to a short chop (every 3.5 s) |  |
+| main | Overlap | **GUSTINESS** | Gustiness: steady to wild. The wind gusts, the rain comes in squalls, the waves come unevenly |  |
+| main | Window | **SURFACE** | Surface: the rain on leaves, a roof, a tent, then water; the beach from sand (a soft hiss as the wave draws back) to shingle (the pebbles rattle) |  |
+| main | Blend | **YOUR SOUND** | Your sound out in the weather: it wavers in the wind and moves back with Start. Fully anticlockwise = the weather only |  |
+| main | Record | **CHANGE** | Change: the weather moves on its own. Intensity wanders, the layers come and go a little, and every few minutes a front passes (a swell lasting a minute or so). Off: it settles back to your settings in a few seconds | LED: lit = changing |
+| main | File | **SCENE** | tap: The next scene, crossfading over 5 s | **modes:** WIND · RAIN · SEA · STORM |
+| main | Source | **INDOORS** | tap: Indoors: the weather through a window. Muffled, with rain tapping on the glass, the wind whistling in the frame and rattling it in the strong gusts, and a room around you. Your sound (Blend) is indoors with you (hold Source for the alt layer: that doesn't change it) | LED: lit = indoors |
+| main | Reset | **EVENT** | The scene's event: WIND a blast, RAIN a cloudburst, SEA a big wave, STORM thunder close by. A clock makes waves or thunder in time |  |
+| main | Freeze | **HOLD** | Hold: the weather stops changing where it is. The gusts and Record's wander stop; drops still fall and waves still break, at the size they had | LED: lit = held |
+| alt | Pitch | **Fine tune** | Fine tune: up to a semitone sharp | default: in tune |
+| alt | Speed | **The module's input gain** | The module's input gain, as always |  |
+| alt | Start | **Wind level** | Wind level | default: the scene's |
+| alt | Size | **Rain level** | Rain level | default: the scene's |
+| alt | Density | **Sea level** | Sea level | default: the scene's |
+| alt | Overlap | **Thunder level** | Thunder level (how often it comes) | default: the scene's |
+| alt | Window | **Howl** | Howl: how much the wind sings | default: a little |
+| alt | Blend | **Stereo width** | Stereo width: mono (anticlockwise), as recorded (noon), wider | default: noon |
+
+| Knob page | Quick-reference card (hold Source still 2 s) |
+|---|---|
+| ![sc_weather: the knob page](docs/img/display/sc_weather_knobs.png) | ![sc_weather: the quick-reference card](docs/img/display/sc_weather_card.png) |
 
 </details>
 

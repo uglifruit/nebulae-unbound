@@ -79,7 +79,8 @@ SC = ["02_sc_drift", "03_sc_strike", "04_sc_cloud", "05_sc_pattern", "06_sc_foll
       "09_sc_swarm", "10_sc_snap", "11_sc_radio", "12_sc_series", "13_sc_west", "15_sc_acid",
       "16_sc_turntable", "17_sc_tapedeck", "18_sc_cmdloop", "19_sc_multisample", "20_sc_spectral",
       "21_sc_mainspring", "22_sc_clockwork", "23_sc_hindsight", "24_sc_steamworks", "25_sc_harmonium",
-      "26_sc_interferometer", "27_sc_friction", "28_sc_vessel", "29_sc_billow", "30_sc_helix"]  # 14_display: uf2_11+
+      "26_sc_interferometer", "27_sc_friction", "28_sc_vessel", "29_sc_billow", "30_sc_helix",
+      "31_sc_weather"]  # 14_display: uf2_11+
 WORDS = ["murmur_1_voice.wav", "murmur_1_data.wav", "murmur_1_words.txt"]
 MIDI = ["01_waltz.mid", "02_chorale.mid"]   # sc_mainspring's demo files (tools/mainspring_midi.py), in sc/midi/
 
