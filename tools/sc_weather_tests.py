@@ -580,8 +580,8 @@ def sc_nrt():
         # a close strike has weight (the owner, 2027-01-01: "more like a whip"): a low boom lands with the crack
         wt = band_db(seg(a, 3.0, 3.1), 60, 250) - band_db(seg(a, 3.0, 3.1), 2000, 8000)
         check(wt > 15, f"thunder: a close strike lands with weight (60-250 Hz over 2-8 kHz in its first 0.1 s: {wt:+.1f} dB)")
-        cr = band_db(seg(a, 3.0, 3.1), 2000, 8000) - band_db(seg(a, 3.3, 3.8), 2000, 8000)
-        check(cr > 5, f"thunder: and still cracks (2-8 kHz in the first 0.1 s over the roll after it: {cr:+.1f} dB)")
+        cr = band_db(seg(a, 3.0, 3.1), 4000, 8000) - band_db(seg(a, 3.3, 3.8), 4000, 8000)
+        check(cr > 8, f"thunder: and still cracks (4-8 kHz in the first 0.1 s over the roll after it: {cr:+.1f} dB)")
     a = render("storm_hit")
     if a is not None:
         pk = float(np.max(np.abs(a)))
@@ -592,6 +592,17 @@ def sc_nrt():
         ha, hb = band_db(seg(a, 3, 16), 2000, 12000), band_db(seg(b, 3, 16), 2000, 12000)
         check(ha - hb > 12, f"indoors: the storm through the glass ({ha - hb:.1f} dB less above 2 kHz)")
         check(db(rms(seg(b, 3, 16))) > -45, f"indoors: still there ({db(rms(seg(b, 3, 16))):.1f} dB)")
+        # no clicks indoors (the owner, 2027-01-01: "lots of clicking"): the rain on the glass taps softly. The peaks of
+        # the 1 ms level above 3 kHz against the whole sound's level (the old 3-8 kHz ticks: median -21, loudest -11 dB)
+        x = seg(b, 4, 15)
+        x = x.mean(axis=1) if x.ndim == 2 else x
+        F = np.fft.rfft(x)
+        F[np.fft.rfftfreq(len(x), 1 / SR) < 3000] = 0
+        e = np.sqrt(np.convolve(np.fft.irfft(F, len(x)) ** 2, np.ones(48) / 48, "same"))
+        pk = np.nonzero((e[1:-1] > 4 * np.median(e)) & (e[1:-1] >= e[:-2]) & (e[1:-1] > e[2:]))[0] + 1
+        hts = 20 * np.log10(e[pk] + 1e-12) - db(rms(x)) if len(pk) else np.array([-99.0])
+        check(np.median(hts) < -30 and hts.max() < -14,
+              f"indoors: no clicks, the rain taps the glass softly (peaks above 3 kHz: median {np.median(hts):.1f}, loudest {hts.max():.1f} dB under the whole)")
     # distance
     a, b = render("near"), render("far")
     if a is not None and b is not None:

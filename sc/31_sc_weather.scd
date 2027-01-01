@@ -372,7 +372,7 @@ wx_out (distance, space, indoors, width, a soft clip). With ~nrtTest set only th
 			lw = 0, lr = 0, root = 130.81|
 			var s = In.kr(sky, 4), w = s[0..1], r = s[2], wx = In.ar(mix, 2), x = In.ar(inb, 2);
 			var idr = ind.lag(0.6), fr = far.lag(0.2), sz = size.lag(0.3), o, wet, l, rr, ev, fb, e, glass, tick, wh, rat;
-			var inside, m, sd, c, dd;
+			var inside, m, sd, c, dd, pn;
 			RandSeed.ir(1, seed);
 			o = wx + (x * (1 - idr));
 			o = LPF.ar(o, (18000 * (0.12 ** fr)).clip(200, 20000)) * (1 - (0.45 * fr));
@@ -384,12 +384,16 @@ wx_out (distance, space, indoors, width, a soft clip). With ~nrtTest set only th
 			o = o + (e * 0.6);
 			// indoors
 			glass = (LPF.ar(LPF.ar(o, 750), 750) * 0.9) + (BPF.ar(o, 2800, 0.3) * 0.05);
+			// rain on the glass, heard from inside: soft taps (a noise burst with a 1.3 ms rise, 1.2 .. 3 kHz, most of
+			// them quiet) and a faint wash of water running down it. Sharp 3 .. 8 kHz ticks here were heard as clicks
+			// (the owner, 2027-01-01)
+			pn = PinkNoise.ar([1, 1]);
 			tick = 2.collect { |k|
-				var t = Dust.ar((r.squared * 90 * lr).max(0));
-				(Ringz.ar(t * TRand.ar(0.2, 1, t), TExpRand.ar(3000, 8000, t), 0.002) * 0.15)
-					+ (HPF.ar(WhiteNoise.ar, 4000) * Decay2.ar(t, 0.0002, 0.0015) * 0.3)
-			};
-			wh = Resonz.ar(PinkNoise.ar([1, 1]), root.lag(0.1) * 8 * (2 ** ((w - 0.6) * 0.08)), 0.006)
+				// at control rate (the envelope rises over a block, 1.3 ms: soft, and cheap)
+				var t = Dust.kr((r.squared * ~wxTapRate * lr).max(0)), a = TRand.kr(0.15, 0.8, t).squared;
+				BPF.ar(pn[k], TExpRand.kr(1200, 3000, t), 0.5) * Decay2.kr(t * a, 0.002, 0.012) * ~wxTapGain
+			} + (BPF.ar(pn, 1500, 1.5) * (r * lr * ~wxRunGain) * (0.6 + (0.4 * LFNoise2.kr([0.7, 0.9]))));
+			wh = Resonz.ar(pn, root.lag(0.1) * 8 * (2 ** ((w - 0.6) * 0.08)), 0.006)
 				* ((w - 0.55) / 0.45).clip(0, 1).squared * lw * 3;
 			rat = Ringz.ar(Dust.ar(((w - 0.8) * 12).clip(0, 6) * lw) * 0.3, [92, 97], 0.06);
 			inside = glass + tick + wh + rat + (x * idr);
@@ -413,6 +417,7 @@ wx_out (distance, space, indoors, width, a soft clip). With ~nrtTest set only th
 ~wxGainWind = 2.8; ~wxGainHowl = 15; ~wxGainWhistle = 6; ~wxGainRustle = 0.6;
 ~wxGainRain = 3.35; ~wxGainLeaves = 0.9; ~wxGainRoof = 1; ~wxGainTent = 0.55; ~wxGainWater = 0.27; ~wxGainWash = 0.5;
 ~wxGainSea = 3.3; ~wxGainThunder = 1.0;
+~wxTapRate = 35; ~wxTapGain = 8; ~wxRunGain = 0.02;   // rain on the window, indoors: taps a second at full rain, their level, the wash
 ~wxCrackLo = 300; ~wxCrackGain = 0.45; ~wxBoomGain = 2.5;   // a close strike: the crack's low edge, crack, boom
 
 // ---- the plan -> messages (~wxSend: the server live, a score in the tests) ----------------------------------------
