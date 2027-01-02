@@ -1,3 +1,6 @@
+// nebconfigbegin
+// window_alt,0.5
+// nebconfigend
 /*
 18_sc_cmdloop: a looper played by a sequence of commands. Designed with the owner 2026-12-16 (four walk-through
 steps, all recommended options; docs/SC_CMDLOOP.md). After norns' softcut sequencers (ideas only, no code). MIT.

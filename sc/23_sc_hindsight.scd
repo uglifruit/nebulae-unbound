@@ -2,6 +2,10 @@
 // pitchsteps,hold
 // ignoregate,freeze,source
 // gatelevels,freeze,source,file
+// size_alt,0.18
+// density_alt,0.35
+// window_alt,0.12
+// pitch_alt,0.5
 // nebconfigend
 /*
 23_sc_hindsight: the last 30 minutes, in hindsight. The owner's pick "Time machine. Go!" (2026-12-28, five

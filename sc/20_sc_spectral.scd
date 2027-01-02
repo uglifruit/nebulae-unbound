@@ -1,3 +1,9 @@
+// nebconfigbegin
+// size_alt,0.5
+// density_alt,0.3
+// overlap_alt,0.5
+// window_alt,0.5
+// nebconfigend
 /*
 20_sc_spectral: Spectral Clouds+ in SuperCollider. The same instrument as the Pd 05_spectral (same panel, same
 sound), on our own compiled SpecBands UGen: the Pd patch ran its whole spectral engine in one burst every 10.7 ms

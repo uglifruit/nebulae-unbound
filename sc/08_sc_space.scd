@@ -1,3 +1,11 @@
+// nebconfigbegin
+// start_alt,0.5
+// size_alt,1
+// density_alt,0.7
+// overlap_alt,0.5
+// window_alt,0.4
+// blend_alt,0.4
+// nebconfigend
 /*
 08_sc_space: a big stereo space. Diffuse delays (Greyhole, sc3-plugins) feed a long reverb (JPverb), with freeze,
 ducking and a tail clear. Built 2026-11-14 while the owner was away (decisions to review in docs/SC_SPACE.md). MIT.

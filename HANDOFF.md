@@ -595,4 +595,5 @@ python tools/wavcheck.py spec C:/path/to/scratch/s_pitch.wav 0.5 7 0.5      # rm
    - `docs/<NAME>.md` (design);
    - this file's §2 status row, §3 layout and §7 summary;
    - update `CLAUDE.md` if the builder list changes.
-7. **Commit** with the attribution trailer. **Push** when the owner asks.
+7. **SuperCollider patches: alt starting values.** Run `python tools/sc_altdefaults.py`: it writes the patch's own alt defaults (a SynthDef argument `start_alt = 0.5`, a `\start_alt -> 0.5` table or an `~xxAltDefaults` event; one number per alt name) into its `// nebconfig` chunk as `// start_alt,0.5`, so the firmware and the companion display start each alt knob where the patch does (without it they start at 0: the owner saw it, 2027-01-02). `--check` fails when a chunk and its patch disagree; `tools/py2check.sh` reads them as a load does. A default the tool can't read (it lives in code) goes in its exceptions (Snap, Weather).
+8. **Commit** with the attribution trailer. **Push** when the owner asks.

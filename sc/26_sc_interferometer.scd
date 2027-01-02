@@ -1,6 +1,11 @@
 // nebconfigbegin
 // ignoregate,freeze
 // gatelevels,freeze
+// start_alt,0.5
+// density_alt,0.2
+// overlap_alt,0.2
+// window_alt,0.5
+// blend_alt,1
 // nebconfigend
 /*
 26_sc_interferometer: a spectral interferometer. Quadrature ring modulation, true frequency shifting, a resonant

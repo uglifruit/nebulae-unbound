@@ -1,3 +1,9 @@
+// nebconfigbegin
+// start_alt,0.5
+// size_alt,0.3
+// window_alt,0.5
+// blend_alt,0.15
+// nebconfigend
 /*
 07_sc_mosaic: concatenative resynthesis. Built 2026-11-14 while the owner was away (decisions to review in
 docs/SC_MOSAIC.md). MIT.

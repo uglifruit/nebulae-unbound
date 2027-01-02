@@ -1,3 +1,11 @@
+// nebconfigbegin
+// start_alt,0.5
+// size_alt,0.5
+// density_alt,0.3
+// overlap_alt,0.2
+// window_alt,0.5
+// blend_alt,0.2
+// nebconfigend
 /*
 06_sc_follow: it listens and plays along. Built 2026-11-14 while the owner was away (decisions to review in
 docs/SC_FOLLOW.md). MIT.

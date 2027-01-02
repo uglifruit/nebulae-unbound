@@ -3,6 +3,12 @@
 // speedsteps,hold
 // ignoregate,freeze
 // gatelevels,freeze
+// start_alt,0.5
+// size_alt,0.5
+// density_alt,0.5
+// overlap_alt,0.5
+// window_alt,0.25
+// blend_alt,0.5
 // nebconfigend
 /*
 30_sc_helix: Helix, endless pitch on two wheels. Shepard-Risset tones (every voice a stack of partials an octave

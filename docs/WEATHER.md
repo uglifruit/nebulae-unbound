@@ -49,6 +49,7 @@ and the owner picked it ("Weather please"), then "Build it (I'm afk)" after the 
 | live | boots (server muted, maxLogins 4), every control over the firmware's OSC encoder, the log in order, **CPU 9.3 % of the PC in STORM** (9.0 % before the boom; 13.8 % before the drop model and the shared noises) |
 
 ## Not done / to hear on hardware
+- The companion display shows the alt layer levels (alt Start / Size / Density / Overlap) as WIND's after a load (the config chunk's `start_alt,1`, tools/sc_altdefaults.py, 2027-01-02): they follow the scene inside the patch, and the display reads only the firmware, so after File they show the last values the firmware held.
 - CPU on the Pi 4 in STORM (9 % of the PC, about harmonium's 8.3 %).
 - Whether 40 detents end to end suits Speed, and how the gusts feel from an LFO on the jack.
 - The sound itself: whether the wind, surf and rain convince, whether the howl sits well, the indoor glass.

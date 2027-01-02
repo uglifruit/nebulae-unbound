@@ -1,3 +1,8 @@
+// nebconfigbegin
+// start_alt,1
+// density_alt,0.4
+// overlap_alt,1
+// nebconfigend
 /*
 09_sc_swarm: a drone of 32 drifting, detuned oscillators. Designed with the owner 2026-11-14 (Pitch click = C2,
 Source gathers the swarm onto a chord, Blend mixes the input); the rest is in docs/SC_SWARM.md. MIT.

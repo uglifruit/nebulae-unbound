@@ -1,5 +1,8 @@
 // nebconfigbegin
 // speedsteps,hold
+// start_alt,1
+// window_alt,0.4
+// blend_alt,0.5
 // nebconfigend
 /*
 31_sc_weather: Weather, atmospherics from noise. Four layers (wind, rain, sea, thunder) in four scenes on File, one

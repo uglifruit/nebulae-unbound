@@ -1,3 +1,11 @@
+// nebconfigbegin
+// start_alt,0.7
+// size_alt,0.6
+// density_alt,0.75
+// overlap_alt,0.6
+// window_alt,0.3
+// blend_alt,0.5
+// nebconfigend
 /*
 05_sc_pattern: a generative sequencer with its own four voices (pluck lead, FM bell, bass, noise hat).
 Designed with the owner 2026-11-14 (docs/SC_PATTERN.md). MIT.

@@ -1,3 +1,11 @@
+// nebconfigbegin
+// start_alt,0.5
+// size_alt,0.5
+// density_alt,0.5
+// overlap_alt,0.5
+// window_alt,0.5
+// blend_alt,0.5
+// nebconfigend
 /*
 29_sc_billow: Billow, a reverb whose space swells with what you play. An envelope (the input's level, the reverb's
 own level, a triggered or a cycling rise/fall) moves six parameters by amounts you set on the alt layer, so a loud

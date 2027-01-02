@@ -1,3 +1,6 @@
+// nebconfigbegin
+// window_alt,0.5
+// nebconfigend
 /*
 10_sc_snap: a polyphonic spectral pitch quantiser. Every pitched partial of the input is pulled onto the notes of a
 scale or chord; drums and noise pass as they are (docs/SC_SNAP.md, guide docs/manual/19b_sc_snap.md). Our own

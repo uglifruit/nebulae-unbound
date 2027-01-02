@@ -3,6 +3,13 @@
 // speedsteps,hold
 // ignoregate,record,freeze,source
 // gatelevels,record,file,freeze,source
+// start_alt,0.5
+// size_alt,0.22
+// density_alt,0.25
+// overlap_alt,0.6
+// window_alt,0.376
+// blend_alt,0.5
+// pitch_alt,0.5
 // nebconfigend
 /*
 27_sc_friction: Friction, an instrument for sounding and silencing virtual objects with the two encoders.

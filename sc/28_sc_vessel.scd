@@ -3,6 +3,13 @@
 // speedsteps,hold
 // ignoregate,record,file,freeze,source
 // gatelevels,record,file,freeze,source
+// start_alt,0.5
+// size_alt,0.48
+// density_alt,0.4
+// overlap_alt,0.6
+// window_alt,0.564
+// blend_alt,0.5
+// pitch_alt,0.5
 // nebconfigend
 /*
 28_sc_vessel: Pressure Vessel, an unstable drone machine of air. Two chambers you pump up and let down with the

@@ -1,6 +1,11 @@
 // nebconfigbegin
 // ignoregate,record,file,source,freeze
 // gatelevels,record,file,source,freeze
+// start_alt,0.5
+// density_alt,0.45
+// overlap_alt,0.3
+// window_alt,0.3
+// blend_alt,0.3
 // nebconfigend
 /*
 25_sc_harmonium: a reed organ with drones, a solo melody and bellows. The owner's brief (2026-12-28): "the buttons
